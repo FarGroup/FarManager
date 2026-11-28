@@ -814,7 +814,7 @@ function LF.test_far_SaveScreen()
 end
 
 function LF.test_far_GetDirList()
-  local dir = os.getenv("FARHOME") .. "\\Plugins\\luamacro"
+  local dir = win.GetEnv("FARHOME") .. "\\Plugins\\luamacro"
   local list = asrt.table(far.GetDirList(dir))
   local item = asrt.table(list[1])
   asrt.str(item.FileName)

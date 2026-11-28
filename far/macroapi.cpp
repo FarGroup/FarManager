@@ -3637,9 +3637,11 @@ void FarMacroApi::editorinsstrFunc() const
 
 	auto Params = parseParams(2);
 	auto& S = Params[0];
-	const auto& Line = Params[1];
+	auto& Line = Params[1];
 
-	if (!Line.isNumber())
+	if (Line.isUnknown())
+		Line = -1;
+	else if (!Line.isNumber())
 		return PushValue(0);
 
 	if (S.isUnknown())

@@ -476,7 +476,7 @@ end
 
 local function test_all()
   test_Editor_Sel()
---  test_Editor_InsStr()
+  test_Editor_InsStr()
   test_Misc()
   test_issue_3129()
 --  test_multiple_instances()
