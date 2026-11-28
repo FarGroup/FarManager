@@ -582,7 +582,6 @@
 <?define Guid.utils.lua = "8119851B-7082-4AAF-8CA0-08BC38649FD7" ?>
 <?define Guid.mbrowser.lua = "51BC80A6-9048-4AF9-9B0D-5A3804ABB1A4" ?>
 <?define Guid.luamacro.lua = "9983583F-6D6C-4D0C-87DB-16FE9CE29A56" ?>
-<?define Guid.macrotest.lua = "7C521160-324F-44E3-A0DB-4FB9C22CD3C4" ?>
 <?define Guid.lang.lua = "EB7DB099-E04B-43E0-894A-EED0EDB0F86F" ?>
 <?define Guid.panelsort.lua = "C52EC097-8C12-4D21-A26E-C79E2B581ABE" ?>
 <?define Guid.winapi.lua = "ED86FDD7-09B4-4421-BF60-CBAF29466378" ?>
@@ -600,6 +599,15 @@
 <?define Guid.lua51.dll = "31F36739-E199-4FA9-BD95-E08D99C54F27" ?>
 <?define Guid.luafar3.dll = "51D92B8C-EFB1-47A7-98FA-AD3BB73BBDD8" ?>
 <?define Guid.luafar3.map = "931D33C2-2675-4DC7-8A57-DF8A12B263ED" ?>
+<?define Guid.assert.lua = "2E9BDFEA-2695-4669-96F9-5CC1D87095C7" ?>
+<?define Guid.macrotest.lua = "F87DCC02-B8F9-4880-B1D7-41582328EA26" ?>
+<?define Guid.simpledialog.lua = "ECB5D1CB-6C3C-4ED9-8520-1B7A794529B9" ?>
+<?define Guid.test_dialog.lua = "F09A7F94-AA51-4FEA-A3F9-0482B56504E6" ?>
+<?define Guid.test_editor.lua = "5A64E708-DF91-4C92-8C75-14DFA5A57944" ?>
+<?define Guid.test_fsf.lua = "108A7D50-DC8D-42FC-837A-F2CC534B25C3" ?>
+<?define Guid.test_luafar.lua = "112D85D6-DB86-47E0-857B-2C0EEC2DCD52" ?>
+<?define Guid.test_panel.lua = "88399508-EFFF-4DFA-9A08-9BD92ADF4734" ?>
+<?define Guid.test_regex_flags.lua = "AE5AD59F-7551-4A4B-B11F-9244A5B5E132" ?>
 
 <?define Guid.DlgBuilder.hpp = "8E572810-F31E-476C-A67E-3679CFDDF510" ?>
 <?define Guid.farcolor.hpp = "09214A8A-A57C-42EB-9E74-FA95E5006BFD" ?>

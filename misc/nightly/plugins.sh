@@ -60,7 +60,7 @@ bplugin "network"    "Network"    "$MASKS" && \
 bplugin "proclist"   "ProcList"   "$MASKS" && \
 bplugin "tmppanel"   "TmpPanel"   "$MASKS *.temp" && \
 bplugin "arclite"    "ArcLite"    "$MASKS *.sfx *.xml" && \
-bplugin "luamacro"   "LuaMacro"   "$MASKS *.ini" \
+bplugin "luamacro"   "LuaMacro"   "$MASKS *.ini" "*.lua" "test" "test" \
 
 ) || exit 1
 

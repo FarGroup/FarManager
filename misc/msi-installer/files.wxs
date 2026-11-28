@@ -1452,9 +1452,6 @@
           <Component Id="luamacro.lua" Guid="$(var.Guid.luamacro.lua)" Win64="$(var.Win64)">
             <File Id="luamacro.lua" KeyPath="yes" Source="$(var.SourceDir)\Plugins\LuaMacro\luamacro.lua" />
           </Component>
-          <Component Id="macrotest.lua" Guid="$(var.Guid.macrotest.lua)" Win64="$(var.Win64)">
-            <File Id="macrotest.lua" KeyPath="yes" Source="$(var.SourceDir)\Plugins\LuaMacro\macrotest.lua" />
-          </Component>
           <Component Id="lang.lua" Guid="$(var.Guid.lang.lua)" Win64="$(var.Win64)">
             <File Id="lang.lua" KeyPath="yes" Source="$(var.SourceDir)\Plugins\LuaMacro\lang.lua" />
           </Component>
@@ -1500,6 +1497,35 @@
           <Component Id="LuaMacro.map" Guid="$(var.Guid.LuaMacro.map)" Win64="$(var.Win64)">
             <File Id="LuaMacro.map" KeyPath="yes" Source="$(var.SourceDir)\Plugins\LuaMacro\LuaMacro.map" />
           </Component>
+          <Directory Id="LuaMacro.test" Name="test">
+            <Component Id="assert.lua" Guid="$(var.Guid.assert.lua)" Win64="$(var.Win64)">
+              <File Id="assert.lua" KeyPath="yes" Source="$(var.SourceDir)\Plugins\LuaMacro\test\assert.lua" />
+            </Component>
+            <Component Id="macrotest.lua" Guid="$(var.Guid.macrotest.lua)" Win64="$(var.Win64)">
+              <File Id="macrotest.lua" KeyPath="yes" Source="$(var.SourceDir)\Plugins\LuaMacro\test\macrotest.lua" />
+            </Component>
+            <Component Id="simpledialog.lua" Guid="$(var.Guid.simpledialog.lua)" Win64="$(var.Win64)">
+              <File Id="simpledialog.lua" KeyPath="yes" Source="$(var.SourceDir)\Plugins\LuaMacro\test\simpledialog.lua" />
+            </Component>
+            <Component Id="test_dialog.lua" Guid="$(var.Guid.test_dialog.lua)" Win64="$(var.Win64)">
+              <File Id="test_dialog.lua" KeyPath="yes" Source="$(var.SourceDir)\Plugins\LuaMacro\test\test_dialog.lua" />
+            </Component>
+            <Component Id="test_editor.lua" Guid="$(var.Guid.test_editor.lua)" Win64="$(var.Win64)">
+              <File Id="test_editor.lua" KeyPath="yes" Source="$(var.SourceDir)\Plugins\LuaMacro\test\test_editor.lua" />
+            </Component>
+            <Component Id="test_fsf.lua" Guid="$(var.Guid.test_fsf.lua)" Win64="$(var.Win64)">
+              <File Id="test_fsf.lua" KeyPath="yes" Source="$(var.SourceDir)\Plugins\LuaMacro\test\test_fsf.lua" />
+            </Component>
+            <Component Id="test_luafar.lua" Guid="$(var.Guid.test_luafar.lua)" Win64="$(var.Win64)">
+              <File Id="test_luafar.lua" KeyPath="yes" Source="$(var.SourceDir)\Plugins\LuaMacro\test\test_luafar.lua" />
+            </Component>
+            <Component Id="test_panel.lua" Guid="$(var.Guid.test_panel.lua)" Win64="$(var.Win64)">
+              <File Id="test_panel.lua" KeyPath="yes" Source="$(var.SourceDir)\Plugins\LuaMacro\test\test_panel.lua" />
+            </Component>
+            <Component Id="test_regex_flags.lua" Guid="$(var.Guid.test_regex_flags.lua)" Win64="$(var.Win64)">
+              <File Id="test_regex_flags.lua" KeyPath="yes" Source="$(var.SourceDir)\Plugins\LuaMacro\test\test_regex_flags.lua" />
+            </Component>
+          </Directory>
         </Directory>
         <Directory Id="Network" Name="Network">
           <Component Id="changelog_15" Guid="$(var.Guid.changelog_15)" Win64="$(var.Win64)">
