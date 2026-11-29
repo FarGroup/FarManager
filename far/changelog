@@ -1,4 +1,16 @@
 --------------------------------------------------------------------------------
+drkns 2026-11-29 09:55:30+00:00 - build 6760
+
+1. Rework tree panel and find folder
+  - Can now be turned on or off in options - tree settings
+  - All caches are now stored in local profile
+  - More compact cache format
+  - Performance optimizations, inspired by gh-1140
+  - Numerous bugs fixed.
+
+2. Refactoring.
+
+--------------------------------------------------------------------------------
 shmuel 2026-11-28 15:28:26+02:00 - build 6759
 
 1. MacroAPI: fix Editor.InsStr.
