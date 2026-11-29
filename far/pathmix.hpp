@@ -60,7 +60,13 @@ namespace path
 	static_assert(separators.front() == separator);
 
 	constexpr bool is_nt_separator(wchar_t x) noexcept { return x == separator; }
-	constexpr bool is_separator(wchar_t x) noexcept { return separators.contains(x); }
+
+	constexpr bool is_separator(wchar_t x) noexcept
+	{
+		static_assert(separators.size() == 2);
+		// Don't use separators.contains(x) here, VS delegates it to a slow library call
+		return x == separator || x == separators[1];
+	}
 
 	decltype(is_separator)* get_is_separator(string_view Path);
 

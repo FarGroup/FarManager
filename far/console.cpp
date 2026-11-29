@@ -477,7 +477,7 @@ protected:
 	public:
 		NONCOPYABLE(stream_buffer_overrider);
 
-		stream_buffer_overrider(std::wios& Stream, int const HandleType, std::optional<FarColor> const Color = {}):
+		stream_buffer_overrider(std::wios& Stream, int const HandleType, FarColor const* Color = {}):
 			m_Buf(GetStdHandle(HandleType)),
 			m_Override(Stream, m_Buf)
 		{
@@ -495,12 +495,11 @@ protected:
 	public:
 		NONCOPYABLE(stream_buffers_overrider);
 
-		stream_buffers_overrider():
-			m_ErrorColor(fg_color(F_LIGHTRED)),
+		explicit stream_buffers_overrider(FarColor const& ErrorColor = fg_color(F_LIGHTRED)):
 			m_In(std::wcin, STD_INPUT_HANDLE),
 			m_Out(std::wcout, STD_OUTPUT_HANDLE),
-			m_Err(std::wcerr, STD_ERROR_HANDLE, m_ErrorColor),
-			m_Log(std::wclog, STD_ERROR_HANDLE, m_ErrorColor)
+			m_Err(std::wcerr, STD_ERROR_HANDLE, &ErrorColor),
+			m_Log(std::wclog, STD_ERROR_HANDLE, &ErrorColor)
 		{
 		}
 
@@ -512,7 +511,6 @@ protected:
 			return Color;
 		}
 
-		FarColor m_ErrorColor;
 		stream_buffer_overrider m_In, m_Out, m_Err, m_Log;
 	};
 

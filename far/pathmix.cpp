@@ -646,6 +646,19 @@ bool PathStartsWith(const string_view Path, const string_view Start)
 
 #include "testing.hpp"
 
+TEST_CASE("path.is_separator")
+{
+	STATIC_REQUIRE(path::is_separator(path::separator));
+
+	STATIC_REQUIRE(path::is_separator(L'\\'));
+	STATIC_REQUIRE(path::is_separator(L'/'));
+	STATIC_REQUIRE_FALSE(path::is_separator(L'a'));
+	STATIC_REQUIRE_FALSE(path::is_separator(L'\0'));
+
+	for (unsigned int Char = 0; Char <= 0xffff; ++Char)
+		REQUIRE(path::is_separator(static_cast<wchar_t>(Char)) == path::separators.contains(static_cast<wchar_t>(Char)));
+}
+
 TEST_CASE("path.join")
 {
 	REQUIRE(path::join(L"foo"sv, L""sv)                         == L"foo\\"sv);
