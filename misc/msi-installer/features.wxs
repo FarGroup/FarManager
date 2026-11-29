@@ -910,7 +910,6 @@
           <ComponentRef Id="api.lua" />
           <ComponentRef Id="utils.lua" />
           <ComponentRef Id="luamacro.lua" />
-          <ComponentRef Id="macrotest.lua" />
           <ComponentRef Id="mbrowser.lua" />
           <ComponentRef Id="lang.lua" />
           <ComponentRef Id="panelsort.lua" />
@@ -945,6 +944,15 @@
           <Feature Id="LuaMacro.Changelogs" Level="1" Display="hidden" AllowAdvertise="no">
             <ComponentRef Id="changelog_19" />
           </Feature>
+          <ComponentRef Id="assert.lua" />
+          <ComponentRef Id="macrotest.lua" />
+          <ComponentRef Id="simpledialog.lua" />
+          <ComponentRef Id="test_dialog.lua" />
+          <ComponentRef Id="test_editor.lua" />
+          <ComponentRef Id="test_fsf.lua" />
+          <ComponentRef Id="test_luafar.lua" />
+          <ComponentRef Id="test_panel.lua" />
+          <ComponentRef Id="test_regex_flags.lua" />
         </Feature>
         <Feature Id="Network" Level="1" Title="!(loc.Feature.Title.Network)" AllowAdvertise="no" Description="!(loc.Feature.Description.Network)">
           <ComponentRef Id="Network.dll" />
