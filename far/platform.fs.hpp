@@ -658,6 +658,8 @@ namespace os::fs
 
 	bool is_allocation_size_read(find_data const& FindData);
 	bool get_allocation_size(string_view FileName, unsigned long long& AllocationSize);
+
+	bool is_valid_path_char(wchar_t Char);
 }
 
 #endif // PLATFORM_FS_HPP_1094D8B6_7681_46C8_9C08_C5253376E988

@@ -383,7 +383,7 @@ bool CommandLine::ProcessKey(const Manager::Key& Key)
 
 		case KEY_ALTF10:
 		case KEY_RALTF10:
-		if (!Global->Opt->Tree.TurnOffCompletely)
+		if (Global->Opt->Tree.Enable)
 		{
 			string strStr;
 			const auto ActivePanel = Global->CtrlObject->Cp()->ActivePanel();

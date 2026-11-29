@@ -1160,13 +1160,11 @@ $ #Panele: drzewo plików#
  Panel drzewa wyświetla strukturę folderu bieżącego dysku jako drzewo.
 Wewnątrz drzewa można szybko zmieniać foldery lub przeprowadzać operacje na folderach.
 
- Far zapisuje informacje o drzewie w pliku o nazwie #tree3.far# w głównym folderze
-każdego dysku. Na dyskach tylko do odczytu, informacja jest zapisywana w ukrytym
-folderze Tree.Cache w folderze programu Far. Plik tree3.far nie jest automatycznie zakładany.
-Jest on zakładany przy pierwszym użyciu #Panelu drzewa# lub poleceniu #Znajdź folder#.
-Jeżeli plik już istnieje, Far uaktualnia go, jeżeli zmieniła się struktura.
-Jeżeli jakieś zmiany powstały poza programem Far, i plik tree3.far nie odświeżył się,
-można wymusić odświeżenie struktury wciskając klawisze #Ctrl+R#.
+ Far zapisuje pamięć podręczną drzewa w folderze #tree.cache# lokalnego profilu.
+Jest ona tworzona przy pierwszym użyciu panelu drzewa lub wyszukiwania folderów,
+jeśli osiągnięto minimalną liczbę folderów. Far aktualizuje znane mu zmiany;
+zmiany poza programem Far można wczytać przez #Ctrl+R#. Starsze wersje używają
+oddzielnej pamięci podręcznej.
 
  Można szybko odszukać folder za pomocą operacji #szybkiego szukania#. Należy przytrzymać
 klawisz Alt i rozpocząć wpisywanie nazwy folderu, dopóki nie odnajdziemy właściwego folderu.
@@ -1554,8 +1552,6 @@ $ #Menu: menu opcje#
  #Ustawienia panelu#     Pokazuje okno ~Ustawień panelu~@PanelSettings@.
 
  #Ustawienia drzewa#     Pokazuje okno ~Ustawień drzewa~@TreeSettings@.
-                       Dostępne tylko gdy parametr ~Panel.Tree.TurnOffCompletely~@Panel.Tree.TurnOffCompletely@
-                       w ~far:config~@FarConfig@ jest ustawiony na "false" (fałsz).
 
  #Ustawienia interfejsu# Pokazuje okno ~Ustawień interfejsu~@InterfSettings@.
 
@@ -2577,12 +2573,24 @@ Wciśnięcie #Enter# na tych pozycjach wywołuje funkcję ~Zmień dysk~@DriveDlg
 
 @TreeSettings
 $ #Ustawienia drzewa#
+ #Włączone#
+ Włącza lub wyłącza wszystkie operacje na drzewie folderów:
+
+ - ^<wrap>Tryb ~panelu drzewa~@TreePanel@ w ~lewym i prawym menu~@LeftRightMenu@;
+ - Klawisz skrótu do przełączenia panelu drzewa (#Ctrl+T#);
+ - Polecenie panelu ~Znajdź folder~@FindFolder@ (#Alt+F10#);
+ - Operacje na drzewie folderów w oknie dialogowym
+~kopiowania, przenoszenia i zmiany nazwy~@CopyFiles@ (#F10#, #Alt+F10# i #Shift+F10#).
+
+ Gdy opcja jest wyłączona, istniejące pliki pamięci podręcznej drzewa nie są
+aktualizowane podczas tworzenia, usuwania lub zmiany nazw folderów.
+
  #Automatycznie zmieniaj folder#
  Jeżeli opcja jest włączona, przesuwanie kursora w ~panelu drzewa~@TreePanel@ automatycznie zmieni folder w drugim panelu.
 Jeżeli jest wyłączona, to aby zmienić folder w drugim panelu należy nacisnąć #Enter#.
 
  #Minimalna liczba folderów#
- Minimalna liczba folderów na dysku, dla których zostanie utworzony plik cache drzewa #tree3.far#.
+ Minimalna liczba folderów na dysku, dla których zostanie utworzona pamięć podręczna drzewa.
 
 
 @InterfSettings
@@ -4706,9 +4714,7 @@ docelowa zawiera takie znaki, należy je ująć w cudzysłowy.
  Jeżeli folder docelowy ma być utworzony przed kopiowaniem, należy dodać
 na końcu ścieżki znak backslash “#\#”.
 
- Jeżeli parametr ~Panel.Tree.TurnOffCompletely~@Panel.Tree.TurnOffCompletely@
-w ~far:config~@FarConfig@ jest ustawiony na “fałsz”, to można użyć
-okna dialogowego ~Znajdź folder~@FindFolder@ aby wybrać ścieżkę docelową.
+ Można użyć okna dialogowego ~Znajdź folder~@FindFolder@ aby wybrać ścieżkę docelową.
 Poniższe skróty otwierają okno z różnymi wcześniej ustalonymi folderami:
  - ^<wrap>#F10# wybiera folder z aktywnego panelu.
  - ^<wrap>#Alt+F10# wybiera folder z pasywnego panelu.
@@ -6878,28 +6884,6 @@ to używane są strony kodowe ANSI i OEM.
  Przykład: #ANSI,OEM,65001#.
 
  Domyślna wartość: pusty łańcuch (strony kodowe ANSI i OEM).
-
- Ten parametr można zmienić tylko w ~far:config~@FarConfig@.
-
-
-@Panel.Tree.TurnOffCompletely
-$ #far:config Panel.Tree.TurnOffCompletely#
- Ten parametr logiczny włącza lub wyłącza wszystkie operacje na drzewie folderów:
-
- - ^<wrap>Tryb ~panelu drzewa~@TreePanel@ w ~lewym i prawym menu~@LeftRightMenu@;
- - Klawisz skrótu do przełączenia panelu drzewa (#Ctrl+T#);
- - Polecenie panelu ~Znajdź folder~@FindFolder@ (#Alt+F10#);
- - Operacje na drzewie folderów w oknie dialogowym
-~kopiowania, przenoszenia i zmiany nazwy~@CopyFiles@ (#F10#, #Alt+F10#, i #Shift+F10#).
-
- False - ^<wrap>Operacje na drzewie folderów są #włączone#.
- True  - Wszystkie operacje na drzewie folderów są #wyłączone#.
-
- Uwaga: Jeżeli operacje na drzewie folderów są wyłączone, to pliki cache
-drzewa plików (nawet jeżeli istnieją) nie są aktualizowane podczas
-tworzenia, usuwania lub zmiany nazw folderów.
-
- Domyślna wartość: True (wszystkie operacje na drzewie folderów są wyłączone).
 
  Ten parametr można zmienić tylko w ~far:config~@FarConfig@.
 

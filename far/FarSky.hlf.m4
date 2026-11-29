@@ -1167,14 +1167,10 @@ $ #Stromový panel#
 V tomto strome môžete veľmi rýchlo meniť adresár a vykonávať operácie
 z adresármi.
 
- Far ukladá informácie o strome adresárov do súboru z názvom #Tree.Far# do kmeňového adresáru každej jednotky.
-Pre jednotky prístupné iba na čítanie sa táto informácia ukladá do skrytého adresáru Tree.Cache
-umiestneného v tom istom adresári ako Far.exe. The tree3.far
-file doesn't exist by default. It will be automatically created after the first
-use of the #Tree Panel# or the #Find Folder# command. If that file exists, Far
-updates it with the changes to the tree structure it is aware of. If such
-changes were made outside of Far and Tree.far is no longer current, it can be
-refreshed by pressing #Ctrl+R#.
+ Far ukladá vyrovnávaciu pamäť stromu do priečinka #tree.cache# v miestnom profile.
+Vytvorí sa pri prvom použití stromového panela alebo hľadania priečinka, ak sa
+dosiahne minimálny počet priečinkov. Far aktualizuje známe zmeny; zmeny mimo Far
+možno načítať pomocou #Ctrl+R#. Staršie verzie používajú samostatnú pamäť.
 
  Tak ako u súborov možno aj tu použiť funkciu #rýchleho vyhľadávania#. Držte
 kláves Alt a píšte meno adresára kým sa kurzor nenastaví na požadované. Po stlačení
@@ -1559,8 +1555,6 @@ $ #Menu Nastavenia#
  #Nastavenie panelov#    Zobrazí ~nastavenie panelov~@PanelSettings@.
 
  #Tree settings#         Shows ~Tree settings~@TreeSettings@ dialog.
-                       Available only if ~Panel.Tree.TurnOffCompletely~@Panel.Tree.TurnOffCompletely@
-                       parameter in ~far:config~@FarConfig@ is set to “false.”
 
  #Nastavenie prostredia# Zobrazí ~nastavenie prostredia~@InterfSettings@.
 
@@ -2572,12 +2566,24 @@ Pressing #Enter# on this item opens ~Change drive menu~@DriveDlg@.
 
 @TreeSettings
 $ #Tree settings#
+ #Povolené#
+ Povoľuje alebo zakazuje všetky operácie so stromom priečinkov:
+
+ - ^<wrap>Režim ~stromového panela~@TreePanel@ v ~ľavej a pravej ponuke~@LeftRightMenu@;
+ - Prepínanie stromového panela klávesovou skratkou (#Ctrl+T#);
+ - Príkaz ~Hľadať priečinok~@FindFolder@ na paneli (#Alt+F10#);
+ - Operácie so stromom priečinkov v dialógu ~kopírovania, presunu a premenovania~@CopyFiles@
+(#F10#, #Alt+F10# a #Shift+F10#).
+
+ Ak je voľba vypnutá, existujúce súbory vyrovnávacej pamäte stromu priečinkov
+sa pri vytváraní, odstraňovaní alebo premenovaní priečinkov neaktualizujú.
+
  #Automaticky meniť adresár#
  Ak je zapnuté, pohyb kurzora v ~stromovom paneli~@TreePanel@ spôsobí zmenu adresára v druhom paneli.
 Ak nie je zapnuté, na zmenu adresára je potrebné stlačiť #Enter#.
 
  #Minimum number of folders#
- The minimal number of folders on the disk for which folder tree cache file #tree3.far# will be created.
+ The minimal number of folders on the disk for which a folder tree cache will be created.
 
 
 @InterfSettings
@@ -4699,14 +4705,12 @@ enclose it in double quotes.
  Ak chcete cieľový adresár vytvoriť pred kopírovaním, pripojte k jeho
 menu opačné lomítko.
 
- If ~Panel.Tree.TurnOffCompletely~@Panel.Tree.TurnOffCompletely@
-parameter in ~far:config~@FarConfig@ is set to “false,” you can use
-~Find folder~@FindFolder@ dialog to select the target path.
- The following shortcuts open the dialog with different pre-selected folders:
- - ^<wrap>#F10# stromu adresárov aktívneho panelu.
- - ^<wrap>#Alt+F10# stromu adresárov pasívneho panelu.
- - ^<wrap>#Shift+F10# selects the specified target folder. If several
-paths are entered on the input line, only the first one is used.
+ Na výber cieľovej cesty môžete použiť dialóg ~Hľadať priečinok~@FindFolder@.
+Nasledujúce klávesové skratky otvoria dialóg s rôznymi predvolenými priečinkami:
+ - ^<wrap>#F10# vyberie priečinok z aktívneho panela.
+ - ^<wrap>#Alt+F10# vyberie priečinok z pasívneho panela.
+ - ^<wrap>#Shift+F10# vyberie zadaný cieľový priečinok. Ak je vo vstupnom
+riadku uvedených viac ciest, použije sa iba prvá.
 
  If the option “#Process multiple destinations#” is enabled, the folder
 selected in the tree is appended to the input line.
@@ -6859,29 +6863,6 @@ ANSI and OEM code pages are used.
  Example: #ANSI,OEM,65001#.
 
  Default value: empty string (ANSI and OEM code pages).
-
- This parameter can be changed via ~far:config~@FarConfig@ only.
-
-
-@Panel.Tree.TurnOffCompletely
-$ #far:config Panel.Tree.TurnOffCompletely#
- This Boolean parameter enables or disables all folder tree operations:
-
- - ^<wrap>~Tree panel~@TreePanel@ mode in
-~left and right menus~@LeftRightMenu@;
- - The toggle tree panel shortcut key (#Ctrl+T#);
- - ~Find folder~@FindFolder@ panel command (#Alt+F10#);
- - Folder tree operations in ~copy, move and rename~@CopyFiles@
-dialog (#F10#, #Alt+F10#, and #Shift+F10#).
-
- False - ^<wrap>Folder tree operations are #enabled#.
- True  - All folder tree operations are #disabled#.
-
- Note: If folder tree operations are disabled, folder tree cache files,
-even if already exist, are not updated when folders are created,
-deleted, or renamed.
-
- Default value: True (all folder tree operations are disabled).
 
  This parameter can be changed via ~far:config~@FarConfig@ only.
 

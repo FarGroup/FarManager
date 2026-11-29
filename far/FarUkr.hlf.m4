@@ -1189,15 +1189,11 @@ $ #Дерево папок#
 дерева. Це дозволяє швидко змінити поточну папку, а також виконувати
 операції над папками.
 
- Far запам'ятовує інформацію про структуру папок у файлі #tree3.far#,
-розташованому у кореневій папці кожного диска. Якщо запис на диск
-неможливий, то ця інформація зберігається у прихованій папці Tree.Cache,
-що знаходиться у тій же папці, що й Far.exe. Файл tree3.far
-не існує за замовчуванням. Його буде створено автоматично після першого
-використання #Панелі дерева# або команди #Знайти папку#. Якщо цей файл існує, Far
-оновлює його при змінах у структурі дерева, про які йому відомо. Якщо такі
-зміни було внесено за межами Far, і Tree.far більше не актуальний, його можна
-оновити, натиснувши #Ctrl+R#.
+ Far зберігає кеш дерева папок у папці #tree.cache# локального профілю.
+Кеш створюється після першого використання панелі дерева або пошуку папки,
+якщо кількість папок досягає встановленого мінімуму. Far оновлює відомі йому
+зміни; зміни поза Far можна завантажити за допомогою #Ctrl+R#. Старі версії
+використовують окремий кеш.
 
  Для позиціонування на папку можна використовувати операцію
 #швидкого пошуку#. Для цього, утримуючи клавішу Alt, набирайте ім'я
@@ -1593,8 +1589,7 @@ $ #Меню параметрів#
  #Конфігурація панелей#    Викликає ~діалог конфігурації панелей~@PanelSettings@.
 
  #Налаштування дерева#     Викликає ~діалог конфігурації дерева папок~@TreeSettings@.
- #папок#                   Available only if ~Panel.Tree.TurnOffCompletely~@Panel.Tree.TurnOffCompletely@
-                       parameter in ~far:config~@FarConfig@ is set to “false.”
+ #папок#
 
  #Конфігурація інтерфейсу# Викликає ~діалог конфігурації iнтерфейсу~@InterfSettings@.
 
@@ -2633,12 +2628,24 @@ Pressing #Enter# on this item opens ~Change drive menu~@DriveDlg@.
 
 @TreeSettings
 $ #Tree settings#
+ #Увімкнено#
+ Вмикає або вимикає всі операції з деревом папок:
+
+ - ^<wrap>Режим ~дерева папок~@TreePanel@ у ~меню лівої та правої панелей~@LeftRightMenu@;
+ - Перемикання панелі дерева папок (#Ctrl+T#);
+ - Команду ~пошуку папки~@FindFolder@ на панелях (#Alt+F10#);
+ - Операції з деревом папок у діалозі ~копіювання, переміщення та перейменування~@CopyFiles@
+(#F10#, #Alt+F10# та #Shift+F10#).
+
+ Якщо опцію вимкнено, наявні файли кешу дерева папок не оновлюються
+під час створення, видалення або перейменування папок.
+
  #Автозміна папки#
  Якщо ця опція увімкнена, то пересування курсору по ~дереву папок~@TreePanel@ буде викликати
 зміну папки в іншій панелі. Якщо ця опція вимкнена, то для зміни папки з дерева папок ви маєте натиснути #Enter#.
 
  #Minimum number of folders#
- The minimal number of folders on the disk for which folder tree cache file #tree3.far# will be created.
+ The minimal number of folders on the disk for which a folder tree cache will be created.
 
 
 @InterfSettings
@@ -4775,10 +4782,8 @@ created #d:\folder2\#.
  Якщо ви хочете створити папку призначення перед копіюванням,
 додайте до її імені зворотну риску.
 
- If ~Panel.Tree.TurnOffCompletely~@Panel.Tree.TurnOffCompletely@
-parameter in ~far:config~@FarConfig@ is set to “false,” you can use
-~Find folder~@FindFolder@ dialog to select the target path.
- The following shortcuts open the dialog with different pre-selected folders:
+ Для вибору цільового шляху можна скористатися діалогом ~пошуку папки~@FindFolder@.
+Наведені нижче сполучення клавіш відкривають діалог із різними попередньо вибраними папками:
  - ^<wrap>#F10# для вибору папки з дерева активної файлової панелі.
  - ^<wrap>#Alt+F10# для вибору з дерева пасивної файлової панелі.
  - ^<wrap>#Shift+F10# дозволяє відкрити дерево з урахуванням шляху, що міститься
@@ -6946,29 +6951,6 @@ $ #far:config Viewer.F8CPs#
  Example: #ANSI,OEM,65001#.
 
  Default value: empty string (ANSI and OEM code pages).
-
- This parameter can be changed via ~far:config~@FarConfig@ only.
-
-
-@Panel.Tree.TurnOffCompletely
-$ #far:config Panel.Tree.TurnOffCompletely#
- This Boolean parameter enables or disables all folder tree operations:
-
- - ^<wrap>~Tree panel~@TreePanel@ mode in
-~left and right menus~@LeftRightMenu@;
- - The toggle tree panel shortcut key (#Ctrl+T#);
- - ~Find folder~@FindFolder@ panel command (#Alt+F10#);
- - Folder tree operations in ~copy, move and rename~@CopyFiles@
-dialog (#F10#, #Alt+F10#, and #Shift+F10#).
-
- False - ^<wrap>Folder tree operations are #enabled#.
- True  - All folder tree operations are #disabled#.
-
- Note: If folder tree operations are disabled, folder tree cache files,
-even if already exist, are not updated when folders are created,
-deleted, or renamed.
-
- Default value: True (all folder tree operations are disabled).
 
  This parameter can be changed via ~far:config~@FarConfig@ only.
 

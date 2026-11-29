@@ -259,6 +259,7 @@ void Options::TreeSettings()
 {
 	DialogBuilder Builder(lng::MConfigTreeTitle, L"TreeSettings"sv);
 
+	Builder.AddCheckbox(lng::MConfigTreeEnable, Tree.Enable);
 	Builder.AddCheckbox(lng::MConfigTreeAutoChange, Tree.AutoChangeFolder);
 
 	auto& TemplateEdit = Builder.AddIntEditField(Tree.MinTreeCount, 3);
@@ -2073,8 +2074,8 @@ void Options::InitConfigsData()
 		{FSSF_PRIVATE,           NKeyPanelRight,             L"Type"sv,                          RightPanel.m_Type, 0},
 		{FSSF_PRIVATE,           NKeyPanelRight,             L"ViewMode"sv,                      RightPanel.ViewMode, 2},
 		{FSSF_PRIVATE,           NKeyPanelRight,             L"Visible"sv,                       RightPanel.Visible, true},
-		{FSSF_PRIVATE,           NKeyPanelTree,              L"TurnOffCompletely"sv,             Tree.TurnOffCompletely, true},
 		{FSSF_PRIVATE,           NKeyPanelTree,              L"AutoChangeFolder"sv,              Tree.AutoChangeFolder, false},
+		{FSSF_PRIVATE,           NKeyPanelTree,              L"Enable"sv,                        Tree.Enable, false},
 		{FSSF_PRIVATE,           NKeyPanelTree,              L"MinTreeCount"sv,                  Tree.MinTreeCount, 4},
 		{FSSF_PRIVATE,           NKeyPanelTree,              L"TreeFileAttr"sv,                  Tree.TreeFileAttr, FILE_ATTRIBUTE_HIDDEN},
 		{FSSF_PRIVATE,           NKeyPluginConfirmations,    L"EvenIfOnlyOnePlugin"sv,           PluginConfirm.EvenIfOnlyOnePlugin, false},
@@ -3024,7 +3025,7 @@ void Options::ShellOptions(bool LastCommand, const MOUSE_EVENT_RECORD *MouseEven
 		}
 	};
 
-	const auto no_tree = Tree.TurnOffCompletely? LIF_HIDDEN : LIF_NONE;
+	const auto no_tree = Global->Opt->Tree.Enable? LIF_NONE : LIF_HIDDEN;
 
 	menu_item_data LeftMenu[]
 	{
@@ -3107,7 +3108,7 @@ void Options::ShellOptions(bool LastCommand, const MOUSE_EVENT_RECORD *MouseEven
 	{
 		{ msg(lng::MMenuSystemSettings), LIF_SELECTED },
 		{ msg(lng::MMenuPanelSettings), 0 },
-		{ msg(lng::MMenuTreeSettings), no_tree},
+		{ msg(lng::MMenuTreeSettings), 0 },
 		{ msg(lng::MMenuInterface), 0 },
 		{ msg(lng::MMenuLanguages), 0 },
 		{ msg(lng::MMenuPluginsConfig), 0 },

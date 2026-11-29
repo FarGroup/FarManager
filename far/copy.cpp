@@ -442,7 +442,7 @@ intptr_t ShellCopy::CopyDlgProc(Dialog* Dlg,intptr_t Msg,intptr_t Param1,void* P
 			if (record.EventType==KEY_EVENT)
 			{
 				const auto key = InputRecordToKey(&record);
-				if (!Global->Opt->Tree.TurnOffCompletely)
+				if (Global->Opt->Tree.Enable)
 				{
 					if (any_of(key, KEY_ALTF10, KEY_RALTF10, KEY_F10, KEY_SHIFTF10))
 					{
@@ -647,7 +647,7 @@ ShellCopy::ShellCopy(
 	// ***********************************************************************
 	int DlgW = 76, DlgH = 17;
 
-	FARDIALOGITEMFLAGS no_tree = Global->Opt->Tree.TurnOffCompletely ? DIF_HIDDEN|DIF_DISABLE : 0;
+	FARDIALOGITEMFLAGS no_tree = Global->Opt->Tree.Enable ? 0 : DIF_HIDDEN|DIF_DISABLE;
 
 	auto CopyDlg = MakeDialogItems<ID_SC_COUNT>(
 	{
@@ -2062,7 +2062,7 @@ COPY_CODES ShellCopy::ShellCopyOneFile(
 				else
 					strCopiedName = NamePart;
 
-				TreeList::RenTreeName(strSrcFullName, ConvertNameToFull(strDest));
+				TreeList::RenTreeName(strSrcFullName, ConvertNameToFull(strDestPath));
 				return SameName? COPY_SKIPPED : COPY_SUCCESS_MOVE;
 			}
 

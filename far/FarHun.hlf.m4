@@ -1194,15 +1194,11 @@ $ #Panelek: fastruktúra panel#
 hasonlóan ábrázolja. Ebben a nézetben gyorsan lehet mappát váltani és
 a mappákkat kezelni.
 
- A Far a mappák szerkezeti adatainak tárolásához minden meghajtó
-gyökérmappájában létrehoz egy-egy #Tree3.Far# nevű fájlt, a csak olvasható
-meghajtók adatait pedig egy Tree3.Cache nevű rejtett mappába menti el,
-a Far.exe mappáján belül. A Tree3.Far fájl eredetileg nem létezik, a
-#Fastruktúra panel# vagy a #Mappa keresése# funkció első használata után jön
-létre automatikusan. Ha a Tree3.Far már létezik és ha változik a fa, a Far
-frissíti a megváltozott szerkezet adatait. Ha a szerkezeti
-változások akkor történtek, amikor a Far nem futott és a Tree3.Far tartalma
-már nem teljesen időszerű, a #Ctrl+R# leütésével frissíthetjük.
+ A Far a mappafa gyorsítótárát a helyi profil #tree.cache# mappájában tárolja.
+A gyorsítótár a fastruktúra panel vagy a mappakeresés első használatakor jön
+létre, ha a mappák száma eléri a beállított minimumot. A Far frissíti az ismert
+változásokat; a Far-on kívüli változásokhoz használja a #Ctrl+R# billentyűt.
+A régebbi verziók külön gyorsítótárat használnak.
 
  A #gyorskeresés# segítségével hamarabb megtalálhatjuk a mappákat. Tartsuk
 nyomva az Alt billentyűt és addig írjuk be a keresett mappa nevét, amíg rá nem
@@ -1601,8 +1597,6 @@ $ #Menük: Beállítások menü#
 
  #Fastruktúra#           A ~fastruktúra beállítások~@TreeSettings@
  #beállítások#           párbeszédablakot jeleníti meg.
-                       Available only if ~Panel.Tree.TurnOffCompletely~@Panel.Tree.TurnOffCompletely@
-                       parameter in ~far:config~@FarConfig@ is set to “false.”
 
  #Kezelőfelület#         A ~kezelőfelület beállítások~@InterfSettings@
  #beállítások#           párbeszédablakot jeleníti meg.
@@ -2661,12 +2655,24 @@ Pressing #Enter# on this item opens ~Change drive menu~@DriveDlg@.
 
 @TreeSettings
 $ #Fastruktúra beállítások#
+ #Engedélyezve#
+ Engedélyezi vagy letiltja a mappafával kapcsolatos összes műveletet:
+
+ - ^<wrap>A ~fastruktúra panel~@TreePanel@ módot a ~bal és jobb menüben~@LeftRightMenu@;
+ - A fastruktúra panel váltását a #Ctrl+T# billentyűvel;
+ - A ~mappa keresése~@FindFolder@ panelparancsot (#Alt+F10#);
+ - A mappafa műveleteit a ~másolás, áthelyezés és átnevezés~@CopyFiles@
+párbeszédablakban (#F10#, #Alt+F10# és #Shift+F10#).
+
+ Ha az opció ki van kapcsolva, a meglévő mappafa-gyorsítótárfájlok nem
+frissülnek mappák létrehozásakor, törlésekor vagy átnevezésekor.
+
  #Automatikus mappaváltás#
  Ha engedélyezett, a ~fastruktúra panelen~@TreePanel@ a kurzor mozgatására a másik panel is
 mappát vált. Ha nincs engedélyezve, a fastruktúrán a mappaváltáshoz #Entert# kell ütni.
 
  #Minimum number of folders#
- The minimal number of folders on the disk for which folder tree cache file #tree3.far# will be created.
+ The minimal number of folders on the disk for which a folder tree cache will be created.
 
 
 @InterfSettings
@@ -4806,10 +4812,8 @@ mezőben másolási vagy mozgatási célként több elérési utat is megadhatun
  Ha nem létező célmappákat adunk meg, amit szeretnénk létrehozni, a
 mappák nevei közt és után mindig álljon \\-jel.
 
- If ~Panel.Tree.TurnOffCompletely~@Panel.Tree.TurnOffCompletely@
-parameter in ~far:config~@FarConfig@ is set to “false,” you can use
-~Find folder~@FindFolder@ dialog to select the target path.
- A Másolás párbeszédablakban:
+ A célútvonal kiválasztásához a ~mappa keresése~@FindFolder@ párbeszédablak használható.
+A Másolás párbeszédablakban:
  - ^<wrap>#F10#-zel az aktív panel
  - ^<wrap>#Alt+F10#-zel a passzív panel fastruktúrájának mappái között kereshetünk célmappát.
  - ^<wrap>A #Shift+F10# a beviteli sorba beírt elérési út
@@ -6975,29 +6979,6 @@ ANSI and OEM code pages are used.
  Example: #ANSI,OEM,65001#.
 
  Default value: empty string (ANSI and OEM code pages).
-
- This parameter can be changed via ~far:config~@FarConfig@ only.
-
-
-@Panel.Tree.TurnOffCompletely
-$ #far:config Panel.Tree.TurnOffCompletely#
- This Boolean parameter enables or disables all folder tree operations:
-
- - ^<wrap>~Tree panel~@TreePanel@ mode in
-~left and right menus~@LeftRightMenu@;
- - The toggle tree panel shortcut key (#Ctrl+T#);
- - ~Find folder~@FindFolder@ panel command (#Alt+F10#);
- - Folder tree operations in ~copy, move and rename~@CopyFiles@
-dialog (#F10#, #Alt+F10#, and #Shift+F10#).
-
- False - ^<wrap>Folder tree operations are #enabled#.
- True  - All folder tree operations are #disabled#.
-
- Note: If folder tree operations are disabled, folder tree cache files,
-even if already exist, are not updated when folders are created,
-deleted, or renamed.
-
- Default value: True (all folder tree operations are disabled).
 
  This parameter can be changed via ~far:config~@FarConfig@ only.
 

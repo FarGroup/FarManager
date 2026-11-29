@@ -472,7 +472,7 @@ bool FilePanels::ProcessKey(const Manager::Key& Key)
 			break;
 		}
 		case KEY_CTRLT: case KEY_RCTRLT:
-			if (Global->Opt->Tree.TurnOffCompletely)
+			if (!Global->Opt->Tree.Enable)
 				break;
 			[[fallthrough]];
 		case KEY_CTRLL: case KEY_RCTRLL:

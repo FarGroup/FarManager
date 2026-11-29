@@ -2532,6 +2532,26 @@ WARNING_POP()
 
 		return AllowedDrivesMask;
 	}
+
+	bool is_valid_path_char(wchar_t const Char)
+	{
+		switch (Char)
+		{
+		case L'"':
+		case L'*':
+		case L'/':
+		case L':':
+		case L'<':
+		case L'>':
+		case L'?':
+		case L'\\':
+		case L'|':
+			return false;
+
+		default:
+			return Char >= L' ';
+		}
+	}
 }
 
 #ifdef ENABLE_TESTS

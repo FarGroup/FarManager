@@ -1193,16 +1193,11 @@ werks als einen Baum. Innerhalb des Baums können Sie sehr schnell
 zwischen Verzeichnissen wechseln und andere Verzeichnisoperationen
 durchführen.
 
- Far speichert die Verzeichnisbauminformation in einer Datei
-namens #tree3.Far# im Wurzelverzeichnis eines jeden Laufwerks. Bei
-Nur-Lese-Laufwerken wird diese Information in einem versteckten
-Verzeichnis namens Tree.Cache gespeichert, welches in dem
-Verzeichnis angelegt wird, worin sich auch Far.exe befindet. The tree3.far
-file doesn't exist by default. It will be automatically created after the first
-use of the #Tree Panel# or the #Find Folder# command. If that file exists, Far
-updates it with the changes to the tree structure it is aware of. If such
-changes were made outside of Far and Tree.far is no longer current, it can be
-refreshed by pressing #Ctrl+R#.
+ Far speichert den Verzeichnisbaum-Cache im Ordner #tree.cache# des lokalen
+Profils. Der Cache wird bei der ersten Verwendung des Baumfensters oder der
+Verzeichnissuche erstellt, sofern die Mindestzahl an Verzeichnissen erreicht ist.
+Far aktualisiert bekannte Änderungen; Änderungen außerhalb von Far können mit
+#Ctrl+R# eingelesen werden. Ältere Versionen verwenden eigene Caches.
 
  Verzeichnisse können bequem mit Hilfe der #Schnellsuche#
 gefunden werden. Halten Sie die Alt+Taste gedrückt und geben Sie
@@ -1605,8 +1600,6 @@ $ #Menü Optionen#
  #Fenstereinstellungen#  Zeigt den ~Fenstereinstellungen~@PanelSettings@-Dialog.
 
  #Tree settings#         Shows ~Tree settings~@TreeSettings@ dialog.
-                       Available only if ~Panel.Tree.TurnOffCompletely~@Panel.Tree.TurnOffCompletely@
-                       parameter in ~far:config~@FarConfig@ is set to “false.”
 
  #Programm-#             Zeigt den ~Programmeinstellungen~@InterfSettings@-Dialog.
  #einstellungen#
@@ -2652,12 +2645,24 @@ Pressing #Enter# on this item opens ~Change drive menu~@DriveDlg@.
 
 @TreeSettings
 $ #Tree settings#
+ #Aktiviert#
+ Aktiviert oder deaktiviert alle Ordnerbaumfunktionen:
+
+ - ^<wrap>Die ~Baumansicht~@TreePanel@ im ~linken und rechten Menü~@LeftRightMenu@;
+ - Das Umschalten der Baumansicht mit #Ctrl+T#;
+ - Den Fensterbefehl ~Ordner suchen~@FindFolder@ (#Alt+F10#);
+ - Ordnerbaumfunktionen im Dialog zum ~Kopieren, Verschieben und Umbenennen~@CopyFiles@
+(#F10#, #Alt+F10# und #Shift+F10#).
+
+ Ist die Option deaktiviert, werden vorhandene Ordnerbaum-Cachedateien beim
+Erstellen, Löschen oder Umbenennen von Ordnern nicht aktualisiert.
+
  #Automatischer Verzeichniswechsel#
  Wenn markiert, führt eine Cursorbewegung im ~Baumfenster~@TreePanel@ zu einem Verzeichniswechsel im anderen Fenster.
 Wenn nicht markiert, muss zusätzlich Enter gedrückt werden, um in das Verzeichnis aus dem Baumfenster zu gelangen.
 
  #Minimum number of folders#
- The minimal number of folders on the disk for which folder tree cache file #tree3.far# will be created.
+ The minimal number of folders on the disk for which a folder tree cache will be created.
 
 
 @InterfSettings
@@ -4792,14 +4797,12 @@ enclose it in double quotes.
  If you want to create the destination folder before copying,
 append backslash to its name.
 
- If ~Panel.Tree.TurnOffCompletely~@Panel.Tree.TurnOffCompletely@
-parameter in ~far:config~@FarConfig@ is set to “false,” you can use
-~Find folder~@FindFolder@ dialog to select the target path. The
-following shortcuts open the dialog with different pre-selected folders:
- - ^<wrap>#F10# selects the folder from the active panel.
- - ^<wrap>#Alt+F10# selects the folder from the passive panel.
- - ^<wrap>#Shift+F10# selects the specified target folder. If several
-paths are entered on the input line, only the first one is used.
+ Zur Auswahl des Zielpfads kann der Dialog ~Ordner suchen~@FindFolder@ verwendet werden.
+Die folgenden Tastenkombinationen öffnen den Dialog mit unterschiedlichen vorausgewählten Ordnern:
+ - ^<wrap>#F10# wählt den Ordner des aktiven Fensters.
+ - ^<wrap>#Alt+F10# wählt den Ordner des passiven Fensters.
+ - ^<wrap>#Shift+F10# wählt den angegebenen Zielordner. Wenn mehrere Pfade
+in der Eingabezeile stehen, wird nur der erste verwendet.
 
  If the option “#Process multiple destinations#” is enabled, the folder
 selected in the tree is appended to the input line.
@@ -6955,29 +6958,6 @@ ANSI and OEM code pages are used.
  Example: #ANSI,OEM,65001#.
 
  Default value: empty string (ANSI and OEM code pages).
-
- This parameter can be changed via ~far:config~@FarConfig@ only.
-
-
-@Panel.Tree.TurnOffCompletely
-$ #far:config Panel.Tree.TurnOffCompletely#
- This Boolean parameter enables or disables all folder tree operations:
-
- - ^<wrap>~Tree panel~@TreePanel@ mode in
-~left and right menus~@LeftRightMenu@;
- - The toggle tree panel shortcut key (#Ctrl+T#);
- - ~Find folder~@FindFolder@ panel command (#Alt+F10#);
- - Folder tree operations in ~copy, move and rename~@CopyFiles@
-dialog (#F10#, #Alt+F10#, and #Shift+F10#).
-
- False - ^<wrap>Folder tree operations are #enabled#.
- True  - All folder tree operations are #disabled#.
-
- Note: If folder tree operations are disabled, folder tree cache files,
-even if already exist, are not updated when folders are created,
-deleted, or renamed.
-
- Default value: True (all folder tree operations are disabled).
 
  This parameter can be changed via ~far:config~@FarConfig@ only.
 

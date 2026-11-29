@@ -3262,7 +3262,7 @@ void FarMacroApi::panelitemFunc() const
 	{
 		const auto treeItem = Tree->GetItem(Index);
 		if (treeItem && !TypeInfo)
-			return PushValue(treeItem->strName);
+			return PushValue(*treeItem);
 	}
 	else if (const auto fileList = std::dynamic_pointer_cast<FileList>(SelPanel))
 	{

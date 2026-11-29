@@ -90,7 +90,7 @@ function MT.test_areas()
   TestArea ("Help",       "F1",         "Esc")
   TestArea ("Info",       "CtrlL Tab",  "Tab CtrlL")
   TestArea ("QView",      "CtrlQ Tab",  "Tab CtrlQ")
-  if Far.GetConfig("Panel.Tree.TurnOffCompletely") ~= true then
+  if Far.GetConfig("Panel.Tree.Enable") ~= false then
     TestArea ("Tree",       "CtrlT Tab",  "Tab CtrlT")
     TestArea ("FindFolder", "AltF10",     "Esc")
   end
@@ -925,9 +925,9 @@ local function test_Far_GetConfig()
     "Panel.Right.ViewMode", "integer",
     "Panel.Right.Visible", "boolean",
     "Panel.Tree.AutoChangeFolder", "boolean",
+    "Panel.Tree.Enable", "boolean",
     "Panel.Tree.MinTreeCount", "integer",
     "Panel.Tree.TreeFileAttr", "integer",
-    "Panel.Tree.TurnOffCompletely", "boolean",
     "PluginConfirmations.EvenIfOnlyOnePlugin", "boolean",
     "PluginConfirmations.OpenFilePlugin", "3-state",
     "PluginConfirmations.Prefix", "boolean",

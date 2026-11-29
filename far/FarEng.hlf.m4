@@ -1169,14 +1169,11 @@ $ #Panels: tree panel#
 Within tree mode you can change to a folder quickly and perform folder
 operations.
 
- Far stores folder tree information in the file named #tree3.far# at root
-folder of each drive. For read-only drives this information is stored in the
-hidden folder Tree.Cache within the folder containing Far.exe. The tree3.far
-file doesn't exist by default. It will be automatically created after the first
-use of the #Tree Panel# or the #Find Folder# command. If that file exists, Far
-updates it with the changes to the tree structure it is aware of. If such
-changes were made outside of Far and Tree.far is no longer current, it can be
-refreshed by pressing #Ctrl+R#.
+ Far stores folder tree caches in the #tree.cache# folder in the local profile.
+A cache is created after the first use of the #Tree Panel# or the #Find Folder#
+command, subject to the minimum folder count. Far updates existing caches with
+changes it is aware of. If changes were made outside Far, refresh the tree by
+pressing #Ctrl+R#. Older versions use separate caches.
 
  You can find a folder quickly with the help of #fast find# action. Hold
 the Alt key and type the folder name until you point to the right folder.
@@ -1561,8 +1558,6 @@ $ #Menus: options menu#
  #Panel settings#        Shows ~Panel settings~@PanelSettings@ dialog.
 
  #Tree settings#         Shows ~Tree settings~@TreeSettings@ dialog.
-                       Available only if ~Panel.Tree.TurnOffCompletely~@Panel.Tree.TurnOffCompletely@
-                       parameter in ~far:config~@FarConfig@ is set to “false.”
 
  #Interface settings#    Shows ~Interface settings~@InterfSettings@ dialog.
 
@@ -2577,12 +2572,24 @@ Pressing #Enter# on this item opens ~Change drive menu~@DriveDlg@.
 
 @TreeSettings
 $ #Tree settings#
+ #Enabled#
+ Enables or disables all folder tree operations:
+
+ - ^<wrap>~Tree panel~@TreePanel@ mode in the ~left and right menus~@LeftRightMenu@;
+ - The toggle tree panel shortcut key (#Ctrl+T#);
+ - The ~Find folder~@FindFolder@ panel command (#Alt+F10#);
+ - Folder tree operations in the ~copy, move and rename~@CopyFiles@
+dialog (#F10#, #Alt+F10#, and #Shift+F10#).
+
+ When disabled, existing folder tree cache files are not updated when folders
+are created, deleted, or renamed.
+
  #Auto change folder#
  If turned on, moving cursor on the ~tree panel~@TreePanel@ will synchronously change the folder on the other panel.
 If turned off, to change the folder from the tree panel, you need to press #Enter#.
 
  #Minimum number of folders#
- The minimal number of folders on the disk for which folder tree cache file #tree3.far# will be created.
+ The minimal number of folders on the disk for which a folder tree cache will be created.
 
 
 @InterfSettings
@@ -4704,10 +4711,8 @@ enclose it in double quotes.
  If you want to create the destination folder before copying,
 append backslash to its name.
 
- If ~Panel.Tree.TurnOffCompletely~@Panel.Tree.TurnOffCompletely@
-parameter in ~far:config~@FarConfig@ is set to “false,” you can use
-~Find folder~@FindFolder@ dialog to select the target path.
- The following shortcuts open the dialog with different pre-selected folders:
+ You can use ~Find folder~@FindFolder@ dialog to select the target path.
+The following shortcuts open the dialog with different pre-selected folders:
  - ^<wrap>#F10# selects the folder from the active panel.
  - ^<wrap>#Alt+F10# selects the folder from the passive panel.
  - ^<wrap>#Shift+F10# selects the specified target folder. If several
@@ -6864,29 +6869,6 @@ ANSI and OEM code pages are used.
  Example: #ANSI,OEM,65001#.
 
  Default value: empty string (ANSI and OEM code pages).
-
- This parameter can be changed via ~far:config~@FarConfig@ only.
-
-
-@Panel.Tree.TurnOffCompletely
-$ #far:config Panel.Tree.TurnOffCompletely#
- This Boolean parameter enables or disables all folder tree operations:
-
- - ^<wrap>~Tree panel~@TreePanel@ mode in
-~left and right menus~@LeftRightMenu@;
- - The toggle tree panel shortcut key (#Ctrl+T#);
- - ~Find folder~@FindFolder@ panel command (#Alt+F10#);
- - Folder tree operations in ~copy, move and rename~@CopyFiles@
-dialog (#F10#, #Alt+F10#, and #Shift+F10#).
-
- False - ^<wrap>Folder tree operations are #enabled#.
- True  - All folder tree operations are #disabled#.
-
- Note: If folder tree operations are disabled, folder tree cache files,
-even if already exist, are not updated when folders are created,
-deleted, or renamed.
-
- Default value: True (all folder tree operations are disabled).
 
  This parameter can be changed via ~far:config~@FarConfig@ only.
 

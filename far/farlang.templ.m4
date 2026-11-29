@@ -2424,6 +2424,21 @@ upd:"Tree settings"
 upd:"Tree settings"
 upd:"Tree settings"
 
+MConfigTreeEnable
+"Включено"
+"Enabled"
+"Povoleno"
+"Aktiviert"
+"Engedélyezve"
+"Włączone"
+"Activado"
+"Povolené"
+"Abilitato"
+"Увімкнено"
+"Уключана"
+"Įjungta"
+"Ativado"
+
 MConfigTreeAutoChange
 "&Автосмена папки"
 "&Auto change folder"

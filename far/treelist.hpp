@@ -55,37 +55,13 @@ enum
 	MODALTREE_FREE    =3
 };
 
+struct TreeItem;
 
 class TreeList final: public Panel
 {
 	struct private_tag { explicit private_tag() = default; };
 
 public:
-	struct TreeItem
-	{
-		NONCOPYABLE(TreeItem);
-		MOVABLE(TreeItem);
-
-		string strName;
-		std::vector<int> Last;
-		size_t Depth;
-
-		TreeItem():
-			Last(MAX_PATH/2),
-			Depth(0)
-		{
-		}
-
-		explicit TreeItem(string Name):
-			strName(std::move(Name)),
-			Last(MAX_PATH/2),
-			Depth(0)
-		{
-		}
-
-		explicit(false) operator string_view() const { return strName; }
-	};
-
 	static tree_panel_ptr create(window_ptr Owner, int ModalMode = 0);
 	TreeList(private_tag, window_ptr Owner, int ModalMode);
 	~TreeList() override;
@@ -100,7 +76,7 @@ public:
 	void SetRootDir(string_view NewRootDir);
 	void ProcessEnter();
 	int GetExitCode() const { return m_ExitCode; }
-	const TreeItem* GetItem(size_t Index) const;
+	const string* GetItem(size_t Index) const;
 
 	static void AddTreeName(string_view Name);
 	static void DelTreeName(string_view Name);
@@ -121,7 +97,7 @@ private:
 	long FindFile(string_view Name, bool OnlyPartName = false) override;
 	long FindFirst(string_view Name) override;
 	long FindNext(int StartPos, string_view Name) override;
-	size_t GetFileCount() const override { return m_ListData.size(); }
+	size_t GetFileCount() const override;
 	bool GetFileName(string &strName, int Pos, os::fs::attributes& FileAttr) const override;
 	void RefreshTitle() override;
 	string GetTitle() const override;

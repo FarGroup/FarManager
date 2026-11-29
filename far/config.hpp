@@ -709,8 +709,7 @@ public:
 
 	struct TreeOptions
 	{
-		BoolOption TurnOffCompletely;   // Turn OFF SlowlyAndBuglyTreeView
-
+		BoolOption Enable;              // Enable tree functionality
 		IntOption MinTreeCount;         // Минимальное количество папок для сохранения дерева в файле.
 		BoolOption AutoChangeFolder;    // Автосмена папок при перемещении по дереву
 		IntOption TreeFileAttr;         // Файловые атрибуты для файлов-деревях
