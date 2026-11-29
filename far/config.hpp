@@ -714,25 +714,6 @@ public:
 		IntOption MinTreeCount;         // Минимальное количество папок для сохранения дерева в файле.
 		BoolOption AutoChangeFolder;    // Автосмена папок при перемещении по дереву
 		IntOption TreeFileAttr;         // Файловые атрибуты для файлов-деревях
-
-#if defined(TREEFILE_PROJECT)
-		BoolOption LocalDisk;           // Хранить файл структуры папок для локальных дисков
-		BoolOption NetDisk;             // Хранить файл структуры папок для сетевых дисков
-		BoolOption NetPath;             // Хранить файл структуры папок для сетевых путей
-		BoolOption RemovableDisk;       // Хранить файл структуры папок для сменных дисков
-		BoolOption CDDisk;              // Хранить файл структуры папок для CD/DVD/BD/etc дисков
-
-		StringOption strLocalDisk;      // шаблон имени файла-деревяхи для локальных дисков
-		StringOption strNetDisk;        // шаблон имени файла-деревяхи для сетевых дисков
-		StringOption strNetPath;        // шаблон имени файла-деревяхи для сетевых путей
-		StringOption strRemovableDisk;  // шаблон имени файла-деревяхи для сменных дисков
-		StringOption strCDDisk;         // шаблон имени файла-деревяхи для CD/DVD/BD/etc дисков
-
-		StringOption strExceptPath;     // для перечисленных здесь не хранить
-
-		StringOption strSaveLocalPath;  // сюда сохраняем локальные диски
-		StringOption strSaveNetPath;    // сюда сохраняем сетевые диски
-#endif
 	};
 
 	struct CopyMoveOptions

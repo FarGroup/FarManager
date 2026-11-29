@@ -115,15 +115,6 @@ static const auto WordDivForXlat0 = L" \t!#$%^&*()+|=\\/@?"sv;
 static const int DefaultTabSize = 8;
 
 static const auto
-
-#if defined(TREEFILE_PROJECT)
-	LocalDiskTemplate = L"LD.%D.%SN.tree"sv,
-	tNetDiskTemplate = L"ND.%D.%SN.tree"sv,
-	NetPathTemplate = L"NP.%SR.%SH.tree"sv,
-	RemovableDiskTemplate = L"RD.%SN.tree"sv,
-	CDDiskTemplate = L"CD.%L.%SN.tree"sv,
-#endif
-
 	NKeyScreen = L"Screen"sv,
 	NKeyCmdline = L"Cmdline"sv,
 	NKeyInterface = L"Interface"sv,
@@ -272,44 +263,6 @@ void Options::TreeSettings()
 
 	auto& TemplateEdit = Builder.AddIntEditField(Tree.MinTreeCount, 3);
 	Builder.AddTextBefore(TemplateEdit, lng::MConfigTreeLabelMinFolder);
-
-#if defined(TREEFILE_PROJECT)
-	Builder.AddSeparator(lng::MConfigTreeLabel1);
-
-	auto Checkbox = Builder.AddCheckbox(lng::MConfigTreeLabelLocalDisk, Tree.LocalDisk);
-	TemplateEdit = Builder.AddEditField(Tree.strLocalDisk, 44);
-	TemplateEdit->Indent(4);
-	Builder.LinkFlags(Checkbox, TemplateEdit, DIF_DISABLE);
-
-	Checkbox = Builder.AddCheckbox(lng::MConfigTreeLabelNetDisk, Tree.NetDisk);
-	TemplateEdit = Builder.AddEditField(Tree.strNetDisk, 44);
-	TemplateEdit->Indent(4);
-	Builder.LinkFlags(Checkbox, TemplateEdit, DIF_DISABLE);
-
-	Checkbox = Builder.AddCheckbox(lng::MConfigTreeLabelNetPath, Tree.NetPath);
-	TemplateEdit = Builder.AddEditField(Tree.strNetPath, 44);
-	TemplateEdit->Indent(4);
-	Builder.LinkFlags(Checkbox, TemplateEdit, DIF_DISABLE);
-
-	Checkbox = Builder.AddCheckbox(lng::MConfigTreeLabelRemovableDisk, Tree.RemovableDisk);
-	TemplateEdit = Builder.AddEditField(Tree.strRemovableDisk, 44);
-	TemplateEdit->Indent(4);
-	Builder.LinkFlags(Checkbox, TemplateEdit, DIF_DISABLE);
-
-	Checkbox = Builder.AddCheckbox(lng::MConfigTreeLabelCDDisk, Tree.CDDisk);
-	TemplateEdit = Builder.AddEditField(Tree.strCDDisk, 44);
-	TemplateEdit->Indent(4);
-	Builder.LinkFlags(Checkbox, TemplateEdit, DIF_DISABLE);
-
-	Builder.AddText(lng::MConfigTreeLabelSaveLocalPath);
-	Builder.AddEditField(Tree.strSaveLocalPath, 48);
-
-	Builder.AddText(lng::MConfigTreeLabelSaveNetPath);
-	Builder.AddEditField(Tree.strSaveNetPath, 48);
-
-	Builder.AddText(lng::MConfigTreeLabelExceptPath);
-	Builder.AddEditField(Tree.strExceptPath, 48);
-#endif
 
 	Builder.AddOKCancel();
 
@@ -2124,21 +2077,6 @@ void Options::InitConfigsData()
 		{FSSF_PRIVATE,           NKeyPanelTree,              L"AutoChangeFolder"sv,              Tree.AutoChangeFolder, false},
 		{FSSF_PRIVATE,           NKeyPanelTree,              L"MinTreeCount"sv,                  Tree.MinTreeCount, 4},
 		{FSSF_PRIVATE,           NKeyPanelTree,              L"TreeFileAttr"sv,                  Tree.TreeFileAttr, FILE_ATTRIBUTE_HIDDEN},
-#if defined(TREEFILE_PROJECT)
-		{FSSF_PRIVATE,           NKeyPanelTree,              L"CDDisk"sv,                        Tree.CDDisk, 2},
-		{FSSF_PRIVATE,           NKeyPanelTree,              L"CDDiskTemplate"sv,                Tree.strCDDisk, CDDiskTemplate},
-		{FSSF_PRIVATE,           NKeyPanelTree,              L"ExceptPath"sv,                    Tree.strExceptPath, L""sv},
-		{FSSF_PRIVATE,           NKeyPanelTree,              L"LocalDisk"sv,                     Tree.LocalDisk, 2},
-		{FSSF_PRIVATE,           NKeyPanelTree,              L"LocalDiskTemplate"sv,             Tree.strLocalDisk, LocalDiskTemplate},
-		{FSSF_PRIVATE,           NKeyPanelTree,              L"NetDisk"sv,                       Tree.NetDisk, 2},
-		{FSSF_PRIVATE,           NKeyPanelTree,              L"NetPath"sv,                       Tree.NetPath, 2},
-		{FSSF_PRIVATE,           NKeyPanelTree,              L"NetDiskTemplate"sv,               Tree.strNetDisk, NetDiskTemplate},
-		{FSSF_PRIVATE,           NKeyPanelTree,              L"NetPathTemplate"sv,               Tree.strNetPath, NetPathTemplate},
-		{FSSF_PRIVATE,           NKeyPanelTree,              L"RemovableDisk"sv,                 Tree.RemovableDisk, 2},
-		{FSSF_PRIVATE,           NKeyPanelTree,              L"RemovableDiskTemplate"sv,         Tree.strRemovableDisk, RemovableDiskTemplate},
-		{FSSF_PRIVATE,           NKeyPanelTree,              L"SaveLocalPath"sv,                 Tree.strSaveLocalPath, L""sv},
-		{FSSF_PRIVATE,           NKeyPanelTree,              L"SaveNetPath"sv,                   Tree.strSaveNetPath, L""sv},
-#endif
 		{FSSF_PRIVATE,           NKeyPluginConfirmations,    L"EvenIfOnlyOnePlugin"sv,           PluginConfirm.EvenIfOnlyOnePlugin, false},
 		{FSSF_PRIVATE,           NKeyPluginConfirmations,    L"OpenFilePlugin"sv,                PluginConfirm.OpenFilePlugin, 0},
 		{FSSF_PRIVATE,           NKeyPluginConfirmations,    L"Prefix"sv,                        PluginConfirm.Prefix, false},

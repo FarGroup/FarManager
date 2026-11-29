@@ -80,15 +80,9 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "dialog.hpp"
 #include "stddlg.hpp"
 #include "datetime.hpp"
-#if defined(TREEFILE_PROJECT)
-#include "drivemix.hpp"
-#endif
 
 // Platform:
 #include "platform.hpp"
-#if defined(TREEFILE_PROJECT)
-#include "platform.env.hpp"
-#endif
 #include "platform.fs.hpp"
 
 // Common:
@@ -107,166 +101,19 @@ static std::chrono::steady_clock::time_point TreeStartTime;
 static int LastScrX = -1;
 static int LastScrY = -1;
 
-
-/*
-  Global->Opt->Tree.LocalDisk          Хранить файл структуры папок для локальных дисков
-  Global->Opt->Tree.NetDisk            Хранить файл структуры папок для сетевых дисков
-  Global->Opt->Tree.NetPath            Хранить файл структуры папок для сетевых путей
-  Global->Opt->Tree.RemovableDisk      Хранить файл структуры папок для сменных дисков
-  Global->Opt->Tree.CDDisk             Хранить файл структуры папок для CD/DVD/BD/etc дисков
-
-  Global->Opt->Tree.strLocalDisk;      шаблон имени файла-деревяхи для локальных дисков
-     default = L"LD.%D.%SN.tree"
-  Global->Opt->Tree.strNetDisk;        шаблон имени файла-деревяхи для сетевых дисков
-     default = L"ND.%D.%SN.tree";
-  Global->Opt->Tree.strNetPath;        шаблон имени файла-деревяхи для сетевых путей
-     default = L"NP.%SR.%SH.tree";
-  Global->Opt->Tree.strRemovableDisk;  шаблон имени файла-деревяхи для сменных дисков
-     default = L"RD.%SN.tree";
-  Global->Opt->Tree.strCDDisk;         шаблон имени файла-деревяхи для CD/DVD/BD/etc дисков
-     default = L"CD.%L.%SN.tree";
-
-     %D    - буква диска
-     %SN   - серийный номер
-     %L    - метка диска
-     %SR   - server name
-     %SH   - share name
-
-  Global->Opt->Tree.strExceptPath;     // для перечисленных здесь не хранить
-
-  Global->Opt->Tree.strSaveLocalPath;  // сюда сохраняем локальные диски
-  Global->Opt->Tree.strSaveNetPath;    // сюда сохраняем сетевые диски
-*/
-
-#if defined(TREEFILE_PROJECT)
-string ConvertTemplateTreeName(string_view const strTemplate, string_view const D, DWORD SN, string_view const L, string_view const SR, string_view const SH)
-{
-	string Str(strTemplate);
-
-	replace(Str, L"%D"sv, D);
-	replace(Str, L"%SN"sv, far::format(L"{:04X}-{:04X}"sv, extract_integer<WORD, 1>(SN), extract_integer<WORD, 0>(SN)));
-	replace(Str, L"%L"sv, L);
-	replace(Str, L"%SR"sv, SR);
-	replace(Str, L"%SH"sv, SH);
-
-	return Str;
-}
-#endif
-
 static string CreateTreeFileName(string_view const Path)
 {
-#if defined(TREEFILE_PROJECT)
-	const auto strRootDir = extract_root_directory(Path);
-	string strTreeFileName;
-	string strPath;
-
-	for (const auto& i: enum_tokens_with_quotes(Global->Opt->Tree.strExceptPath.Get(), L",;"sv))
-	{
-		if (equal_icase(strRootDir,  i))
-		{
-			return {};
-		}
-	}
-
-	const auto DriveType = os::fs::drive::get_type(strRootDir);
-	const auto PathType = ParsePath(strRootDir);
-	/*
-	root_type::unknown,
-	root_type::drive_letter,
-	root_type::unc_drive_letter,
-	root_type::remote,
-	root_type::unc_remote,
-	root_type::volume,
-	PATH_PIPE,
-	*/
-
-	// получение инфы о томе
-	string strVolumeName, strFileSystemName;
-	DWORD MaxNameLength = 0, FileSystemFlags = 0, VolumeNumber = 0;
-
-	if (os::fs::GetVolumeInformation(strRootDir, &strVolumeName,
-		&VolumeNumber, &MaxNameLength, &FileSystemFlags,
-		&strFileSystemName))
-	{
-		switch (DriveType)
-		{
-		case DRIVE_REMOVABLE:
-			if (Global->Opt->Tree.RemovableDisk)
-			{
-				strTreeFileName = ConvertTemplateTreeName(Global->Opt->Tree.strRemovableDisk, strRootDir, VolumeNumber, strVolumeName, {}, {});
-				// TODO: Global->Opt->ProfilePath / Global->Opt->LocalProfilePath
-				strPath = Global->Opt->Tree.strSaveLocalPath;
-			}
-			break;
-
-		case DRIVE_FIXED:
-			if (Global->Opt->Tree.LocalDisk)
-			{
-				strTreeFileName = ConvertTemplateTreeName(Global->Opt->Tree.strLocalDisk, strRootDir, VolumeNumber, strVolumeName, {}, {});
-				// TODO: Global->Opt->ProfilePath / Global->Opt->LocalProfilePath
-				strPath = Global->Opt->Tree.strSaveLocalPath;
-			}
-			break;
-
-		case DRIVE_REMOTE:
-			if (Global->Opt->Tree.NetDisk || Global->Opt->Tree.NetPath)
-			{
-				string strServer, strShare;
-				if (PathType == root_type::remote)
-				{
-					strServer = ExtractComputerName(strRootDir, &strShare);
-					DeleteEndSlash(strShare);
-				}
-
-				strTreeFileName = ConvertTemplateTreeName(PathType == root_type::drive_letter? Global->Opt->Tree.strNetDisk : Global->Opt->Tree.strNetPath, strRootDir, VolumeNumber, strVolumeName, strServer, strShare);
-				// TODO: Global->Opt->ProfilePath / Global->Opt->LocalProfilePath
-				strPath = Global->Opt->Tree.strSaveNetPath;
-			}
-			break;
-
-		case DRIVE_CDROM:
-			if (Global->Opt->Tree.CDDisk)
-			{
-				strTreeFileName = ConvertTemplateTreeName(Global->Opt->Tree.strCDDisk, strRootDir, VolumeNumber, strVolumeName, {}, {});
-				// TODO: Global->Opt->ProfilePath / Global->Opt->LocalProfilePath
-				strPath = Global->Opt->Tree.strSaveLocalPath;
-			}
-			break;
-
-		case DRIVE_RAMDISK:
-			break;
-		}
-
-		return path::join(!strPath.empty()? os::env::expand(strPath) : Path, strTreeFileName);
-	}
-	else
-	{
-		return path::join(Path, L"tree3.far"sv);
-	}
-
-#else
 	return path::join(Path, L"tree3.far"sv);
-#endif
 }
 
-// TODO: Файлы "Tree3.Far" для локальных дисков должны храниться в "Local AppData\Far Manager"
-// TODO: Файлы "Tree3.Far" для сменных дисков должны храниться на самих "дисках"
-// TODO: Файлы "Tree3.Far" для сетевых дисков должны храниться в "%HOMEDRIVE%\%HOMEPATH%",
-//                        если эти переменные среды не определены, то "%APPDATA%\Far Manager"
 static string MkTreeFileName(const string_view RootDir)
 {
 	return CreateTreeFileName(RootDir);
 }
 
-// этому каталогу (Tree.Cache) место не в FarPath, а в "Local AppData\Far\"
 static string MkTreeCacheFolderName(const string_view RootDir)
 {
-#if defined(TREEFILE_PROJECT)
-	// в проекте TREEFILE_PROJECT наличие каталога tree3.cache не предполагается
-	return CreateTreeFileName(RootDir);
-#else
 	return path::join(RootDir, L"tree3.cache"sv);
-#endif
 }
 
 static bool GetCacheTreeName(string_view const Root, string& strName, bool const CreateDir)
@@ -285,10 +132,6 @@ static bool GetCacheTreeName(string_view const Root, string& strName, bool const
 		return false;
 
 	const auto strFolderName = MkTreeCacheFolderName(Global->Opt->LocalProfilePath);
-#if defined(TREEFILE_PROJECT)
-	if (strFolderName.empty())
-		return false;
-#endif
 
 	if (CreateDir)
 	{
@@ -859,19 +702,10 @@ void TreeList::SaveTreeFile() const
 
 	const auto RootLength = m_Root.empty()? 0 : m_Root.size() - 1;
 	auto strName = MkTreeFileName(m_Root);
-#if defined(TREEFILE_PROJECT)
-	if (strName.empty())
-		return;
-#endif
 
 	const auto Opener = [&](string& Name) { return OpenCacheableTreeFile(m_Root, Name, true); };
 
 	WriteTree(strName, m_ListData, Opener, RootLength);
-
-#if defined(TREEFILE_PROJECT)
-	os::fs::set_file_attributes(strName, Global->Opt->Tree.TreeFileAttr);
-#endif
-
 }
 
 void TreeList::GetRoot()
@@ -1676,10 +1510,6 @@ bool TreeList::ReadTreeFile()
 	//SaveState();
 	FlushCache();
 	auto strName = MkTreeFileName(m_Root);
-#if defined(TREEFILE_PROJECT)
-	if (strName.empty())
-		return false;
-#endif
 
 	auto TreeFile = OpenCacheableTreeFile(m_Root, strName, false);
 	if (!TreeFile)
