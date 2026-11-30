@@ -2163,8 +2163,6 @@ static int far_Timer(lua_State *L)
 	lua_rawseti(L, -2, 1);
 
 	TTimerData *td = (TTimerData*)lua_newuserdata(L, sizeof(TTimerData));
-	luaL_getmetatable(L, TYPE_TIMER);
-	lua_setmetatable(L, -2);
 	lua_pushvalue(L, -1);
 	lua_rawseti(L, -3, 2);                  // place the userdata at [2]
 
@@ -2186,7 +2184,11 @@ static int far_Timer(lua_State *L)
 	HANDLE hQueue = GetLuaStateTimerQueue(L);
 
 	if (hQueue && CreateTimerQueueTimer(&td->hTimer,hQueue,TimerCallback,td,td->interval,td->interval,WT_EXECUTEDEFAULT))
+	{
+		luaL_getmetatable(L, TYPE_TIMER);
+		lua_setmetatable(L, -2);
 		return 1;
+	}
 
 	luaL_unref(L, LUA_REGISTRYINDEX, td->tabRef);
 	return lua_pushnil(L), 1;
@@ -2212,7 +2214,7 @@ static int timer_Close(lua_State *L)
 		td->needClose = TRUE;
 		HANDLE hQueue = GetLuaStateTimerQueue(L);
 		if (hQueue)
-			DeleteTimerQueueTimer(hQueue, td->hTimer, NULL);
+			DeleteTimerQueueTimer(hQueue, td->hTimer, INVALID_HANDLE_VALUE);
 		TSynchroData* sd = CreateSynchroData(SYNCHRO_TIMER_UNREF, 0, td);
 		td->Info->AdvControl(td->PluginGuid, ACTL_SYNCHRO, 0, sd);
 	}
@@ -2227,7 +2229,7 @@ static int timer_gc(lua_State *L)
 		td->needClose = TRUE;
 		HANDLE hQueue = GetLuaStateTimerQueue(L);
 		if (hQueue)
-			DeleteTimerQueueTimer(hQueue, td->hTimer, NULL);
+			DeleteTimerQueueTimer(hQueue, td->hTimer, INVALID_HANDLE_VALUE);
 	}
 	return 0;
 }
@@ -2257,8 +2259,13 @@ static int timer_index(lua_State *L)
 		lua_pushinteger(L, td->interval);
 	else if (!strcmp(method, "OnTimer"))
 	{
-		lua_rawgeti(L, LUA_REGISTRYINDEX, td->tabRef);
-		lua_rawgeti(L, -1, 1);
+		if (td->tabRef != LUA_NOREF)
+		{
+			lua_rawgeti(L, LUA_REGISTRYINDEX, td->tabRef);
+			lua_rawgeti(L, -1, 1);
+		}
+		else
+			lua_pushnil(L);
 	}
 	else if (!strcmp(method, "Closed"))
 		lua_pushboolean(L, td->needClose);

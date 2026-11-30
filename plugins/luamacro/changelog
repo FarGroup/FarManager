@@ -1,3 +1,19 @@
+shmuel 2026-11-30 21:27:03+02:00 - build 947
+
+1. LuaFAR: fix far.Timer crash and cleanup races.
+
+   - Reset TTimerData.tabRef to LUA_NOREF on SYNCHRO_TIMER_UNREF in
+     LF_ProcessSynchroEvent and check for LUA_NOREF in timer_index("OnTimer"),
+     returning nil instead of crashing in lua_rawgeti after a timer closes.
+
+   - Pass INVALID_HANDLE_VALUE to DeleteTimerQueueTimer (timer_Close,
+     timer_gc) and DeleteTimerQueueEx (LF_ExitFAR) so in-flight callbacks
+     complete before SYNCHRO_TIMER_UNREF or plugin shutdown.
+
+   - Attach the TYPE_TIMER metatable in far_Timer only after
+     CreateTimerQueueTimer succeeds, preventing timer_gc from running on an
+     uninitialized handle if timer creation fails.
+
 shmuel 2026-11-27 17:56:19+02:00 - build 946
 
 1. LuaMacro: move macrotest.lua into test/ subdirectory.

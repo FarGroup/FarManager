@@ -1257,7 +1257,7 @@ void LF_ExitFAR(lua_State* L, const struct ExitInfo *Info)
 	if (hQueue)
 	{
 		DeleteLuaStateTimerQueue(L);
-		DeleteTimerQueueEx(hQueue, NULL);
+		DeleteTimerQueueEx(hQueue, INVALID_HANDLE_VALUE);
 	}
 }
 
@@ -1518,7 +1518,11 @@ intptr_t LF_ProcessSynchroEvent(lua_State* L, const struct ProcessSynchroEventIn
 
 			if (sd.type & SYNCHRO_TIMER_UNREF)
 			{
-				luaL_unref(L, LUA_REGISTRYINDEX, sd.timerData->tabRef);
+				if (sd.timerData->tabRef != LUA_NOREF)
+				{
+					luaL_unref(L, LUA_REGISTRYINDEX, sd.timerData->tabRef);
+					sd.timerData->tabRef = LUA_NOREF;
+				}
 			}
 		}
 		else if (sd.type == SYNCHRO_COMMON)
