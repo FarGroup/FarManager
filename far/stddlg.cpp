@@ -58,6 +58,7 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "keyboard.hpp"
 #include "pathmix.hpp"
 #include "colormix.hpp"
+#include "uuids.far.dialogs.hpp"
 
 // Platform:
 #include "platform.hpp"
@@ -1422,6 +1423,7 @@ void regex_playground()
 
 	RegexDlg->SetPosition({ -1, -1, DlgWidth, DlgHeight });
 	RegexDlg->SetHelp(L"RegExp"sv);
+	RegexDlg->SetId(RegexPlaygroundId);
 	RegexDlg->Process();
 }
 
@@ -1588,5 +1590,6 @@ void error_lookup(error_state_ex const& ErrorState)
 	}
 
 	Builder.AddOK();
+	Builder.SetId(ErrorLookupId);
 	Builder.ShowDialog();
 }

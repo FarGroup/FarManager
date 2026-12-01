@@ -49,6 +49,7 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "global.hpp"
 #include "strmix.hpp"
 #include "console.hpp"
+#include "uuids.far.dialogs.hpp"
 
 // Platform:
 
@@ -616,8 +617,8 @@ static bool pick_color_single(colors::single_color& Color, std::array<COLORREF, 
 		DlgHeight = static_cast<int>(ColorDlg[scd::border].Y2) + 2;
 
 	Dlg->SetPosition({ -1, -1, DlgWidth, DlgHeight });
-
 	Dlg->SetHelp(L"ColorPicker"sv);
+	Dlg->SetId(ColorPickerId);
 	Dlg->Process();
 
 	switch (Dlg->GetExitCode())
