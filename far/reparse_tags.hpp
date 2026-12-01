@@ -125,6 +125,8 @@ enum
 	IO_REPARSE_TAG_HUBSTOR_HSM                               = 0x00000055,
 	IO_REPARSE_TAG_IMANAGE_HSM                               = 0x20000056,
 	IO_REPARSE_TAG_EASEFILTER_HSM                            = 0x00000057,
+	IO_REPARSE_TAG_PEER_GFS                                  = 0x00000058,
+	IO_REPARSE_TAG_AMZN_APPSTREAM                            = 0x00000059,
 	IO_REPARSE_TAG_ACRONIS_HSM_0                             = 0x00000060,
 	IO_REPARSE_TAG_ACRONIS_HSM_1                             = 0x00000061,
 	IO_REPARSE_TAG_ACRONIS_HSM_2                             = 0x00000062,
