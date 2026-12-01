@@ -790,7 +790,7 @@ bool GetColorDialog(FarColor& Color, bool const bCentered, const FarColor* const
 		{ DI_CHECKBOX,    {{StyleX, StyleY+10}, {0, StyleY+10}}, DIF_NONE, msg(lng::MSetColorStyleInvisible), },
 		{ DI_TEXT,        {{StyleX, StyleY+11}, {0, StyleY+11}}, DIF_NONE, msg(lng::MSetColorStyleUnderline), },
 		{ DI_COMBOBOX,    {{StyleX, StyleY+12}, {51,StyleY+12}}, DIF_DROPDOWNLIST, },
-		{ DI_BUTTON,      {{54,     StyleY+12}, {0,StyleY+12}}, DIF_BTNNOCLOSE, L"..."sv, },
+		{ DI_BUTTON,      {{54,     StyleY+12}, {0,StyleY+12}}, DIF_BTNNOCLOSE, msg(lng::MSetColorStyleUnderlineMore), },
 
 		{ DI_TEXT,        {{SampleX,  SampleY+0}, {SampleX+SampleW, SampleY+0}}, DIF_NONE, msg(lng::MSetColorSample), },
 		{ DI_TEXT,        {{SampleX,  SampleY+1}, {SampleX+SampleW, SampleY+1}}, DIF_NONE, msg(lng::MSetColorSample), },

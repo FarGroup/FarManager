@@ -926,7 +926,7 @@ bool FileFilterConfig(FileFilterParams& Filter, bool ColorConfig)
 		{ DI_FIXEDIT,     {{59, 8 }, {74, 8 }}, DIF_MASKEDIT, },
 		{ DI_BUTTON,      {{0,  6 }, {0,  6 }}, DIF_BTNNOCLOSE, msg(lng::MFileFilterCurrent), },
 		{ DI_BUTTON,      {{0,  6 }, {66, 6 }}, DIF_BTNNOCLOSE, msg(lng::MFileFilterBlank), },
-		{ DI_CHECKBOX,    {{68, 6 }, {74, 6 }}, DIF_NONE, L"UTC"sv, },
+		{ DI_CHECKBOX,    {{68, 6 }, {74, 6 }}, DIF_NONE, msg(lng::MFileFilterUTC), },
 		{ DI_TEXT,        {{-1, 9 }, {0,  9 }}, DIF_SEPARATOR, },
 		{ DI_VTEXT,       {{22, 5 }, {22, 9 }}, DIF_SEPARATORUSER, },
 		{ DI_CHECKBOX,    {{5,  10}, {0,  10}}, DIF_AUTOMATION, msg(lng::MFileFilterAttr)},

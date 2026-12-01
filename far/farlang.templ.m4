@@ -18518,6 +18518,22 @@ upd:"hh{0}mm{0}ss"
 upd:"hh{0}mm{0}ss"
 upd:"hh{0}mm{0}ss"
 
+MSetAttrTimeUTC
+l:// Up to 3 characters
+"UTC"
+"UTC"
+"UTC"
+"UTC"
+"UTC"
+"UTC"
+"UTC"
+"UTC"
+"UTC"
+"UTC"
+"UTC"
+"UTC"
+"UTC"
+
 MSetAttrSystemDialog
 "Системные &свойства"
 "System &properties"
@@ -20787,6 +20803,21 @@ MSetColorStyleUnderlineDashed
 "Пункцірнае"
 "Brūkšninis"
 upd:"Dashed"
+
+MSetColorStyleUnderlineMore
+"..."
+"..."
+"..."
+"..."
+"..."
+"..."
+"..."
+"..."
+"..."
+"..."
+"..."
+"..."
+"..."
 
 MSetColorSample
 "Текст Текст Текст Текст Текст Текст"
@@ -31464,6 +31495,22 @@ MFileFilterBlank
 "Зкі&д"
 upd:"B&lank"
 upd:"B&lank"
+
+MFileFilterUTC
+l:// Up to 3 characters
+"UTC"
+"UTC"
+"UTC"
+"UTC"
+"UTC"
+"UTC"
+"UTC"
+"UTC"
+"UTC"
+"UTC"
+"UTC"
+"UTC"
+"UTC"
 
 MFileFilterAttr
 "Атрибут&ы"
