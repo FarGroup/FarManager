@@ -2582,8 +2582,8 @@ sa pri vytváraní, odstraňovaní alebo premenovaní priečinkov neaktualizujú
  Ak je zapnuté, pohyb kurzora v ~stromovom paneli~@TreePanel@ spôsobí zmenu adresára v druhom paneli.
 Ak nie je zapnuté, na zmenu adresára je potrebné stlačiť #Enter#.
 
- #Minimum number of folders#
- The minimal number of folders on the disk for which a folder tree cache will be created.
+ #Minimálny počet priečinkov#
+ Minimálny počet priečinkov na disku, pri ktorom sa vytvorí vyrovnávacia pamäť stromu priečinkov.
 
 
 @InterfSettings

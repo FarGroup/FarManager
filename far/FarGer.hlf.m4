@@ -2661,8 +2661,8 @@ Erstellen, Löschen oder Umbenennen von Ordnern nicht aktualisiert.
  Wenn markiert, führt eine Cursorbewegung im ~Baumfenster~@TreePanel@ zu einem Verzeichniswechsel im anderen Fenster.
 Wenn nicht markiert, muss zusätzlich Enter gedrückt werden, um in das Verzeichnis aus dem Baumfenster zu gelangen.
 
- #Minimum number of folders#
- The minimal number of folders on the disk for which a folder tree cache will be created.
+ #Minimale Anzahl der Ordner#
+ Die Mindestanzahl von Ordnern auf dem Laufwerk, ab der ein Ordnerbaum-Cache erstellt wird.
 
 
 @InterfSettings

@@ -2644,8 +2644,8 @@ $ #Tree settings#
  Якщо ця опція увімкнена, то пересування курсору по ~дереву папок~@TreePanel@ буде викликати
 зміну папки в іншій панелі. Якщо ця опція вимкнена, то для зміни папки з дерева папок ви маєте натиснути #Enter#.
 
- #Minimum number of folders#
- The minimal number of folders on the disk for which a folder tree cache will be created.
+ #Мінімальна кількість папок#
+ Мінімальна кількість папок на диску, за якої буде створено кеш дерева папок.
 
 
 @InterfSettings

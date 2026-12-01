@@ -2671,8 +2671,8 @@ frissülnek mappák létrehozásakor, törlésekor vagy átnevezésekor.
  Ha engedélyezett, a ~fastruktúra panelen~@TreePanel@ a kurzor mozgatására a másik panel is
 mappát vált. Ha nincs engedélyezve, a fastruktúrán a mappaváltáshoz #Entert# kell ütni.
 
- #Minimum number of folders#
- The minimal number of folders on the disk for which a folder tree cache will be created.
+ #Mappák minimális száma#
+ A meghajtón található mappák minimális száma, amelytől a mappafa gyorsítótára létrejön.
 
 
 @InterfSettings

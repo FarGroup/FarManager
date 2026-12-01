@@ -2620,8 +2620,8 @@ vytváření, mazání nebo přejmenování složek neaktualizují.
  Pokud je povolen, mění pohybující se kurzor v ~panelu strom~@TreePanel@will adresář v druhém panelu.
 Pokud není povolen, musíte pro změnu adresáře ze stromu stisknout #Enter#.
 
- #Minimum number of folders#
- The minimal number of folders on the disk for which a folder tree cache will be created.
+ #Minimální počet adresářů#
+ Minimální počet adresářů na disku, při kterém bude vytvořena mezipaměť stromu adresářů.
 
 
 @InterfSettings
