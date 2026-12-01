@@ -1,4 +1,17 @@
 --------------------------------------------------------------------------------
+drkns 2026-12-01 18:12:16+00:00 - build 6761
+
+1. Add more reparse tags.
+
+2. Update help.
+
+3. Add UUIDs to color picker, far:regex, far:error.
+
+4. Adjust combobox flags in a few places.
+
+5. Move hardcoded UI strings to lng.
+
+--------------------------------------------------------------------------------
 drkns 2026-11-29 09:55:30+00:00 - build 6760
 
 1. Rework tree panel and find folder
