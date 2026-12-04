@@ -1,22 +1,14 @@
+<!DOCTYPE html>
 <html>
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=windows-%s">
-
-<style type = text/css>
-  body {
-    font-family: arial, sans-serif;
-  }
-</style>
-
-<title>
-<!--Title-->
-</title>
+<!--Style-->
+<title><!--Title--></title>
 </head>
 
 <body>
-<H2><!--Title--></H2>
-<HR>
+<h2><!--Title--></h2>
+<hr>
 <!--Body-->
 </body>
-
 </html>

@@ -121,6 +121,7 @@ article id=2 dt=Text ctime=3551901528 mtime=3607959291 nm=Makra zaczynające si�
 #_* Such scripts are easier for debugging and modifications, as they are automatically reloaded at each macro invocation.
 #_
 #_**Example 1:**
+#_
 #_        lua: @%FARHOME%\test\test.lua 123, "hello"
 #_
 #_**Example 2:**<br>
@@ -1872,6 +1873,7 @@ article id=78 dt=Text ctime=3580139337 mtime=3777006667 nm=Obsługa zdarzeń
 #_Pole `group` może przyjąć jedną z poniższych wartości:<br>
 #_`"DialogEvent", "EditorEvent", "EditorInput", "ExitFAR", "ViewerEvent", "ConsoleInput"`.<br>
 #_Nazwy te pochodzą od nazw odpowiednich funkcji eksportowanych przez wtyczkę, np.:<br>
+#_
 #_        export.ProcessDialogEvent -> DialogEvent
 #_Funkcje `condition` i `action` są wywoływane z tymi samymi parametrami, co odpowiadające im funkcje eksportowane (patrze instrukcja LuaFAR).
 #_

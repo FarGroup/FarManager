@@ -1,0 +1,513 @@
+/*
+ * GitHub Markdown CSS (CHM / IE-compatible + Modern Browsers)
+ *
+ * Styled after GitHub Primer's Markdown appearance with direct color values
+ * (no CSS custom properties) so it works identically in both modern browsers
+ * and Windows HTML Help (hh.exe / CHM).
+ *
+ * Works directly on <body> (zero HTML wrapper changes needed for cmark-gfm
+ * output) as well as inside an optional <div class="markdown-body">.
+ */
+
+html {
+  -ms-text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+  background-color: #ffffff;
+}
+
+body {
+  margin: 0;
+  padding: 24px 32px;
+  color: #1f2328;
+  background-color: #ffffff;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans",
+               Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  font-size: 20px;
+  line-height: 1.5;
+  word-wrap: break-word;
+}
+
+.markdown-body {
+  color: #1f2328;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans",
+               Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  font-size: 20px;
+  line-height: 1.5;
+  word-wrap: break-word;
+}
+
+body > *:first-child,
+.markdown-body > *:first-child {
+  margin-top: 0 !important;
+}
+
+body > *:last-child,
+.markdown-body > *:last-child {
+  margin-bottom: 0 !important;
+}
+
+/* ==========================================================================
+   Links
+   ========================================================================== */
+
+a {
+  color: #0969da;
+  text-decoration: none;
+  background-color: transparent;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+a:active,
+a:hover {
+  outline-width: 0;
+}
+
+/* ==========================================================================
+   Headings
+   ========================================================================== */
+
+h1, h2, h3, h4, h5, h6 {
+  margin-top: 24px;
+  margin-bottom: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #1f2328;
+}
+
+h1 {
+  font-size: 2em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid #d8dee4;
+}
+
+h2 {
+  font-size: 1.5em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid #d8dee4;
+}
+
+h2 + hr {
+  display: none;
+}
+
+h3 {
+  font-size: 1.25em;
+}
+
+h4 {
+  font-size: 1em;
+}
+
+h5 {
+  font-size: 0.875em;
+}
+
+h6 {
+  font-size: 0.85em;
+  color: #59636e;
+}
+
+h1 code, h2 code, h3 code, h4 code, h5 code, h6 code {
+  font-size: 0.85em;
+  padding: 0 0.2em;
+}
+
+/* ==========================================================================
+   Paragraphs, Inline Text & Horizontal Rules
+   ========================================================================== */
+
+p, blockquote, ul, ol, dl, table, pre, details {
+  margin-top: 0;
+  margin-bottom: 16px;
+}
+
+strong, b {
+  font-weight: 600;
+}
+
+em, i {
+  font-style: italic;
+}
+
+del, s {
+  text-decoration: line-through;
+}
+
+mark {
+  background-color: #fff8c5;
+  color: #1f2328;
+  padding: 0.1em 0.2em;
+  border-radius: 3px;
+}
+
+abbr[title] {
+  border-bottom: 1px dotted #59636e;
+  text-decoration: none;
+  cursor: help;
+}
+
+sub, sup {
+  font-size: 75%;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+
+sup { top: -0.5em; }
+sub { bottom: -0.25em; }
+
+hr {
+  height: 0.25em;
+  padding: 0;
+  margin: 24px 0;
+  background-color: #d1d9e0;
+  border: 0;
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   Blockquotes
+   ========================================================================== */
+
+blockquote {
+  margin-left: 0;
+  margin-right: 0;
+  padding: 0 1em;
+  color: #59636e;
+  border-left: 0.25em solid #d1d9e0;
+}
+
+blockquote > :first-child {
+  margin-top: 0;
+}
+
+blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+/* ==========================================================================
+   Lists & Task Lists
+   ========================================================================== */
+
+ul, ol {
+  padding-left: 2em;
+}
+
+ul ul, ul ol, ol ol, ol ul {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+ol ol, ul ol {
+  list-style-type: lower-roman;
+}
+
+ul ul ol, ul ol ol, ol ul ol, ol ol ol {
+  list-style-type: lower-alpha;
+}
+
+li {
+  word-wrap: break-word;
+}
+
+li > p {
+  margin-top: 16px;
+}
+
+li + li {
+  margin-top: 0.25em;
+}
+
+/* GFM task lists */
+li.task-list-item {
+  list-style-type: none;
+}
+
+li > input[type="checkbox"] {
+  margin: 0 0.35em 0.2em -1.4em;
+  vertical-align: middle;
+}
+
+/* Definition lists */
+dl {
+  padding: 0;
+}
+
+dl dt {
+  padding: 0;
+  margin-top: 16px;
+  font-size: 1em;
+  font-style: italic;
+  font-weight: 600;
+}
+
+dl dd {
+  padding: 0 16px;
+  margin-left: 0;
+  margin-bottom: 16px;
+}
+
+/* ==========================================================================
+   Code, Preformatted Blocks & Keyboard Shortcuts
+   ========================================================================== */
+
+code, kbd, pre, samp, tt {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+               "Liberation Mono", monospace;
+}
+
+code, tt {
+  padding: 0.2em 0.4em;
+  margin: 0;
+  font-size: 85%;
+  white-space: break-spaces;
+  background-color: #eff1f3;
+  background-color: rgba(129, 139, 152, 0.12);
+  border-radius: 6px;
+}
+
+code br, tt br {
+  display: none;
+}
+
+del code {
+  text-decoration: inherit;
+}
+
+pre {
+  padding: 16px;
+  overflow: auto;
+  font-size: 85%;
+  line-height: 1.45;
+  color: #1f2328;
+  background-color: #f6f8fa;
+  border-radius: 6px;
+  word-wrap: normal;
+}
+
+pre > code {
+  padding: 0;
+  margin: 0;
+  word-break: normal;
+  white-space: pre;
+  background: transparent;
+  border: 0;
+  font-size: 100%;
+  border-radius: 0;
+}
+
+pre code, pre tt {
+  display: inline;
+  max-width: none;
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+  line-height: inherit;
+  word-wrap: normal;
+  background-color: transparent;
+  border: 0;
+  font-size: 100%;
+  border-radius: 0;
+}
+
+kbd {
+  display: inline-block;
+  padding: 3px 5px;
+  font-size: 12px;
+  line-height: 12px;
+  color: #1f2328;
+  vertical-align: middle;
+  background-color: #f6f8fa;
+  border: 1px solid #d1d9e0;
+  border-bottom-color: #b7c0c8;
+  border-radius: 6px;
+  box-shadow: inset 0 -1px 0 #d1d9e0;
+}
+
+/* ==========================================================================
+   Tables (GFM & raw HTML)
+   ========================================================================== */
+
+table {
+  border-spacing: 0;
+  border-collapse: collapse;
+  width: auto;
+  max-width: 100%;
+  overflow: auto;
+}
+
+table th {
+  font-weight: 600;
+  background-color: #f6f8fa;
+}
+
+table th,
+table td {
+  padding: 6px 13px;
+  border: 1px solid #d1d9e0;
+  text-align: left;
+  vertical-align: top;
+}
+
+table th[align="center"],
+table td[align="center"] {
+  text-align: center;
+}
+
+table th[align="right"],
+table td[align="right"] {
+  text-align: right;
+}
+
+table tr {
+  background-color: #ffffff;
+  border-top: 1px solid #d1d9e0;
+}
+
+table tbody tr:nth-child(2n) {
+  background-color: #f6f8fa;
+}
+
+table img {
+  background-color: transparent;
+}
+
+/* ==========================================================================
+   Images & Collapsible Details
+   ========================================================================== */
+
+img {
+  max-width: 100%;
+  height: auto;
+  border-style: none;
+  background-color: #ffffff;
+  box-sizing: content-box;
+}
+
+img[align="right"] {
+  padding-left: 20px;
+}
+
+img[align="left"] {
+  padding-right: 20px;
+}
+
+details {
+  display: block;
+}
+
+details summary {
+  display: list-item;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   Automatic Dark Mode (Modern Browsers Only — Safely Ignored by CHM / IE)
+   Remove this @media block if you want a light-only stylesheet everywhere.
+   ========================================================================== */
+
+@media (prefers-color-scheme: dark) {
+  html,
+  body {
+    color: #f0f6fc;
+    background-color: #0d1117;
+  }
+
+  .markdown-body {
+    color: #f0f6fc;
+  }
+
+  a {
+    color: #4493f8;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    color: #f0f6fc;
+  }
+
+  h1, h2 {
+    border-bottom-color: #3d444d;
+  }
+
+  h6,
+  blockquote {
+    color: #9198a1;
+  }
+
+  blockquote {
+    border-left-color: #3d444d;
+  }
+
+  hr {
+    background-color: #3d444d;
+  }
+
+  mark {
+    background-color: rgba(187, 128, 9, 0.35);
+    color: #f0f6fc;
+  }
+
+  code, tt {
+    background-color: rgba(101, 108, 118, 0.25);
+  }
+
+  pre {
+    color: #f0f6fc;
+    background-color: #151b23;
+  }
+
+  kbd {
+    color: #f0f6fc;
+    background-color: #151b23;
+    border-color: #3d444d;
+    border-bottom-color: #3d444d;
+    box-shadow: inset 0 -1px 0 #3d444d;
+  }
+
+  table th {
+    background-color: #151b23;
+  }
+
+  table th,
+  table td {
+    border-color: #3d444d;
+  }
+
+  table tr {
+    background-color: #0d1117;
+    border-top-color: #3d444d;
+  }
+
+  table tbody tr:nth-child(2n) {
+    background-color: #151b23;
+  }
+
+  img {
+    background-color: transparent;
+  }
+}
+
+/* ==========================================================================
+   Print Styles
+   ========================================================================== */
+
+@media print {
+  body {
+    max-width: none;
+    padding: 0;
+    color: #000000;
+    background-color: #ffffff;
+  }
+
+  pre, blockquote, table {
+    page-break-inside: avoid;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    page-break-after: avoid;
+  }
+}

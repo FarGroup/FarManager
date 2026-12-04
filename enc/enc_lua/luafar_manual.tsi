@@ -1964,7 +1964,7 @@ article id=85 dt=Text ctime=0 mtime=3776679713 nm=tPluginPanelItem
 #_      CustomColumnData:   table, or nil
 #_      UserData:           any type
 #_
-#_###Notes
+#_### Notes
 #_
 #_1. **`FileAttributes`** is a string of concatenated attribute
 #_letters (see below). If a letter representing some attribute
@@ -3846,22 +3846,22 @@ article id=213 dt=Text ctime=0 mtime=3705999657 nm=win.GetFileInfo
 #_<markdown>
 #_    Info = win.GetFileInfo (FileName)
 #_
-#_###Parameters
+#_### Parameters
 #_   **`FileName`**:  string<br>
 #_   A valid directory or path and filename, which can contain
 #_   wildcard characters (`*` and `?`)
 #_
-#_###Returns
+#_### Returns
 #_  On success: [`tPluginPanelItem`][] table <br>
 #_  On failure: `nil` + error message
 #_
-#_###Description
+#_### Description
 #_  This function provides information about the specified file.
 #_  The same information can be obtained with [`far.RecursiveSearch`][]
 #_  function, but this function has simpler API and is much faster
 #_  when single file data are needed.
 #_
-#_###Windows API used
+#_### Windows API used
 #_  `FindFirstFile`, `FindClose`
 #_
 #_
@@ -4697,12 +4697,14 @@ article id=285 dt=Text ctime=3477040474 mtime=3608642242 nm=Dialog Events
 #_        ret = fDlgProc (hDlg, Msg, Param1, Param2)
 #_
 #_**Parameters:**
+#_
 #_        hDlg   : userdata
 #_        Msg    : integer
 #_        Param1 : integer
 #_        Param2 : depends on Msg
 #_
 #_**Returns:**
+#_
 #_        ret    : depends on Msg
 #_
 #_### Parameters passed to event handler
@@ -5393,12 +5395,14 @@ article id=329 dt=Text ctime=3480257526 mtime=3898572321 nm=Flags
 #_
 #_#### Example 1 (single flag)
 #_The following 2 calls are equivalent:
+#_
 #_        (1)  editor.UndoRedo(nil, F.EUR_UNDO) -- where F=far.Flags
 #_        (2)  editor.UndoRedo(nil, "EUR_UNDO")
 #_
 #_#### Example 2 (flags combination)
 #_The 7-th parameter to function [`editor.Editor`](21.html) can be
 #_supplied from Lua in the following equivalent forms:
+#_
 #_        (1)  bit64.bor(F.EF_NONMODAL, F.EF_IMMEDIATERETURN, ....)
 #_        (2)  "EF_NONMODAL EF_IMMEDIATERETURN ...."
 #_        (3)  { EF_NONMODAL=1, EF_IMMEDIATERETURN=1, .... }
@@ -7842,6 +7846,7 @@ article id=496 dt=Text ctime=3612528187 mtime=3612535539 nm=luaopen_luaplug
 #_Alternatively, this function can be loaded via `package.loadlib` as in the following example.
 #_
 #_**Example:**
+#_
 #_      local rings = require "rings"
 #_      local r1 = rings.new()
 #_      r1:dostring([[

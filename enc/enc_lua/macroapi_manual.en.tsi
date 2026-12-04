@@ -119,6 +119,7 @@ article id=2 dt=Text ctime=3551901528 mtime=3607959291 nm=Macros beginning with 
 #_* Such scripts are easier for debugging and modifications, as they are automatically reloaded at each macro invocation.
 #_
 #_**Example 1:**
+#_
 #_        lua: @%FARHOME%\test\test.lua 123, "hello"
 #_
 #_**Example 2:**<br>
@@ -1873,6 +1874,7 @@ article id=78 dt=Text ctime=3580139337 mtime=3777006667 nm=Event handlers
 #_The field `group` can have one of the following values:<br>
 #_`"DialogEvent", "EditorEvent", "EditorInput", "ExitFAR", "ViewerEvent", "ConsoleInput"`.<br>
 #_These names are derived from names of the corresponding functions, exported by the plugin, e.g.:<br>
+#_
 #_        export.ProcessDialogEvent -> DialogEvent
 #_The functions `condition` and `action` are called with the same parameters as the corresponding exported functions are called (see LuaFAR manual).
 #_
