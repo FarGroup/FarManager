@@ -23,8 +23,8 @@ function blua {
 mkdir $1
 cd $1 || return 1
 
-python ../../../tools/convert.py "../../../enc_lua/${1}.tsi" utf-8-sig "${1}.tsi" windows-${2} -postprocess
-wine "C:/src/enc/tools/lua/lua.exe" "C:/src/enc/tools/lua/scripts/tp2hh_new.lua" "${1}.tsi" tsi4 "${3}" "C:/src/enc/tools/lua/templates/api.tem" ${2}
+python ../../../tools/convert.py "../../../enc_lua/${1}.tsi" utf-8-sig "${1}.tsi" utf-8 -postprocess || return 1
+python ../../../tools/lua/scripts/tp2hh.py "${1}.tsi" "${3}" "../../../tools/lua/templates/api.tem" ${2} . || return 1
 wine "../../../tools/hh_compiler/hh_compiler.exe" ${2} ${1}.hhp
 
 ( \
