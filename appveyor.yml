@@ -70,7 +70,7 @@ matrix:
 
 build_script:
   #build Plugin SDK Encyclopedia
-  - set PATH=C:\Python39-x64;%PATH%;C:\Program Files (x86)\HTML Help Workshop
+  - set PATH=C:\Python314-x64;%PATH%;C:\Program Files (x86)\HTML Help Workshop
   - enc/tools/tool.make_enc_chm.bat
   #build Lua MacroAPI docs
   - enc/tools/tool.make_lua_chm.bat
