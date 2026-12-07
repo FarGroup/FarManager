@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 r"""
-TP2HH: Convert TreeSpice v4.0 (.tsi) files to HTML Help (.hhp/.hhc/.html) projects.
+TP2HH: Convert TreeSpice v4.0 (.tsu/.tsi) files to HTML Help (.hhp/.hhc/.html) projects.
 
 Pure-Python replacement for tp2hh_new.lua + tsi4.lua + cmark_gfm/discount + rex_pcre + lxsh.
 Uses vendored Mistune (./vendor/mistune) for GitHub Flavored Markdown and a built-in
 lightweight Earendel-themed syntax highlighter for Lua and Python code blocks.
 
 Usage:
-    python tp2hh.py <datafile.tsi> <language> <template|-> <codepage> [outdir]
+    python tp2hh.py <datafile.tsu> <language> <template|-> <codepage> [outdir]
 """
 
 import os
@@ -464,7 +464,7 @@ def read_tsi_v4(filename: str, fallback_encoding: str = "cp1252"):
 
 
 def _read_vtext_file(raw_target: str, base_dir: str, fallback_encoding: str = "cp1252") -> str:
-    """Resolve and read a V_Text linked file relative to the .tsi directory."""
+    """Resolve and read a V_Text linked file relative to the .tsu/.tsi directory."""
     target = ""
     for line in raw_target.splitlines():
         s = line.strip()
@@ -840,7 +840,7 @@ def main(argv=None):
         outdir = "."
     else:
         raise SystemExit(
-            "Usage: tp2hh.py <datafile.tsi> <language> <template|-> <codepage> [outdir]"
+            "Usage: tp2hh.py <datafile.tsu> <language> <template|-> <codepage> [outdir]"
         )
 
     project_name = os.path.splitext(os.path.basename(datafile))[0]

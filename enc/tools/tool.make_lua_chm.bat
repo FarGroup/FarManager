@@ -17,8 +17,8 @@ goto :end
 :make
 mkdir %1
 cd %1 || exit 1
-python "%~dp0convert.py" "..\..\..\enc_lua\%1.tsi" utf-8-sig "%1.tsi" utf-8 -postprocess || exit 1
-python "%~dp0lua\scripts\tp2hh.py" "%1.tsi" %3 "%~dp0lua\templates\api.tem" %2 . || exit 1
+python "%~dp0convert.py" "..\..\..\enc_lua\%1.tsu" utf-8-sig "%1.tsu" utf-8 -postprocess || exit 1
+python "%~dp0lua\scripts\tp2hh.py" "%1.tsu" %3 "%~dp0lua\templates\api.tem" %2 . || exit 1
 "%~dp0hh_compiler\hh_compiler.exe" %2 %1.hhp
 if not exist %1.chm (
 	echo "Error: %1.chm wasn't created!"

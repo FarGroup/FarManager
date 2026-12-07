@@ -23,8 +23,8 @@ function blua {
 mkdir $1
 cd $1 || return 1
 
-python ../../../tools/convert.py "../../../enc_lua/${1}.tsi" utf-8-sig "${1}.tsi" utf-8 -postprocess || return 1
-python ../../../tools/lua/scripts/tp2hh.py "${1}.tsi" "${3}" "../../../tools/lua/templates/api.tem" ${2} . || return 1
+python ../../../tools/convert.py "../../../enc_lua/${1}.tsu" utf-8-sig "${1}.tsu" utf-8 -postprocess || return 1
+python ../../../tools/lua/scripts/tp2hh.py "${1}.tsu" "${3}" "../../../tools/lua/templates/api.tem" ${2} . || return 1
 wine "../../../tools/hh_compiler/hh_compiler.exe" ${2} ${1}.hhp
 
 ( \
@@ -71,6 +71,6 @@ popd
 #update api.farmanager.com
 pushd enc/tools || exit 1
 python ./tool.make_inet.py || exit 1
-popd 
+popd
 rm -Rf /var/www/api/* || exit 1
 cp -Rf enc/build/inet/* /var/www/api/ || exit 1
