@@ -494,8 +494,8 @@ WARNING_POP()
 	}
 
 	const auto HotkeyStr = Hotkey? far::format(L"&{}. "sv, Hotkey) : bPanelType? L"   "s : L""s;
-	const auto NameAmpFix = Hotkey? 1 : visual_string_length(Name) - HiStrlen(Name);
-	const auto AlignedName = fit_to_left(string(Name), MaxNameSize + NameAmpFix);
+	const auto HotkeyVisualLength = HotkeyStr.empty()? 0 : 3;
+	const auto AlignedName = fit_to_left(string(Name), MaxNameSize - HotkeyVisualLength);
 
 	return far::format(L"{1}{2} {0} {3} {4} {0} {5}"sv,
 			BoxSymbols[BS_V1],

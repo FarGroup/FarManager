@@ -1,4 +1,9 @@
 --------------------------------------------------------------------------------
+drkns 2026-12-08 23:58:04+00:00 - build 6762
+
+1. gh-1145: Filters menu: too wide first column broke column dividers between custom filters and file types.
+
+--------------------------------------------------------------------------------
 drkns 2026-12-01 18:12:16+00:00 - build 6761
 
 1. Add more reparse tags.
