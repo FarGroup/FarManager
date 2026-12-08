@@ -1117,12 +1117,11 @@ private:
         arc_type = main_formats[param1 - main_formats_ctrl_id];
         arc_levels('g');
         if (arc_type != prev_arc_type) {
-          unsigned method_sel = get_list_pos(method_ctrl_id);
-          if (method_sel == 3 && arc_type == c_7z) {
-            set_list_pos(method_ctrl_id, 0); // Deflate -> LZMA
+          if (arc_type == c_7z) {
+            set_list_pos(method_ctrl_id, 0); // LZMA
           }
-          else if (method_sel == 0 && arc_type == c_zip) {
-            set_list_pos(method_ctrl_id, 3); // LZMA -> Deflate
+          else if (arc_type == c_zip) {
+            set_list_pos(method_ctrl_id, 3); // Deflate
           }
         }
         set_control_state();

@@ -1,3 +1,10 @@
+TrimHG 2026-12-09 06:50:00+10:00 - build 361
+
+1. Fix "Not implemented" (0x80004001) error when creating a Zip archive
+   with the LZMA2 method. Changing the archive format now always resets
+   the compression method to that archiver's default (7z -> LZMA,
+   zip -> Deflate).
+
 drkns 2026-11-14 18:54:31+00:00 - build 360
 
 1. 7z.dll v26.06.
