@@ -1,3 +1,7 @@
+TrimHG 2026-12-09 09:35:00+10:00 - build 362
+
+1. Default to LZMA2 instead of LZMA for 7z archives.
+
 TrimHG 2026-12-09 06:50:00+10:00 - build 361
 
 1. Fix "Not implemented" (0x80004001) error when creating a Zip archive
