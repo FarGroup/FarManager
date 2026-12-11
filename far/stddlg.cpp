@@ -1179,16 +1179,16 @@ void regex_playground()
 	auto RegexDlgItems = MakeDialogItems<rp_count>(
 	{
 		{ DI_DOUBLEBOX, {{3,  1}, {72,15}}, DIF_NONE, L"Regular expressions"sv, },
-		{ DI_TEXT,      {{5,  2}, {0,  2}}, DIF_NONE, L"Regex:"sv },
+		{ DI_TEXT,      {{5,  2}, {0,  2}}, DIF_NONE, L"Reg&ex:"sv },
 		{ DI_EDIT,      {{5,  3}, {45, 3}}, DIF_HISTORY, },
 		{ DI_TEXT,      {{5,  4}, {45, 4}}, DIF_NONE, L""sv },
-		{ DI_TEXT,      {{5,  5}, {0,  5}}, DIF_NONE, L"Test string:"sv },
+		{ DI_TEXT,      {{5,  5}, {0,  5}}, DIF_NONE, L"&Test string:"sv },
 		{ DI_EDIT,      {{5,  6}, {45, 6}}, DIF_HISTORY, },
-		{ DI_TEXT,      {{5,  7}, {0,  7}}, DIF_NONE, L"Substitution:"sv },
+		{ DI_TEXT,      {{5,  7}, {0,  7}}, DIF_NONE, L"&Substitution:"sv },
 		{ DI_EDIT,      {{5,  8}, {45, 8}}, DIF_HISTORY, },
-		{ DI_TEXT,      {{5,  9}, {0,  9}}, DIF_NONE, L"Result:"sv },
+		{ DI_TEXT,      {{5,  9}, {0,  9}}, DIF_NONE, L"&Result:"sv },
 		{ DI_EDIT,      {{5, 10}, {45,10}}, DIF_READONLY, },
-		{ DI_LISTBOX,   {{47, 2}, {70,11}}, DIF_LISTNOCLOSE, L"Matches"sv },
+		{ DI_LISTBOX,   {{47, 2}, {70,11}}, DIF_LISTNOCLOSE | DIF_LISTAUTOHIGHLIGHT, L"Matches"sv },
 		{ DI_TEXT,      {{5, 11}, {0, 11}}, DIF_NONE, L"Status:"sv },
 		{ DI_EDIT,      {{5, 12}, {70,12}}, DIF_READONLY, },
 		{ DI_TEXT,      {{-1,13}, {0, 13}}, DIF_SEPARATOR, },
@@ -1571,10 +1571,10 @@ void error_lookup(error_state_ex const& ErrorState)
 {
 	const std::pair<wchar_t const*, string> Strings[]
 	{
-		{ L"errno:", ErrorState.ErrnoStr() },
-		{ L"LastError:", ErrorState.Win32ErrorStr() },
-		{ L"NTSTATUS:", ErrorState.NtErrorStr() },
-		{ L"Location:", ErrorState.Location.function_name()? source_location_to_string(ErrorState.Location) : L""s },
+		{ L"err&no:",     ErrorState.ErrnoStr() },
+		{ L"Last&Error:", ErrorState.Win32ErrorStr() },
+		{ L"NT&STATUS:",  ErrorState.NtErrorStr() },
+		{ L"&Location:",  ErrorState.Location.function_name()? source_location_to_string(ErrorState.Location) : L""s },
 	};
 
 	const auto MaxStr = std::ranges::fold_left(Strings, 0uz, [](size_t const Value, auto const& i) { return std::max(Value, i.second.size()); });
