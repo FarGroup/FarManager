@@ -618,7 +618,7 @@ static bool pick_color_single(colors::single_color& Color, std::array<COLORREF, 
 
 	Dlg->SetPosition({ -1, -1, DlgWidth, DlgHeight });
 	Dlg->SetHelp(L"ColorPicker"sv);
-	Dlg->SetId(ColorPickerId);
+	Dlg->SetId(ColorPicker16Id);
 	Dlg->Process();
 
 	switch (Dlg->GetExitCode())
@@ -911,6 +911,7 @@ bool GetColorDialog(FarColor& Color, bool const bCentered, const FarColor* const
 	}
 
 	Dlg->SetHelp(L"ColorPicker"sv);
+	Dlg->SetId(ColorPickerId);
 	Dlg->Process();
 
 	switch (Dlg->GetExitCode())

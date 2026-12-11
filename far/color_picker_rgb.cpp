@@ -42,6 +42,7 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "console.hpp"
 #include "lang.hpp"
 #include "log.hpp"
+#include "uuids.far.dialogs.hpp"
 
 // Platform:
 #include "platform.hpp"
@@ -743,6 +744,7 @@ static bool pick_color_rgb_tui(COLORREF& Color, [[maybe_unused]] std::array<COLO
 
 	Dlg->SetPosition({ -1, -1, DlgWidth, DlgHeight });
 	Dlg->SetHelp(L"ColorPickerRGB"sv);
+	Dlg->SetId(ColorPickerRGBId);
 	Dlg->Process();
 
 	if (Dlg->GetExitCode() != cd_button_ok)
