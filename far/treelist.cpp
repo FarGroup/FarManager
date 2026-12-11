@@ -96,8 +96,6 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 //----------------------------------------------------------------------------
 
 static std::chrono::steady_clock::time_point TreeStartTime;
-static int LastScrX = -1;
-static int LastScrY = -1;
 
 [[nodiscard]]
 static string_view trim_separators(string_view Name)
@@ -833,8 +831,6 @@ bool TreeList::ReadTree()
 	TreeStartTime = std::chrono::steady_clock::now();
 	SCOPED_ACTION(RefreshWindowManager)(ScrX, ScrY);
 	ScTree.SetFindPath(m_Root, L"*"sv);
-	LastScrX = ScrX;
-	LastScrY = ScrY;
 	SCOPED_ACTION(taskbar::indeterminate);
 	SCOPED_ACTION(wakeful);
 	tree_progress const TreeProgress;
@@ -1878,8 +1874,6 @@ void TreeList::ReadSubTree(string_view const Path)
 	const auto strDirName = ConvertNameToFull(Path);
 	AddTreeName(strDirName);
 	ScTree.SetFindPath(strDirName, L"*"sv);
-	LastScrX = ScrX;
-	LastScrY = ScrY;
 
 	os::fs::find_data fdata;
 	string strFullName;
