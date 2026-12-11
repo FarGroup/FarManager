@@ -2627,7 +2627,7 @@ static intptr_t WINAPI apiRegExpControl(HANDLE hHandle, FAR_REGEXP_CONTROL_COMMA
 			}
 			catch (regex_exception const& e)
 			{
-				LOGERROR(L"RECTL_COMPILE error: {}; position {}"sv, e.message(), e.position());
+				LOGERROR(L"RECTL_COMPILE: {}"sv, e.message());
 				Handle.set_status(e);
 				return false;
 			}
@@ -2660,7 +2660,7 @@ static intptr_t WINAPI apiRegExpControl(HANDLE hHandle, FAR_REGEXP_CONTROL_COMMA
 			}
 			catch (regex_exception const& e)
 			{
-				LOGERROR(L"RECTL_{}CHEX error: {}; position {}"sv, Command == RECTL_SEARCHEX ? L"SEAR"s : L"MAT"s, e.message(), e.position());
+				LOGERROR(L"RECTL_{}CHEX: {}"sv, Command == RECTL_SEARCHEX? L"SEAR"s : L"MAT"s, e.message());
 				Handle.set_status(e);
 				return false;
 			}

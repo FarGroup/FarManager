@@ -83,7 +83,7 @@ static bool is_far_eol(const wchar_t* const Begin, const wchar_t* const Iterator
 	return *Iterator == L'\r';
 }
 
-string_view regex_exception::to_string(REError const Code)
+static string_view regex_error_to_string(REError const Code)
 {
 	// TODO: localization
 	switch (Code)
@@ -104,6 +104,18 @@ string_view regex_exception::to_string(REError const Code)
 	default:
 		std::unreachable();
 	}
+}
+
+static string regex_error_to_string(REError const Code, size_t const Position)
+{
+	return far::format(L"{} ({})"sv, regex_error_to_string(Code), Position);
+}
+
+regex_exception::regex_exception(REError const Code, size_t const Position, source_location const& Location):
+	far_exception(regex_error_to_string(Code, Position), false, Location),
+	m_Code(Code),
+	m_Position(Position)
+{
 }
 
 #ifdef RE_DEBUG

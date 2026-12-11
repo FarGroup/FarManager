@@ -290,7 +290,7 @@ static bool PartCmdLine(string_view const FullCommand, string& Command, string& 
 			}
 			catch (regex_exception const& e)
 			{
-				LOGERROR(L"ComspecCondition regex error: {}; position: {}"sv, e.message(), e.position());
+				LOGERROR(L"ComspecCondition regex error: {}"sv, e.message());
 				Re.Re.reset();
 			}
 			Re.Pattern = Condition;

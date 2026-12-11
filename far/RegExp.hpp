@@ -117,11 +117,7 @@ public:
 class regex_exception: public far_exception
 {
 public:
-	explicit regex_exception(REError const Code, size_t const Position, source_location const& Location = source_location::current()):
-		far_exception(to_string(Code), false, Location),
-		m_Code(Code),
-		m_Position(Position)
-	{}
+	explicit regex_exception(REError Code, size_t Position, source_location const& Location = source_location::current());
 
 	REError code() const
 	{
@@ -134,8 +130,6 @@ public:
 	}
 
 private:
-	static string_view to_string(REError Code);
-
 	REError m_Code;
 	size_t m_Position;
 };
