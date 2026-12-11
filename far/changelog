@@ -1,4 +1,15 @@
 --------------------------------------------------------------------------------
+drkns 2026-12-11 17:44:12+00:00 - build 6765
+
+1. Add UUIDs to all color pickers.
+
+2. Add hotkeys to far:regex and far:error.
+
+3. Improve regex exception messages.
+
+4. Add 'Go to' button to far:regex.
+
+--------------------------------------------------------------------------------
 yjh 2026-12-10 21:13:23+03:00 - build 6764
 
 1. SQlite v3.55.0
