@@ -1170,6 +1170,7 @@ void regex_playground()
 		rp_list_matches,
 		rp_text_status,
 		rp_edit_status,
+		rp_button_goto,
 		rp_separator,
 		rp_button_ok,
 
@@ -1190,7 +1191,8 @@ void regex_playground()
 		{ DI_EDIT,      {{5, 10}, {45,10}}, DIF_READONLY, },
 		{ DI_LISTBOX,   {{47, 2}, {70,11}}, DIF_LISTNOCLOSE | DIF_LISTAUTOHIGHLIGHT, L"Matches"sv },
 		{ DI_TEXT,      {{5, 11}, {0, 11}}, DIF_NONE, L"Status:"sv },
-		{ DI_EDIT,      {{5, 12}, {70,12}}, DIF_READONLY, },
+		{ DI_EDIT,      {{5, 12}, {60,12}}, DIF_READONLY, },
+		{ DI_BUTTON,    {{62,12}, {69,12}}, DIF_DISABLE, L"&Go to"sv },
 		{ DI_TEXT,      {{-1,13}, {0, 13}}, DIF_SEPARATOR, },
 		{ DI_BUTTON,    {{0, 14}, {0, 14}}, DIF_CENTERGROUP | DIF_DEFAULTBUTTON, msg(lng::MOk), },
 	});
@@ -1225,12 +1227,15 @@ void regex_playground()
 		}
 	};
 
+	std::optional<size_t> ErrorPosition;
+
 	const auto RegexDlg = Dialog::create(RegexDlgItems, [&](Dialog* const Dlg, intptr_t const Msg, intptr_t const Param1, void* const Param2)
 	{
 		const auto update_status = [&](status const NewStatus, string const& Message)
 		{
 			Status = NewStatus;
 			set_dialog_item_text(Dlg, rp_edit_status, Message);
+			Dlg->SendMessage(DM_ENABLE, rp_button_goto, ErrorPosition? ToPtr(true) : nullptr);
 		};
 
 		const auto update_substitution = [&]
@@ -1251,6 +1256,7 @@ void regex_playground()
 				}
 				catch (far_exception const& e)
 				{
+					set_dialog_item_text(Dlg, rp_edit_result, {});
 					update_status(status::error, e.message());
 					return;
 				}
@@ -1273,9 +1279,9 @@ void regex_playground()
 			update_matches();
 		};
 
-		const auto update_cursor = [&](std::optional<size_t> const& Position = {})
+		const auto update_cursor = [&]
 		{
-			set_dialog_item_text(Dlg, rp_text_cursor, Position? string(*Position, L' ') + L'↑' : L""s);
+			set_dialog_item_text(Dlg, rp_text_cursor, ErrorPosition? string(*ErrorPosition, L' ') + L'↑' : L""s);
 		};
 
 		const auto update_test = [&]
@@ -1291,7 +1297,8 @@ void regex_playground()
 			catch (regex_exception const& e)
 			{
 				clear_matches();
-				update_cursor(e.position());
+				ErrorPosition = e.position();
+				update_cursor();
 				update_status(status::error, e.message());
 				return false;
 			}
@@ -1346,11 +1353,13 @@ void regex_playground()
 			catch (regex_exception const& e)
 			{
 				clear_matches();
-				update_cursor(e.position());
+				ErrorPosition = e.position();
+				update_cursor();
 				update_status(status::error, e.message());
 				return false;
 			}
 
+			ErrorPosition = {};
 			update_cursor();
 			update_status(status::normal, msg(lng::MOk));
 			return update_test();
@@ -1411,6 +1420,17 @@ void regex_playground()
 			if (Param1 == rp_list_matches)
 				update_selection(std::bit_cast<size_t>(Param2));
 
+			break;
+
+		case DN_BTNCLICK:
+			if (Param1 == rp_button_goto)
+			{
+				assert(ErrorPosition);
+				EditorSetPosition NewPosition{ sizeof(NewPosition), -1, static_cast<intptr_t>(*ErrorPosition), -1, -1, -1, -1 };
+				Dlg->SendMessage(DM_SETFOCUS, rp_edit_regex, {});
+				Dlg->SendMessage(DM_SETEDITPOSITION, rp_edit_regex, &NewPosition);
+				return intptr_t{ true };
+			}
 			break;
 		}
 
