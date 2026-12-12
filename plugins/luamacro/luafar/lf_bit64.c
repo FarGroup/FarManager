@@ -34,12 +34,10 @@ int bit64_push(lua_State *L, INT64 v)
 
 int bit64_getvalue(lua_State *L, int pos, INT64 *target)
 {
-	if (lua_type(L, pos)==LUA_TUSERDATA)
+	if (lua_type(L, pos)==LUA_TUSERDATA && lua_getmetatable(L, pos))
 	{
-		int equal;
-		lua_getmetatable(L, pos);
 		luaL_getmetatable(L, TYPE_BIT64);
-		equal = lua_rawequal(L, -1, -2);
+		int equal = lua_rawequal(L, -1, -2);
 		lua_pop(L, 2);
 
 		if (equal && target)
@@ -67,15 +65,18 @@ INT64 check64(lua_State *L, int pos, int* success)
 		if (FIT52(dd))
 			return (INT64)dd;
 	}
+	else if (tp == LUA_TSTRING)
+	{
+		lua_pushcfunction(L, f_new);
+		lua_pushvalue(L, pos);
+		lua_call(L, 1, 1);
+		int ok = bit64_getvalue(L, -1, &ret);
+		lua_pop(L, 1);
+		if (ok)
+			return ret;
+	}
 	else
 	{
-		if (tp == LUA_TSTRING)
-		{
-			lua_pushcfunction(L, f_new);
-			lua_pushvalue(L, pos);
-			lua_call(L, 1, 1);
-			lua_replace(L, pos);
-		}
 		if (bit64_getvalue(L, pos, &ret))
 			return ret;
 	}
@@ -127,22 +128,22 @@ static int bnot(lua_State *L)
 static int lshift(lua_State *L)
 {
 	UINT64 v = check64(L, 1, NULL);
-	unsigned int n = luaL_checkint(L, 2);
-	return bit64_push(L, n < 64 ? (v << n) : 0);
+	lua_Integer n = luaL_checkinteger(L, 2);
+	return bit64_push(L, (n >= 0 && n < 64) ? (v << n) : 0);
 }
 
 static int rshift(lua_State *L)
 {
 	UINT64 v = check64(L, 1, NULL);
-	unsigned int n = luaL_checkint(L, 2);
-	return bit64_push(L, n < 64 ? (v >> n) : 0);
+	lua_Integer n = luaL_checkinteger(L, 2);
+	return bit64_push(L, (n >= 0 && n < 64) ? (v >> n) : 0);
 }
 
 static int arshift(lua_State *L)
 {
 	INT64 v = check64(L, 1, NULL);
-	unsigned int n = luaL_checkint(L, 2);
-	return bit64_push(L, n < 64 ? (v >> n) : ((v >> 63) >> 1));
+	lua_Integer n = luaL_checkinteger(L, 2);
+	return bit64_push(L, (n >= 0 && n < 64) ? (v >> n) : (v < 0 ? -1 : 0));
 }
 
 static int f_new(lua_State *L)
@@ -151,7 +152,7 @@ static int f_new(lua_State *L)
 
 	if (type == LUA_TSTRING)
 	{
-		INT64 v = 0;
+		UINT64 v = 0;
 		size_t i = 0;
 		size_t len;
 		const char* s = lua_tolstring(L, 1, &len);
@@ -176,27 +177,35 @@ static int f_new(lua_State *L)
 			}
 
 			if (i == len)
-				return bit64_pushuserdata(L, s[0] == '-' ? -v : v);
+				return bit64_pushuserdata(L, (INT64)(s[0] == '-' ? 0 - v : v));
 		}
 		else if (len > i)
 		{
 			for(; i < len; i++)
 			{
 				if (s[i] >= '0' && s[i] <= '9')
-					v = (v * 10) + s[i] - '0';
+				{
+					UINT64 d = s[i] - '0';
+					if (v > (UINT64_MAX - d) / 10)
+						break;
+					v = (v * 10) + d;
+				}
 				else break;
 			}
 
 			if (i == len)
-				return bit64_pushuserdata(L, s[0] == '-' ? -v : v);
+				return bit64_pushuserdata(L, (INT64)(s[0] == '-' ? 0 - v : v));
 		}
 	}
 	else if (type == LUA_TNUMBER)
 	{
 		double d = lua_tonumber(L, 1);
-		INT64 v = (INT64)lua_tonumber(L, 1);
-		if (d == v)
-			return bit64_pushuserdata(L, v);
+		if (d >= -9223372036854775808.0 && d < 9223372036854775808.0)
+		{
+			INT64 v = (INT64)d;
+			if (d == (double)v)
+				return bit64_pushuserdata(L, v);
+		}
 	}
 	else
 	{
@@ -213,7 +222,7 @@ static int f_new(lua_State *L)
 static int f_tostring(lua_State *L)
 {
 	char buf[32];
-	sprintf(buf, "0x%" PRIX64, check64(L, 1, NULL));
+	sprintf(buf, "0x%" PRIX64, (uint64_t)check64(L, 1, NULL));
 	lua_pushstring(L, buf);
 	return 1;
 }
@@ -226,31 +235,31 @@ static int f_type(lua_State *L)
 
 static int f_add(lua_State *L)
 {
-	INT64 v = check64(L, 1, NULL);
+	UINT64 v = (UINT64)check64(L, 1, NULL);
 	int n = lua_gettop(L);
 
 	for(int i = 2; i <= n; i++)
-		v += check64(L, i, NULL);
+		v += (UINT64)check64(L, i, NULL);
 
-	return bit64_push(L, v);
+	return bit64_push(L, (INT64)v);
 }
 
 static int f_sub(lua_State *L)
 {
-	INT64 a1 = check64(L, 1, NULL);
-	INT64 a2 = check64(L, 2, NULL);
-	return bit64_push(L, a1 - a2);
+	UINT64 a1 = (UINT64)check64(L, 1, NULL);
+	UINT64 a2 = (UINT64)check64(L, 2, NULL);
+	return bit64_push(L, (INT64)(a1 - a2));
 }
 
 static int f_mul(lua_State *L)
 {
-	INT64 v = check64(L, 1, NULL);
+	UINT64 v = (UINT64)check64(L, 1, NULL);
 	int n = lua_gettop(L);
 
 	for(int i = 2; i <= n; i++)
-		v *= check64(L, i, NULL);
+		v *= (UINT64)check64(L, i, NULL);
 
-	return bit64_push(L, v);
+	return bit64_push(L, (INT64)v);
 }
 
 static int f_div(lua_State *L)
@@ -259,11 +268,16 @@ static int f_div(lua_State *L)
 	INT64 a2 = check64(L, 2, NULL);
 
 	if (a2 != 0)
-		bit64_push(L, a1 / a2);
+	{
+		if (a1 == INT64_MIN && a2 == -1)
+			bit64_push(L, INT64_MIN);
+		else
+			bit64_push(L, a1 / a2);
+	}
 	else
 	{
-		if (a1 > 0)      bit64_push(L, 0x7FFFFFFFFFFFFFFFll);
-		else if (a1 < 0) bit64_push(L, 0x8000000000000000ll);
+		if (a1 > 0)      bit64_push(L, INT64_MAX);
+		else if (a1 < 0) bit64_push(L, INT64_MIN);
 		else             bit64_push(L, 1);
 	}
 
@@ -276,14 +290,16 @@ static int f_mod(lua_State *L)
 	INT64 a2 = check64(L, 2, NULL);
 
 	if (a2 == 0) a2 = 1;
+	if (a1 == INT64_MIN && a2 == -1)
+		return bit64_push(L, 0);
 
 	return bit64_push(L, a1 % a2);
 }
 
 static int f_unm(lua_State *L)
 {
-	INT64 a1 = check64(L, 1, NULL);
-	return bit64_push(L, -a1);
+	UINT64 a1 = (UINT64)check64(L, 1, NULL);
+	return bit64_push(L, (INT64)(0 - a1));
 }
 
 static int f_eq(lua_State *L)

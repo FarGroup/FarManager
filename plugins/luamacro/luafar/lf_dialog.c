@@ -29,12 +29,10 @@ static intptr_t GetEnableFromLua (lua_State *L, int pos)
 
 int Dialog_getvalue(lua_State *L, int pos, HANDLE *target)
 {
-	if (lua_type(L, pos) == LUA_TUSERDATA)
+	if (lua_type(L, pos) == LUA_TUSERDATA && lua_getmetatable(L, pos))
 	{
-		int equal;
-		lua_getmetatable(L, pos);
 		luaL_getmetatable(L, TYPE_DIALOG);
-		equal = lua_rawequal(L, -1, -2);
+		int equal = lua_rawequal(L, -1, -2);
 		lua_pop(L, 2);
 		if (equal && target)
 		{

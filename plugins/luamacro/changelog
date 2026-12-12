@@ -1,3 +1,7 @@
+shmuel 2026-12-12 23:20:41+02:00 - build 948
+
+1. LuaFAR: various fixes.
+
 shmuel 2026-11-30 21:27:03+02:00 - build 947
 
 1. LuaFAR: fix far.Timer crash and cleanup races.

@@ -2114,19 +2114,23 @@ static int far_XLat(lua_State *L)
 
 static int far_FormatFileSize(lua_State *L)
 {
-	uint64_t Size = (uint64_t) luaL_checknumber(L, 1);
-	int Width = (int)luaL_checkinteger(L, 2);
-	if (abs(Width) > 10000)
+	uint64_t Size = (uint64_t)luaL_checknumber(L, 1);
+	lua_Integer Width = luaL_checkinteger(L, 2);
+	if (Width < -10000 || Width > 10000)
 		return luaL_error(L, "the 'Width' argument exceeds 10000");
 
-	flags_t Flags = OptFlags(L, 3, 0) & ~FFFS_MINSIZEINDEX_MASK;
-	Flags |= luaL_optinteger(L, 4, 0) & FFFS_MINSIZEINDEX_MASK;
+	flags_t Flags = OptFlags(L, 3, 0) & ~(flags_t)FFFS_MINSIZEINDEX_MASK;
+	Flags |= (flags_t)luaL_optinteger(L, 4, 0) & FFFS_MINSIZEINDEX_MASK;
 
 	TPluginData *pd = GetPluginData(L);
-	size_t bufsize = pd->FSF->FormatFileSize(Size, Width, Flags, NULL, 0);
-	wchar_t *buf = (wchar_t*) lua_newuserdata(L, bufsize*sizeof(wchar_t));
+	size_t bufsize = pd->FSF->FormatFileSize(Size, (int)Width, Flags, NULL, 0);
+	if (bufsize == 0) {
+		lua_pushliteral(L, "");
+		return 1;
+	}
 
-	pd->FSF->FormatFileSize(Size, Width, Flags, buf, bufsize);
+	wchar_t *buf = (wchar_t*)lua_newuserdata(L, bufsize * sizeof(wchar_t));
+	pd->FSF->FormatFileSize(Size, (int)Width, Flags, buf, bufsize);
 	push_utf8_string(L, buf, -1);
 	return 1;
 }

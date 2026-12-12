@@ -34,6 +34,7 @@ MT.Mod_Panel  = LoadMod "test_panel"
 
 local MacroKeys -- keys that invoke the whole macrotest from a macro
 local F = far.Flags
+local bor = bit64.bor
 local luamacroId="4ebbefc8-2084-4b7f-94c0-692ce136894d"
 local hlfviewerId = "1AF0754D-5020-49CB-9474-1F82691C84C1"
 local TKEY_BINARY = "__binary"
@@ -562,25 +563,66 @@ local function test_mf_waitkey()
 end
 
 local function test_mf_size2str()
-  local F_COMMAS         = bit64.new("0x0800000000000000")
-  local F_FLOATSIZE      = bit64.new("0x0080000000000000")
+  -- Macro size2str flags (see convert_size2str_flags in macroapi.cpp)
   local F_SHOWBYTESINDEX = bit64.new("0x0010000000000000")
-  local F_ECONOMIC       = bit64.new("0x0040000000000000")
-  local F_THOUSAND       = bit64.new("0x0400000000000000")
   local F_MINSIZEINDEX   = bit64.new("0x0020000000000000")
+  local F_ECONOMIC       = bit64.new("0x0040000000000000")
+  local F_FLOATSIZE      = bit64.new("0x0080000000000000")
+  local F_THOUSAND       = bit64.new("0x0400000000000000")
+  local F_COMMAS         = bit64.new("0x0800000000000000")
 
-  asrt.eq(mf.size2str(123456, 0), "123456")
-  asrt.eq(mf.size2str(123456, 0, 8), "  123456")
-  asrt.eq(mf.size2str(123456, 0, -8), "123456  ")
-  asrt.eq(mf.size2str(123456, F_COMMAS), "123,456")
-  asrt.eq(mf.size2str(123456, F_SHOWBYTESINDEX), "123456 B")
-  asrt.eq(mf.size2str(123456, F_FLOATSIZE), "121 K")
-  asrt.eq(mf.size2str(123456, F_FLOATSIZE+F_ECONOMIC), "121K")
-  asrt.eq(mf.size2str(123456, F_FLOATSIZE+F_THOUSAND), "123 k")
-  asrt.eq(mf.size2str(2^42+2^34, F_SHOWBYTESINDEX+F_MINSIZEINDEX+0x3), "4 T")
-  asrt.eq(mf.size2str(2^42+2^34, F_SHOWBYTESINDEX+F_MINSIZEINDEX+0x2), "4112 G")
-  asrt.eq(mf.size2str(2^42+2^34, F_SHOWBYTESINDEX+F_MINSIZEINDEX+0x1), "4210688 M")
-  asrt.eq(mf.size2str(2^42+2^34, F_SHOWBYTESINDEX+F_MINSIZEINDEX+0x0), "4311744512 K")
+  -- Language-independent: defaults, width, alignment
+  asrt.eq(mf.size2str(123),                  "123")
+  asrt.eq(mf.size2str(123, nil, nil),        "123")
+  asrt.eq(mf.size2str(12345678),             "12345678")
+  asrt.eq(mf.size2str(123, 0, 5),            "  123")
+  asrt.eq(mf.size2str(123, 0, -5),           "123  ")
+
+  local sep = far.FormatFileSize(1000, 0, F.FFFS_COMMAS):match("^1(.*)000$") or ""
+  local dec = far.FormatFileSize(1024, 0, F.FFFS_FLOATSIZE):match("^1(.*)00") or "."
+
+  if win.GetEnv("FARLANG") ~= "English" then return end
+
+  -- Automatic width-based scaling
+  asrt.eq(mf.size2str(12345678, 0, 7), "12056 K")
+  asrt.eq(mf.size2str(12345678, 0, 6), "  12 M")
+
+  -- Standard flags (including >= 100 integer-only FLOATSIZE branch)
+  asrt.eq(mf.size2str(12345678, F_COMMAS), "12"..sep.."345"..sep.."678")
+  asrt.eq(mf.size2str(123456,   F_FLOATSIZE), "121 K")
+  asrt.eq(mf.size2str(123456,   F_FLOATSIZE + F_ECONOMIC), "121K")
+  asrt.eq(mf.size2str(123456,   F_FLOATSIZE + F_THOUSAND), "123 k")
+  asrt.eq(mf.size2str(12345678, F_FLOATSIZE), "11"..dec.."8 M")
+  asrt.eq(mf.size2str(12345678, bor(F_FLOATSIZE, F_ECONOMIC)), "11"..dec.."8M")
+  asrt.eq(mf.size2str(12340000, bor(F_FLOATSIZE, F_THOUSAND)), "12"..dec.."3 m")
+  asrt.eq(mf.size2str(123,      F_SHOWBYTESINDEX), "123 B")
+  asrt.eq(mf.size2str(123,      bor(F_SHOWBYTESINDEX, F_ECONOMIC)), "123B")
+
+  -- Packed F_MINSIZEINDEX (0=K .. 5=E) and combined flags
+  asrt.eq(mf.size2str(511,        bor(F_MINSIZEINDEX, 0)), "511")
+  asrt.eq(mf.size2str(512,        bor(F_MINSIZEINDEX, 0)), "1 K")
+  asrt.eq(mf.size2str(600,        bor(F_MINSIZEINDEX, 0)), "1 K")
+  asrt.eq(mf.size2str(12345678,   bor(F_MINSIZEINDEX, 0)), "12056 K")
+  asrt.eq(mf.size2str(12345678,   bor(F_MINSIZEINDEX, 1)), "12 M")
+  asrt.eq(mf.size2str(12345678,   bor(F_MINSIZEINDEX, 2)), "12 M")
+  asrt.eq(mf.size2str(12345678,   bor(F_MINSIZEINDEX, 3)), "12 M")
+  asrt.eq(mf.size2str(12345678,   bor(F_MINSIZEINDEX, 1), 8), "    12 M")
+  asrt.eq(mf.size2str(12345678,   bor(F_ECONOMIC, F_MINSIZEINDEX, 1)), "12M")
+  asrt.eq(mf.size2str(12345678,   bor(F_THOUSAND, F_MINSIZEINDEX, 0)), "12346 k")
+  asrt.eq(mf.size2str(1234567890, bor(F_COMMAS, F_MINSIZEINDEX, 1)), "1"..sep.."177 M")
+  asrt.eq(mf.size2str(2^42 + 2^34, F_SHOWBYTESINDEX + F_MINSIZEINDEX + 0x3), "4 T")
+  asrt.eq(mf.size2str(2^42 + 2^34, F_SHOWBYTESINDEX + F_MINSIZEINDEX + 0x2), "4112 G")
+  asrt.eq(mf.size2str(2^42 + 2^34, F_SHOWBYTESINDEX + F_MINSIZEINDEX + 0x1), "4210688 M")
+  asrt.eq(mf.size2str(2^42 + 2^34, F_SHOWBYTESINDEX + F_MINSIZEINDEX + 0x0), "4311744512 K")
+  asrt.eq(mf.size2str(1024^5,     bor(F_MINSIZEINDEX, 4)), "1 P")
+  asrt.eq(mf.size2str(1024^6,     bor(F_MINSIZEINDEX, 5)), "1 E")
+
+  -- Low index bits ignored when F_MINSIZEINDEX is not set
+  asrt.eq(mf.size2str(12345678, 1), "12345678")
+  asrt.eq(mf.size2str(12345678, 5), "12345678")
+
+  -- Large 64-bit size
+  asrt.eq(mf.size2str(1024^5, F_FLOATSIZE), "1"..dec.."00 P")
 end
 
 local function test_mf_xlat()
