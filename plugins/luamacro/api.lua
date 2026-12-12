@@ -5,7 +5,7 @@ local checkarg, utils, yieldcall = Shared.checkarg, Shared.utils, Shared.yieldca
 
 local MCODE_F_USERMENU = 0x80C66
 local F=far.Flags
-local band,bor = bit64.band,bit64.bor
+local band = bit64.band
 local MacroCallFar = Shared.MacroCallFar
 
 local function SetProperties (namespace, proptable)
@@ -384,7 +384,7 @@ Panel = {
   FExist    = function(...) return MacroCallFar(0x80C24, ...) end,
   Item      = function(a,b,c)
     local r = MacroCallFar(0x80C28,a,b,c)
-    if c==8 and r==0 then r=false end -- 8:Selected; boolean property
+    if tonumber(c)==8 and r==0 then r=false end -- 8:Selected; boolean property
     return r
   end,
   Select    = function(...) return MacroCallFar(0x80C27, ...) end,
@@ -417,26 +417,18 @@ local EVAL_RUNTIMEERROR  = -4  -- макрос был прерван в резу
 
 local function Eval_GetData (str) -- Получение данных макроса для Eval(S,2).
   local Mode = far.MacroGetArea()
-  local UseCommon = false
+  local UseCommon = true
   str = str:match("^%s*(.-)%s*$")
 
-  local slash, strArea, strKey = str:match("^(/?)(.-)/(.+)$")
-  if slash == '/' then
-    strKey = str:sub(2)
-    UseCommon = true
-  elseif strArea then
-    if strArea ~= "." then -- вариант "./Key" не подразумевает поиск в макрообласти Common
-      local SpecifiedMode = utils.GetAreaCode(strArea)
-      if SpecifiedMode then
-        Mode = SpecifiedMode
-      else
-        strKey = str
-        UseCommon = true
-      end
-    end
-  else
-    strKey = str
-    UseCommon = true
+  local strArea, strKey = regex.match(str, [[ ^ (?: (\. | \w*) \/ )? (\S+) $ ]], 1, "x")
+  if not strKey then
+    return nil
+  elseif strArea == "." then -- вариант "./Key" не подразумевает поиск в макрообласти Common
+    UseCommon = false
+  elseif strArea and strArea ~= "" then
+    UseCommon = false
+    Mode = utils.GetAreaCode(strArea)
+    if not Mode then return nil end
   end
 
   return Mode, strKey, UseCommon
@@ -601,7 +593,7 @@ end
 function mf.mload (key, name, location)
   checkarg(key, 1, "string")
   checkarg(name, 2, "string")
-  local val, err, ok = nil, nil, nil
+  local val, err
   local obj = far.CreateSettings(nil, location=="local" and "PSL_LOCAL" or "PSL_ROAMING")
   if obj then
     local subkey = obj:OpenSubkey(0, key)
@@ -626,7 +618,8 @@ function mf.printconsole(...)
   local narg = select("#", ...)
   panel.GetUserScreen()
   for i=1,narg do
-    local success, err = win.WriteConsole(select(i, ...), i<narg and "\t" or "")
+    local text = tostring(select(i, ...))
+    local success, err = win.WriteConsole(text, i<narg and "\t" or "")
     if not success then
       Shared.ErrMsg(err or "error in win.WriteConsole")
       break
