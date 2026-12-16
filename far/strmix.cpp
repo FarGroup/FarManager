@@ -1240,7 +1240,10 @@ bool SearchAndReplaceString(
 
 	if (options.Regex)
 	{
-		if (Position < 0 || (!options.Reverse && Position > HaystackSize))
+		if (options.Reverse)
+			Position = std::min(Position, HaystackSize);
+
+		if (Position < 0 || Position > HaystackSize)
 			return false;
 
 		return SearchStringRegex(Haystack, re, Match, Position, options, ReplaceStr, CurPos, SearchLength, WordDiv);
