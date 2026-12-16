@@ -90,7 +90,7 @@ static bool is_cloaked_window(HWND const Window)
 	int Cloaked = 0;
 	if (const auto Result = os::imports.DwmGetWindowAttribute(Window, DWMWA_CLOAKED, &Cloaked, sizeof(Cloaked)); FAILED(Result))
 	{
-		LOGWARNING(L"DwmGetWindowAttribute"sv, os::format_error(Result));
+		LOGWARNING(L"DwmGetWindowAttribute: {}"sv, os::format_error(Result));
 		return false;
 	}
 

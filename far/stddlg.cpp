@@ -797,7 +797,7 @@ operation OperationFailed(const error_state_ex& ErrorState, string_view const Ob
 			FILE_USAGE_TYPE UsageType;
 			if (const auto Result = FileIsInUse->GetUsage(&UsageType); FAILED(Result))
 			{
-				LOGWARNING(L"GetUsage()"sv, os::format_error(Result));
+				LOGWARNING(L"GetUsage: {}"sv, os::format_error(Result));
 				UsageType = FUT_GENERIC;
 			}
 

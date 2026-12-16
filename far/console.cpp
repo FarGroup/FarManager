@@ -2193,7 +2193,7 @@ protected:
 				const auto ResponseData = query_vt(Request);
 				if (ResponseData.empty())
 				{
-					LOGWARNING(L"OSC 4 query is not supported"sv, Request);
+					LOGWARNING(L"OSC 4 query is not supported"sv);
 					return 0;
 				}
 
