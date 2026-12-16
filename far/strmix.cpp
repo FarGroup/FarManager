@@ -1240,7 +1240,7 @@ bool SearchAndReplaceString(
 
 	if (options.Regex)
 	{
-		if (Position < 0 || Position > HaystackSize)
+		if (Position < 0 || (!options.Reverse && Position > HaystackSize))
 			return false;
 
 		return SearchStringRegex(Haystack, re, Match, Position, options, ReplaceStr, CurPos, SearchLength, WordDiv);
@@ -2343,6 +2343,58 @@ TEST_CASE("xwcsncpy")
 			const auto ResultSize = BufferSize? std::min(i.Src.size(), BufferSize - 1) : 0;
 			REQUIRE(std::equal(i.Src.cbegin(), i.Src.cbegin() + ResultSize, Buffer, Buffer + ResultSize));
 			REQUIRE(Buffer[ResultSize] == L'\0');
+		}
+	}
+}
+
+TEST_CASE("SearchString.Regex")
+{
+	static const struct
+	{
+		string_view Haystack, Pattern;
+		int StartPos;
+		bool Reverse;
+		bool Found;
+		int ExpectedPos, ExpectedLength;
+	}
+	Tests[]
+	{
+		// Reverse search with cursor beyond EOL
+		{ L"foo bar foo"sv, L"foo"sv, 100, true,  true,   8, 3 },
+		{ L"foo bar foo"sv, L"foo"sv,  12, true,  true,   8, 3 },
+		{ L"foo bar foo"sv, L"foo"sv,  11, true,  true,   8, 3 },
+		{ L"foo bar foo"sv, L"foo"sv,   8, true,  true,   8, 3 },
+		{ L"foo bar foo"sv, L"foo"sv,   7, true,  true,   0, 3 },
+		{ L"foo bar foo"sv, L"foo"sv,  -1, true,  false,  0, 0 },
+		{ L"foo bar foo"sv, L"baz"sv, 100, true,  false,  0, 0 },
+
+		// Reverse zero-length / anchor matches beyond EOL
+		{ L"abc"sv,         L"$"sv,    10, true,  true,   3, 0 },
+		{ L""sv,            L"^$"sv,    5, true,  true,   0, 0 },
+
+		// Forward search still rejects start positions beyond EOL
+		{ L"foo bar foo"sv, L"foo"sv,   0, false, true,   0, 3 },
+		{ L"foo bar foo"sv, L"foo"sv,  12, false, false,  0, 0 },
+		{ L"foo bar foo"sv, L"foo"sv, 100, false, false,  0, 0 },
+	};
+
+	for (const auto& i: Tests)
+	{
+		RegExp re;
+		re.Compile(i.Pattern, OP_OPTIMIZE);
+
+		regex_match Match;
+		exact_searcher const Searcher(i.Pattern);
+		int CurPos = i.StartPos;
+		int SearchLength = -1;
+
+		const auto Found = SearchString(i.Haystack, i.Pattern, Searcher, re, Match, CurPos, { .Reverse = i.Reverse, .Regex = true }, SearchLength, L" "sv);
+
+		REQUIRE(Found == i.Found);
+		if (Found)
+		{
+			REQUIRE(CurPos == i.ExpectedPos);
+			REQUIRE(SearchLength == i.ExpectedLength);
 		}
 	}
 }
