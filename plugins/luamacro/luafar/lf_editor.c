@@ -222,12 +222,15 @@ static int _EditorSetString(lua_State *L, int is_wide)
 	if (is_wide)
 	{
 		ess.StringText = check_utf16_string(L, 3, &len);
-		ess.StringEOL = opt_utf16_string(L, 4, NULL);
+		ess.StringEOL = NULL;
 
-		if (ess.StringEOL)
+		if (!lua_isnoneornil(L, 4))
 		{
-			lua_pushvalue(L, 4);
-			lua_pushliteral(L, "\0\0");
+			size_t eol_len;
+			const char *eol = luaL_checklstring(L, 4, &eol_len);
+			eol_len -= eol_len % sizeof(wchar_t);
+			lua_pushlstring(L, eol, eol_len);
+			lua_pushlstring(L, "\0\0", sizeof(wchar_t));
 			lua_concat(L, 2);
 			ess.StringEOL = (wchar_t*) lua_tostring(L, -1);
 		}
@@ -334,41 +337,65 @@ static int editor_SetKeyBar(lua_State *L)
 
 static int editor_SetParam(lua_State *L)
 {
-	wchar_t buf[256];
-	int tp;
-	intptr_t result;
-	intptr_t EditorId = luaL_optinteger(L, 1, CURRENT_EDITOR);
 	PSInfo *Info = GetPluginData(L)->Info;
+	int EditorId = luaL_optinteger(L, 1, CURRENT_EDITOR);
 	struct EditorSetParameter esp = { sizeof(esp) };
-	esp.Type = check_env_flag(L,2);
-	//-----------------------------------------------------
-	tp = lua_type(L,3);
-
-	if (tp == LUA_TNUMBER)
-		esp.Param.iParam = lua_tointeger(L,3);
-	else if (tp == LUA_TBOOLEAN)
-		esp.Param.iParam = lua_toboolean(L,3);
-	else if (tp == LUA_TSTRING)
-		esp.Param.wszParam = check_utf8_string(L,3,NULL);
-
-	//-----------------------------------------------------
-	if (esp.Type == ESPT_GETWORDDIV)
-	{
-		esp.Param.wszParam = buf;
-		esp.Size = ARRSIZE(buf);
-	}
-
-	//-----------------------------------------------------
+	esp.Type = check_env_flag(L, 2);
 	esp.Flags = GetFlagCombination(L, 4, NULL);
-	//-----------------------------------------------------
-	result = Info->EditorControl(EditorId, ECTL_SETPARAM, 0, &esp);
-	lua_pushboolean(L, result != 0);
 
-	if (result && esp.Type == ESPT_GETWORDDIV)
+	switch(esp.Type)
 	{
-		push_utf8_string(L,buf,-1); return 2;
+		case ESPT_GETWORDDIV:
+		{
+			int size = Info->EditorControl(EditorId, ECTL_SETPARAM, 0, &esp);
+			if (size > 0)
+			{
+				esp.Param.wszParam = (wchar_t*)lua_newuserdata(L, (size + 1) * sizeof(wchar_t));
+				esp.Size = size + 1;
+				if (size == Info->EditorControl(EditorId, ECTL_SETPARAM, 0, &esp))
+				{
+					esp.Param.wszParam[size] = 0;
+					lua_pushboolean(L, 1);
+					push_utf8_string(L, esp.Param.wszParam, -1);
+					return 2;
+				}
+			}
+			lua_pushboolean(L, 0);
+			return 1;
+		}
+
+		case ESPT_SETWORDDIV:
+			esp.Param.wszParam = (wchar_t*)opt_utf8_string(L, 3, NULL);
+			break;
+
+		case ESPT_AUTOINDENT:
+		case ESPT_CURSORBEYONDEOL:
+		case ESPT_EXPANDTABS:
+		case ESPT_LOCKMODE:
+		case ESPT_SAVEFILEPOSITION:
+		case ESPT_SETBOM:
+		case ESPT_SHOWLINENUMBERS:
+		case ESPT_SHOWWHITESPACE:
+			if (lua_isnumber(L, 3))
+				esp.Param.iParam = (int)lua_tointeger(L, 3);
+			else if (lua_isboolean(L, 3))
+				esp.Param.iParam = lua_toboolean(L, 3);
+			else
+				return luaL_argerror(L, 3, "invalid parameter");
+			break;
+
+		case ESPT_CHARCODEBASE:
+		case ESPT_CODEPAGE:
+		case ESPT_TABSIZE:
+			esp.Param.iParam = (int)luaL_checkinteger(L, 3);
+			break;
+
+		default:
+			return luaL_argerror(L, 2, "invalid parameter");
 	}
 
+	int result = Info->EditorControl(EditorId, ECTL_SETPARAM, 0, &esp);
+	lua_pushboolean(L, result);
 	return 1;
 }
 
@@ -531,21 +558,20 @@ static int editor_Quit(lua_State *L)
 int FillEditorSelect(lua_State *L, int pos_table, struct EditorSelect *es)
 {
 	int success;
+	pos_table = abs_index(L, pos_table);
 	lua_getfield(L, pos_table, "BlockType");
 	es->BlockType = (int) get_env_flag(L, -1, &success);
+	lua_pop(L, 1);
 
 	if (!success)
-	{
-		lua_pop(L,1);
 		return 0;
-	}
 
 	lua_pushvalue(L, pos_table);
 	es->BlockStartLine = GetOptIntFromTable(L, "BlockStartLine", 0) - 1;
 	es->BlockStartPos  = GetOptIntFromTable(L, "BlockStartPos", 0) - 1;
 	es->BlockWidth     = GetOptIntFromTable(L, "BlockWidth", -1);
 	es->BlockHeight    = GetOptIntFromTable(L, "BlockHeight", -1);
-	lua_pop(L,2);
+	lua_pop(L,1);
 	return 1;
 }
 
