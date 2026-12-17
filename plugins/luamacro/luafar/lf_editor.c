@@ -338,7 +338,7 @@ static int editor_SetKeyBar(lua_State *L)
 static int editor_SetParam(lua_State *L)
 {
 	PSInfo *Info = GetPluginData(L)->Info;
-	int EditorId = luaL_optinteger(L, 1, CURRENT_EDITOR);
+	intptr_t EditorId = luaL_optinteger(L, 1, CURRENT_EDITOR);
 	struct EditorSetParameter esp = { sizeof(esp) };
 	esp.Type = check_env_flag(L, 2);
 	esp.Flags = GetFlagCombination(L, 4, NULL);
@@ -394,7 +394,7 @@ static int editor_SetParam(lua_State *L)
 			return luaL_argerror(L, 2, "invalid parameter");
 	}
 
-	int result = Info->EditorControl(EditorId, ECTL_SETPARAM, 0, &esp);
+	intptr_t result = Info->EditorControl(EditorId, ECTL_SETPARAM, 0, &esp);
 	lua_pushboolean(L, result);
 	return 1;
 }
@@ -597,76 +597,96 @@ static int editor_Select(lua_State *L)
 	return 1;
 }
 
+static void restore_editor_position(PSInfo *Info, intptr_t EditorId, const struct EditorInfo *EI)
+{
+	// restore current position, since FastGetString() changed it
+	struct EditorSetPosition esp = { sizeof(esp) };
+	esp.CurLine       = EI->CurLine;
+	esp.CurPos        = EI->CurPos;
+	esp.CurTabPos     = EI->CurTabPos;
+	esp.TopScreenLine = EI->TopScreenLine;
+	esp.LeftPos       = EI->LeftPos;
+	esp.Overtype      = EI->Overtype;
+	Info->EditorControl(EditorId, ECTL_SETPOSITION, 0, &esp);
+}
+
 // This function is that long because FAR API does not supply needed
 // information directly.
 static int editor_GetSelection(lua_State *L)
 {
-	intptr_t BlockStartPos, h, from, to;
-	intptr_t EditorId = luaL_optinteger(L, 1, CURRENT_EDITOR);
 	PSInfo *Info = GetPluginData(L)->Info;
+	intptr_t EditorId = luaL_optinteger(L, 1, CURRENT_EDITOR);
 	struct EditorInfo EI = { sizeof(EI) };
 	struct EditorGetString egs = { sizeof(egs) };
-	struct EditorSetPosition esp = { sizeof(esp) };
-	Info->EditorControl(EditorId, ECTL_GETINFO, 0, &EI);
 
-	if (EI.BlockType == BTYPE_NONE || !FastGetString(EditorId, EI.BlockStartLine, &egs, Info))
+	if (!Info->EditorControl(EditorId, ECTL_GETINFO, 0, &EI) || EI.BlockType == BTYPE_NONE)
 		return lua_pushnil(L), 1;
+
+	if (!FastGetString(EditorId, EI.BlockStartLine, &egs, Info))
+	{
+		restore_editor_position(Info, EditorId, &EI);
+		return lua_pushnil(L), 1;
+	}
 
 	lua_createtable(L, 0, 5);
 	PutIntToTable(L, "BlockType", EI.BlockType);
-	PutIntToTable(L, "StartLine", EI.BlockStartLine+1);
-	BlockStartPos = egs.SelStart;
-	PutIntToTable(L, "StartPos", BlockStartPos+1);
-	// binary search for a non-block line
-	h = 100; // arbitrary small number
-	from = EI.BlockStartLine;
+	PutIntToTable(L, "StartLine", EI.BlockStartLine + 1);
+	PutIntToTable(L, "StartPos", egs.SelStart + 1);
 
-	for(to = from+h; to < EI.TotalLines; to = from + (h*=2))
+	// Invariant: `from` is selected (`end_pos` holds its SelEnd);
+	// `to` is the exclusive upper bound (unselected or EI.TotalLines).
+	intptr_t from = EI.BlockStartLine;
+	intptr_t to = EI.TotalLines;
+	intptr_t end_pos = egs.SelEnd;
+
+	// exponential search for a non-block line
+	for (intptr_t h = 100; h < to - from; h *= 2)
 	{
-		if (!FastGetString(EditorId, to, &egs, Info))
+		int probe = from + h;
+		if (!FastGetString(EditorId, probe, &egs, Info))
+		{
+			restore_editor_position(Info, EditorId, &EI);
 			return lua_pushnil(L), 1;
-
-		if (egs.SelStart < 0)
-			break;
-	}
-
-	if (to >= EI.TotalLines)
-		to = EI.TotalLines - 1;
-
-	// binary search for the last block line
-	while(from != to)
-	{
-		intptr_t curr = (from + to + 1) / 2;
-
-		if (!FastGetString(EditorId, curr, &egs, Info))
-			return lua_pushnil(L), 1;
+		}
 
 		if (egs.SelStart < 0)
 		{
-			if (curr == to)
-				break;
+			to = probe;
+			break;
+		}
 
+		from = probe;
+		end_pos = egs.SelEnd;
+
+		if (h > (to - from) / 2)
+			break;
+	}
+
+	// binary search for the last block line in [from, to)
+	while (from + 1 < to)
+	{
+		int curr = from + (to - from) / 2;
+
+		if (!FastGetString(EditorId, curr, &egs, Info))
+		{
+			restore_editor_position(Info, EditorId, &EI);
+			return lua_pushnil(L), 1;
+		}
+
+		if (egs.SelStart < 0)
+		{
 			to = curr;      // curr was not selected
 		}
 		else
 		{
 			from = curr;    // curr was selected
+			end_pos = egs.SelEnd;
 		}
 	}
 
-	if (!FastGetString(EditorId, from, &egs, Info))
-		return lua_pushnil(L), 1;
-
-	PutIntToTable(L, "EndLine", from+1);
-	PutIntToTable(L, "EndPos", egs.SelEnd);
-	// restore current position, since FastGetString() changed it
-	esp.CurLine       = EI.CurLine;
-	esp.CurPos        = EI.CurPos;
-	esp.CurTabPos     = EI.CurTabPos;
-	esp.TopScreenLine = EI.TopScreenLine;
-	esp.LeftPos       = EI.LeftPos;
-	esp.Overtype      = EI.Overtype;
-	Info->EditorControl(EditorId, ECTL_SETPOSITION, 0, &esp);
+	PutIntToTable(L, "EndLine", from + 1);
+	PutIntToTable(L, "EndPos", end_pos);
+	restore_editor_position(Info, EditorId, &EI);
 	return 1;
 }
 
