@@ -1566,6 +1566,13 @@ public:
     selected_str(selected_str)
   {}
 
+  MultiSelectDialog(const std::wstring& title, const std::wstring& items_str) :
+    Far::Dialog(title, &c_multi_select_dialog_guid, 1),
+    read_only{true},
+    items_str(items_str),
+    selected_str(this->items_str)
+  {}
+
   bool show(const bool sort = true) {
     struct ItemCompare {
       bool operator()(const std::wstring& a, const std::wstring& b) const {
@@ -1589,7 +1596,7 @@ public:
     first_item_ctrl_id = -1;
     for (unsigned i = 0; i < m_items.size(); ++i) {
       unsigned col_index = i % col_widths.size();
-      unsigned ctrl_id = check_box(m_items[i], read_only ? true : selected_items.count(m_items[i]) != 0, read_only ? DIF_DISABLE : 0);
+      unsigned ctrl_id = read_only? label(m_items[i]) : check_box(m_items[i], selected_items.contains(m_items[i]));
       if (first_item_ctrl_id == -1)
         first_item_ctrl_id = ctrl_id;
       if (col_index != col_widths.size() - 1) {
@@ -1678,15 +1685,14 @@ private:
       }
     }
     else if (msg == DN_BTNCLICK) {
-      std::wstring unused;
       auto lib_iter = format_btn_map.find(param1);
       if (lib_iter != format_btn_map.end()) {
-        MultiSelectDialog(Far::get_msg(MSG_SETTINGS_DLG_LIB_FORMATS), get_formats(lib_iter->second),unused).show();
+        MultiSelectDialog(Far::get_msg(MSG_SETTINGS_DLG_LIB_FORMATS), get_formats(lib_iter->second)).show();
       }
       else {
         lib_iter = mask_btn_map.find(param1);
         if (lib_iter != mask_btn_map.end()) {
-          MultiSelectDialog(Far::get_msg(MSG_SETTINGS_DLG_LIB_MASKS), get_masks(lib_iter->second),unused).show();
+          MultiSelectDialog(Far::get_msg(MSG_SETTINGS_DLG_LIB_MASKS), get_masks(lib_iter->second)).show();
         }
       }
     }
