@@ -137,33 +137,39 @@ i testowania (#Shift-F3#) archiwów.
 
  #Użyj własnego trybu podglądu# - Wtyczka używa własnych ustawień konfiguracji trybu panelu.
 
- #Strona kodowa OEM# - Umożliwia ustawienie strony kodowej OEM dla 7z.dll (zwracana wartość funkcji
+ #Strona kodowa#
+
+ #OEM# - Umożliwia ustawienie strony kodowej OEM dla 7z.dll (zwracana wartość funkcji
 Win32 API #GetOEMCP#). 7z.dll używa tej strony kodowej podczas otwierania starych archiwów z niewykrywalnymi
 ustawieniami strony kodowej listy plików. Należy ustawić ten parametr tylko wtedy, gdy bieżąca strona kodowa
 OEM systemu nie jest odpowiednia dla zapisanych nazw plików.
 
- #Strona kodowa ANSI# - Tak samo jak poprzedni parametr ale dla strony kodowej ANSI (#GetACP#).
+ #ANSI# - Tak samo jak poprzedni parametr ale dla strony kodowej ANSI (#GetACP#).
 
- #Zapisz stronę kodową# - Po zaznaczeniu ustawienia strony kodowej wtyczki zostaną zapisane w bazie
+ #Zapisz# - Po zaznaczeniu ustawienia strony kodowej wtyczki zostaną zapisane w bazie
 konfiguracji wtyczki. Jeżeli nie, ustawienia zostaną zastosowane tylko do bieżącej sesji Far.
 
- #Otwieraj pliki z maskami# - Wtyczkę można skonfigurować tak, aby otwierała tylko te pliki,
+ #Maski#
+
+ #Otwieraj# - Wtyczkę można skonfigurować tak, aby otwierała tylko te pliki,
 które pasują do ~masek~@:FileMasks@ list plików.
 Opcja nie jest brana pod uwagę podczas wywoływania wtyczki z menu F11.
 
- #Wyklucz pliki z maskami# - Nie otwieraj plików pasujących do listy ~masek~@:FileMasks@.
+ #Generuj# - Tworzy standardową listę masek bazując na informacji z pliku 7z.dll.
 
- #Użyj masek dla Ctrl-PgDn# - Pliki pasujące do masek będą użyte podczas otwierania archiwów przy pomocy Ctrl-PgDn.
+ #Domyślne# - Przywrócenie wbudowanej listy masek (odpowiedniki standardowego podświetlenia grup dla archiwów).
 
- #Generuj maski# - Tworzy standardową listę masek dla pola #Otwieraj pliki z maskami# bazując na informacji z pliku 7z.dll.
+ #Wyklucz# - Nie otwieraj plików pasujących do listy ~masek~@:FileMasks@.
 
- #Domyślne maski# - Przywrócenie wbudowanej listy masek (odpowiedniki standardowego podświetlenia grup dla archiwów).
+ #Użyj dla Ctrl-PgDn# - Pliki pasujące do masek będą użyte podczas otwierania archiwów przy pomocy Ctrl-PgDn.
 
- #Włącz formaty archiwów# i #Wyłącz formaty archiwów# - Oddzielana przecinkami lista nazw formatów archiwów,
+ #Formaty archiwów#
+
+ #Włącz# i #Wyłącz# - Oddzielana przecinkami lista nazw formatów archiwów,
 które zostaną włączone lub wyłączone po wykryciu formatu archiwum. Opcje nie są aktywne podczas korzystania
 z menu wtyczek. Zobacz #Dostępne formaty#, aby uzyskać informacje o pełnej liście możliwych nazw formatów archiwów.
 
- #Użyj formatów dla Ctrl-PgDn# - Włącza lub wyłącza listy formatów sprawdzanych przy otwieraniu archiwów za pomocą klawiszy Ctrl-PgDn.
+ #Użyj dla Ctrl-PgDn# - Włącza lub wyłącza listy formatów sprawdzanych podczas otwierania archiwów przy pomocy Ctrl-PgDn.
 
  #Info o bibliotece 7z# - Pokazuje położenie pliku 7z.dll i informacje o wersji.
 

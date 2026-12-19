@@ -371,11 +371,11 @@ unsigned Dialog::separator() {
 unsigned Dialog::separator(const std::wstring& text) {
   DialogItem di;
   di.type = DI_TEXT;
+  di.x1 = -1;
   di.y1 = y;
   di.y2 = y;
   di.flags = DIF_SEPARATOR;
   if (!text.empty()) {
-    di.flags |= DIF_CENTERTEXT;
     di.text_idx = new_value(text);
   }
   return new_item(di);
