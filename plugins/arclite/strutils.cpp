@@ -113,11 +113,11 @@ std::wstring widen(const std::string& str) {
   return std::wstring(str.begin(), str.end());
 }
 
-std::list<std::wstring> split(const std::wstring& str, wchar_t sep) {
+std::list<std::wstring> split(const std::wstring& str, const std::wstring_view seps) {
   std::list<std::wstring> result;
   size_t begin = 0;
   while (begin < str.size()) {
-    size_t end = str.find(sep, begin);
+    size_t end = str.find_first_of(seps, begin);
     if (end == std::wstring::npos)
       end = str.size();
     std::wstring sub_str = str.substr(begin, end - begin);
@@ -125,6 +125,10 @@ std::list<std::wstring> split(const std::wstring& str, wchar_t sep) {
     begin = end + 1;
   }
   return result;
+}
+
+std::list<std::wstring> split(const std::wstring& str, wchar_t sep) {
+	return split(str, { &sep, 1 });
 }
 
 std::wstring combine(const std::list<std::wstring>& lst, wchar_t sep) {

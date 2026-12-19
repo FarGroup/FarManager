@@ -1287,12 +1287,12 @@ static HANDLE analyse_open(const AnalyseInfo* info, bool from_analyse) {
     if ((g_options.use_enabled_formats || g_options.use_disabled_formats) && (pgdn ? g_options.pgdn_formats : true)) {
       std::set<std::wstring> enabled_formats;
       if (g_options.use_enabled_formats) {
-        std::list<std::wstring> name_list = split(upcase(g_options.enabled_formats), L',');
+        std::list<std::wstring> name_list = split(upcase(g_options.enabled_formats), L",;"sv);
         copy(name_list.cbegin(), name_list.cend(), inserter(enabled_formats, enabled_formats.begin()));
       }
 	  std::set<std::wstring> disabled_formats;
       if (g_options.use_disabled_formats) {
-        std::list<std::wstring> name_list = split(upcase(g_options.disabled_formats), L',');
+        std::list<std::wstring> name_list = split(upcase(g_options.disabled_formats), L",;"sv);
         copy(name_list.cbegin(), name_list.cend(), std::inserter(disabled_formats, disabled_formats.begin()));
       }
 

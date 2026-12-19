@@ -1575,11 +1575,11 @@ public:
 
     std::set<std::wstring, ItemCompare> selected_items;
     if (!read_only) {
-      std::list<std::wstring> split_selected_str = split(selected_str, L',');
+      std::list<std::wstring> split_selected_str = split(selected_str, L",;"sv);
       selected_items.insert(split_selected_str.cbegin(), split_selected_str.cend());
     }
 
-    std::list<std::wstring> split_items_str = split(items_str, L',');
+    std::list<std::wstring> split_items_str = split(items_str, L",;"sv);
     m_items.assign(split_items_str.cbegin(), split_items_str.cend());
     std::sort(m_items.begin(), m_items.end(), ItemCompare());
     if (m_items.empty())

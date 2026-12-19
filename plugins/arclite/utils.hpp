@@ -22,6 +22,7 @@ std::wstring int_to_str(int val);
 uint64_t str_to_uint(const std::wstring& str);
 std::wstring uint_to_str(uint64_t val);
 std::wstring widen(const std::string& str);
+std::list<std::wstring> split(const std::wstring& str, std::wstring_view seps);
 std::list<std::wstring> split(const std::wstring& str, wchar_t sep);
 std::wstring combine(const std::list<std::wstring>& lst, wchar_t sep);
 std::wstring format_data_size(uint64_t value, const wchar_t* suffixes[5]);
