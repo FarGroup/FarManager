@@ -1,3 +1,15 @@
+drkns 2026-12-19 13:22:59+00:00 - build 363
+
+1. Declutter settings dialog.
+
+2. Properly format help.
+
+3. Fix, improve and use read-only MultiSelectDialog when needed (e.g. for library info).
+
+4. Preserve user order in mask dialogs.
+
+5. Support ';' as mask separator.
+
 TrimHG 2026-12-09 09:35:00+10:00 - build 362
 
 1. Default to LZMA2 instead of LZMA for 7z archives.
