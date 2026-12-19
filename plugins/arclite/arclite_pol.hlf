@@ -258,7 +258,7 @@ jest dekompresowany w pamięci RAM (w najprostszym przypadku - całe archiwum).
  #Zastąp ikonę# - Umieść własną ikonę (plik *.ico) w utworzonym instalatorze.
 
  #Zastąp wersję# - Można podać własne informacje o wersji dla utworzonego pliku wykonywalnego.
-#Wersja#  - Łańcuch powinien być w formacie 1.2.3.4.
+#Wersja# - Łańcuch powinien być w formacie 1.2.3.4.
 
  #Konfiguracja instalatora# - Konfiguracja modułu instalatora.
  #Tytuł# - Tytuł okna.
