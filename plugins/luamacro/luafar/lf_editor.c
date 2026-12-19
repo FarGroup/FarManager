@@ -35,21 +35,19 @@ void FillEditorSetPosition(lua_State *L, struct EditorSetPosition *esp)
 static int push_editor_filename(lua_State *L, intptr_t Id)
 {
 	PSInfo *Info = GetPluginData(L)->Info;
-	size_t size = Info->EditorControl(Id, ECTL_GETFILENAME, 0, 0);
+	intptr_t size = Info->EditorControl(Id, ECTL_GETFILENAME, 0, 0);
 
-	if (!size) return 0;
-
-	wchar_t* fname = (wchar_t*)lua_newuserdata(L, size * sizeof(wchar_t));
-	size = Info->EditorControl(Id, ECTL_GETFILENAME, size, fname);
-
-	if (size)
+	if (size > 0)
 	{
-		push_utf8_string(L, fname, -1);
-		lua_remove(L, -2);
-		return 1;
+		wchar_t* fname = (wchar_t*)lua_newuserdata(L, size * sizeof(wchar_t));
+		if (size == Info->EditorControl(Id, ECTL_GETFILENAME, size, fname))
+		{
+			push_utf8_string(L, fname, -1);
+			lua_remove(L, -2);
+			return 1;
+		}
+		lua_pop(L,1);
 	}
-
-	lua_pop(L,1);
 	return 0;
 }
 
@@ -71,31 +69,31 @@ static int editor_GetInfo(lua_State *L)
 	if (!Info->EditorControl(EditorId, ECTL_GETINFO, 0, &ei))
 		return lua_pushnil(L), 1;
 
-	lua_createtable(L, 0, 18);
-	PutNumToTable(L, "EditorID", (double)ei.EditorID);
+	lua_createtable(L, 0, 21);
+	PutIntToTable(L, "EditorID", ei.EditorID);
 
 	if (push_editor_filename(L, EditorId))
 		lua_setfield(L, -2, "FileName");
 
-	PutNumToTable(L, "WindowSizeX", (double) ei.WindowSizeX);
-	PutNumToTable(L, "WindowSizeY", (double) ei.WindowSizeY);
-	PutNumToTable(L, "TotalLines", (double) ei.TotalLines);
-	PutNumToTable(L, "CurLine", (double) ei.CurLine + 1);
-	PutNumToTable(L, "CurPos", (double) ei.CurPos + 1);
-	PutNumToTable(L, "CurTabPos", (double) ei.CurTabPos + 1);
-	PutNumToTable(L, "TopScreenLine", (double) ei.TopScreenLine + 1);
-	PutNumToTable(L, "LeftPos", (double) ei.LeftPos + 1);
-	PutNumToTable(L, "Overtype", (double) ei.Overtype);
-	PutNumToTable(L, "BlockType", (double) ei.BlockType);
-	PutNumToTable(L, "BlockStartLine", (double) ei.BlockStartLine + 1);
-	PutNumToTable(L, "Options", (double) ei.Options);
-	PutNumToTable(L, "TabSize", (double) ei.TabSize);
-	PutNumToTable(L, "BookmarkCount", (double) ei.BookmarkCount);
-	PutNumToTable(L, "SessionBookmarkCount", (double) ei.SessionBookmarkCount);
-	PutNumToTable(L, "CurState", (double) ei.CurState);
-	PutNumToTable(L, "CodePage", (double) ei.CodePage);
-	PutRECTToTable(L, "WindowArea", ei.WindowArea);
-	PutRECTToTable(L, "ClientArea", ei.ClientArea);
+	PutIntToTable   (L, "WindowSizeX",          ei.WindowSizeX);
+	PutIntToTable   (L, "WindowSizeY",          ei.WindowSizeY);
+	PutIntToTable   (L, "TotalLines",           ei.TotalLines);
+	PutIntToTable   (L, "CurLine",              ei.CurLine + 1);
+	PutIntToTable   (L, "CurPos",               ei.CurPos + 1);
+	PutIntToTable   (L, "CurTabPos",            ei.CurTabPos + 1);
+	PutIntToTable   (L, "TopScreenLine",        ei.TopScreenLine + 1);
+	PutIntToTable   (L, "LeftPos",              ei.LeftPos + 1);
+	PutIntToTable   (L, "Overtype",             ei.Overtype);
+	PutIntToTable   (L, "BlockType",            ei.BlockType);
+	PutIntToTable   (L, "BlockStartLine",       ei.BlockStartLine + 1);
+	PutFlagsToTable (L, "Options",              ei.Options);
+	PutIntToTable   (L, "TabSize",              ei.TabSize);
+	PutIntToTable   (L, "BookmarkCount",        ei.BookmarkCount);
+	PutIntToTable   (L, "SessionBookmarkCount", ei.SessionBookmarkCount);
+	PutFlagsToTable (L, "CurState",             ei.CurState);
+	PutIntToTable   (L, "CodePage",             ei.CodePage);
+	PutRECTToTable  (L, "WindowArea",           ei.WindowArea);
+	PutRECTToTable  (L, "ClientArea",           ei.ClientArea);
 	return 1;
 }
 
@@ -136,6 +134,7 @@ static BOOL FastGetString(intptr_t EditorId, intptr_t string_num,
 //              1 = returns: table LineInfo;        changes current position: yes
 //              2 = returns: StringText,StringEOL;  changes current position: yes
 //              3 = returns: StringText,StringEOL;  changes current position: no
+//              4 = returns: SelStart,SelEnd,StringLength; changes cur. position: no
 //
 //   return:    either table LineInfo or StringText,StringEOL - depending on `mode` argument.
 //
@@ -183,10 +182,10 @@ static int _EditorGetString(lua_State *L, int is_wide)
 		else
 		{
 			lua_createtable(L, 0, 6);
-			PutNumToTable(L, "StringNumber", (double)egs.StringNumber+1);
-			PutNumToTable(L, "StringLength", (double)egs.StringLength);
-			PutNumToTable(L, "SelStart", (double)egs.SelStart+1);
-			PutNumToTable(L, "SelEnd", (double)egs.SelEnd);
+			PutIntToTable(L, "StringNumber", egs.StringNumber+1);
+			PutIntToTable(L, "StringLength", egs.StringLength);
+			PutIntToTable(L, "SelStart", egs.SelStart+1);
+			PutIntToTable(L, "SelEnd", egs.SelEnd);
 
 			if (is_wide)
 			{
@@ -253,7 +252,7 @@ static int editor_InsertString(lua_State *L)
 {
 	PSInfo *Info = GetPluginData(L)->Info;
 	intptr_t EditorId = luaL_optinteger(L, 1, CURRENT_EDITOR);
-	int indent = lua_toboolean(L, 2);
+	intptr_t indent = lua_toboolean(L, 2);
 	lua_pushboolean(L, Info->EditorControl(EditorId, ECTL_INSERTSTRING, 0, &indent) != 0);
 	return 1;
 }
@@ -287,7 +286,7 @@ static int _EditorInsertText(lua_State *L, int is_wide)
 		if (needZero)
 		{
 			lua_pushlstring(L, s, len);
-			lua_pushlstring(L, "\0", 1);
+			lua_pushlstring(L, "\0\0", sizeof(wchar_t));
 			lua_concat(L, 2);
 			text = (const wchar_t*)lua_tostring(L, -1);
 		}
@@ -347,7 +346,7 @@ static int editor_SetParam(lua_State *L)
 	{
 		case ESPT_GETWORDDIV:
 		{
-			int size = Info->EditorControl(EditorId, ECTL_SETPARAM, 0, &esp);
+			intptr_t size = Info->EditorControl(EditorId, ECTL_SETPARAM, 0, &esp);
 			if (size > 0)
 			{
 				esp.Param.wszParam = (wchar_t*)lua_newuserdata(L, (size + 1) * sizeof(wchar_t));
@@ -377,7 +376,7 @@ static int editor_SetParam(lua_State *L)
 		case ESPT_SHOWLINENUMBERS:
 		case ESPT_SHOWWHITESPACE:
 			if (lua_isnumber(L, 3))
-				esp.Param.iParam = (int)lua_tointeger(L, 3);
+				esp.Param.iParam = lua_tointeger(L, 3);
 			else if (lua_isboolean(L, 3))
 				esp.Param.iParam = lua_toboolean(L, 3);
 			else
@@ -387,7 +386,7 @@ static int editor_SetParam(lua_State *L)
 		case ESPT_CHARCODEBASE:
 		case ESPT_CODEPAGE:
 		case ESPT_TABSIZE:
-			esp.Param.iParam = (int)luaL_checkinteger(L, 3);
+			esp.Param.iParam = luaL_checkinteger(L, 3);
 			break;
 
 		default:
@@ -395,7 +394,7 @@ static int editor_SetParam(lua_State *L)
 	}
 
 	intptr_t result = Info->EditorControl(EditorId, ECTL_SETPARAM, 0, &esp);
-	lua_pushboolean(L, result);
+	lua_pushboolean(L, result != 0);
 	return 1;
 }
 
@@ -420,7 +419,7 @@ static int editor_SetPosition(lua_State *L)
 		esp.Overtype  = luaL_optinteger(L,7,-1);
 	}
 
-	lua_pushboolean(L, (int)Info->EditorControl(EditorId, ECTL_SETPOSITION, 0, &esp));
+	lua_pushboolean(L, 0 != Info->EditorControl(EditorId, ECTL_SETPOSITION, 0, &esp));
 	return 1;
 }
 
@@ -428,7 +427,7 @@ static int editor_Redraw(lua_State *L)
 {
 	intptr_t EditorId = luaL_optinteger(L, 1, CURRENT_EDITOR);
 	PSInfo *Info = GetPluginData(L)->Info;
-	lua_pushboolean(L, (int)Info->EditorControl(EditorId, ECTL_REDRAW, 0, 0));
+	lua_pushboolean(L, 0 != Info->EditorControl(EditorId, ECTL_REDRAW, 0, 0));
 	return 1;
 }
 
@@ -437,31 +436,34 @@ static int editor_ExpandTabs(lua_State *L)
 	intptr_t EditorId = luaL_optinteger(L, 1, CURRENT_EDITOR);
 	PSInfo *Info = GetPluginData(L)->Info;
 	intptr_t line_num = luaL_optinteger(L, 2, 0) - 1;
-	lua_pushboolean(L, (int)Info->EditorControl(EditorId, ECTL_EXPANDTABS, 0, &line_num));
+	lua_pushboolean(L, 0 != Info->EditorControl(EditorId, ECTL_EXPANDTABS, 0, &line_num));
 	return 1;
 }
 
 static int PushBookmarks(lua_State *L, int command)
 {
+	struct EditorBookmarks *ebm;
+	PSInfo *Info = GetPluginData(L)->Info;
 	intptr_t EditorId = luaL_optinteger(L, 1, CURRENT_EDITOR);
-	size_t size = GetPluginData(L)->Info->EditorControl(EditorId, command, 0, NULL);
-	if (size)
+	intptr_t size = Info->EditorControl(EditorId, command, 0, NULL);
+
+	if (size >= (intptr_t)sizeof(*ebm))
 	{
-		struct EditorBookmarks *ebm = (struct EditorBookmarks*)lua_newuserdata(L, size);
+		ebm = (struct EditorBookmarks*)lua_newuserdata(L, size);
+		memset(ebm, 0, sizeof(*ebm));
 		ebm->StructSize = sizeof(*ebm);
 		ebm->Size = size;
-		if (GetPluginData(L)->Info->EditorControl(EditorId, command, 0, ebm))
+		if (size == Info->EditorControl(EditorId, command, 0, ebm))
 		{
 			lua_createtable(L, (int)ebm->Count, 0);
-			for(int i=0; i < (int)ebm->Count; i++)
+			for (size_t i=0; i < ebm->Count; i++)
 			{
-				lua_pushinteger(L, i+1);
 				lua_createtable(L, 0, 4);
-				PutNumToTable(L, "Line", (double) ebm->Line[i] + 1);
-				PutNumToTable(L, "Cursor", (double) ebm->Cursor[i] + 1);
-				PutNumToTable(L, "ScreenLine", (double) ebm->ScreenLine[i] + 1);
-				PutNumToTable(L, "LeftPos", (double) ebm->LeftPos[i] + 1);
-				lua_rawset(L, -3);
+				PutIntToTable(L, "Line",       ebm->Line[i] + 1);
+				PutIntToTable(L, "Cursor",     ebm->Cursor[i] + 1);
+				PutIntToTable(L, "ScreenLine", ebm->ScreenLine[i] + 1);
+				PutIntToTable(L, "LeftPos",    ebm->LeftPos[i] + 1);
+				lua_rawseti(L, -2, (int)(i + 1));
 			}
 			return 1;
 		}
@@ -525,7 +527,7 @@ static int editor_SetTitle(lua_State *L)
 	intptr_t EditorId = luaL_optinteger(L, 1, CURRENT_EDITOR);
 	PSInfo *Info = GetPluginData(L)->Info;
 	const wchar_t* text = opt_utf8_string(L, 2, NULL);
-	lua_pushboolean(L, (int)Info->EditorControl(EditorId, ECTL_SETTITLE, 0, (void*)text));
+	lua_pushboolean(L, 0 != Info->EditorControl(EditorId, ECTL_SETTITLE, 0, (void*)text));
 	return 1;
 }
 
@@ -534,7 +536,7 @@ static int editor_GetTitle(lua_State *L)
 	intptr_t EditorId = luaL_optinteger(L, 1, CURRENT_EDITOR);
 	PSInfo *Info = GetPluginData(L)->Info;
 	intptr_t size = Info->EditorControl(EditorId, ECTL_GETTITLE, 0, NULL);
-	if (size)
+	if (size > 0)
 	{
 		wchar_t* buf = (wchar_t*)lua_newuserdata(L, size*sizeof(wchar_t));
 		if (size == Info->EditorControl(EditorId, ECTL_GETTITLE, size, buf))
@@ -551,7 +553,7 @@ static int editor_Quit(lua_State *L)
 {
 	intptr_t EditorId = luaL_optinteger(L, 1, CURRENT_EDITOR);
 	PSInfo *Info = GetPluginData(L)->Info;
-	lua_pushboolean(L, (int)Info->EditorControl(EditorId, ECTL_QUIT, 0, 0));
+	lua_pushboolean(L, 0 != Info->EditorControl(EditorId, ECTL_QUIT, 0, 0));
 	return 1;
 }
 
@@ -642,7 +644,7 @@ static int editor_GetSelection(lua_State *L)
 	// exponential search for a non-block line
 	for (intptr_t h = 100; h < to - from; h *= 2)
 	{
-		int probe = from + h;
+		intptr_t probe = from + h;
 		if (!FastGetString(EditorId, probe, &egs, Info))
 		{
 			restore_editor_position(Info, EditorId, &EI);
@@ -665,7 +667,7 @@ static int editor_GetSelection(lua_State *L)
 	// binary search for the last block line in [from, to)
 	while (from + 1 < to)
 	{
-		int curr = from + (to - from) / 2;
+		intptr_t curr = from + (to - from) / 2;
 
 		if (!FastGetString(EditorId, curr, &egs, Info))
 		{
@@ -721,7 +723,6 @@ static int editor_AddColor(lua_State *L)
 	TPluginData *pd = GetPluginData(L);
 	intptr_t EditorId;
 	struct EditorColor ec = { sizeof(ec) };
-	ec.ColorItem = 0;
 	EditorId        = luaL_optinteger(L, 1, CURRENT_EDITOR);
 	ec.StringNumber = luaL_optinteger(L, 2, 0) - 1;
 	ec.StartPos     = luaL_checkinteger(L, 3) - 1;
@@ -759,9 +760,9 @@ static int editor_GetColor(lua_State *L)
 	if (Info->EditorControl(EditorId, ECTL_GETCOLOR, 0, &ec))
 	{
 		lua_createtable(L, 0, 6);
-		PutNumToTable(L, "StartPos", (double)ec.StartPos+1);
-		PutNumToTable(L, "EndPos", (double)ec.EndPos+1);
-		PutNumToTable(L, "Priority", (double)ec.Priority);
+		PutNumToTable(L, "StartPos", (double) ec.StartPos+1);
+		PutNumToTable(L, "EndPos",   (double) ec.EndPos+1);
+		PutNumToTable(L, "Priority", (double) ec.Priority);
 		PutFlagsToTable(L, "Flags",  ec.Flags);
 		PushFarColor(L, &ec.Color);
 		lua_setfield(L, -2, "Color");
@@ -781,7 +782,7 @@ static int editor_SaveFile(lua_State *L)
 	esf.FileName = opt_utf8_string(L, 2, NULL);
 	esf.FileEOL = opt_utf8_string(L, 3, NULL);
 	esf.CodePage = luaL_optinteger(L, 4, CP_DEFAULT);
-	lua_pushboolean(L, (int)Info->EditorControl(EditorId, ECTL_SAVEFILE, 0, &esf));
+	lua_pushboolean(L, 0 != Info->EditorControl(EditorId, ECTL_SAVEFILE, 0, &esf));
 	return 1;
 }
 
@@ -789,7 +790,7 @@ static int editor_ReadInput(lua_State *L)
 {
 	intptr_t EditorId = luaL_optinteger(L, 1, CURRENT_EDITOR);
 	PSInfo *Info = GetPluginData(L)->Info;
-	INPUT_RECORD ir;
+	INPUT_RECORD ir = { 0 };
 
 	if (Info->EditorControl(EditorId, ECTL_READINPUT, 0, &ir))
 		PushInputRecord(L, &ir);
@@ -801,7 +802,7 @@ static int editor_ReadInput(lua_State *L)
 
 static int editor_ProcessInput(lua_State *L)
 {
-	INPUT_RECORD ir;
+	INPUT_RECORD ir = { 0 };
 	intptr_t EditorId = luaL_optinteger(L, 1, CURRENT_EDITOR);
 	luaL_checktype(L, 2, LUA_TTABLE);
 	FillInputRecord(L, 2, &ir);
@@ -836,7 +837,7 @@ static int editor_Editor(lua_State *L)
 	intptr_t StartChar = luaL_optinteger(L, 9, -1);
 	intptr_t CodePage  = luaL_optinteger(L, 10, CP_DEFAULT);
 	intptr_t ret = Info->Editor(FileName, Title, X1, Y1, X2, Y2, Flags, StartLine, StartChar, CodePage);
-	lua_pushinteger(L, (int)ret);
+	lua_pushinteger(L, ret);
 	return 1;
 }
 

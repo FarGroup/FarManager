@@ -321,71 +321,108 @@ local function test_multiple_instances()
   local MakeText = function(idx) return "This is a string number "..idx end
   local MakeFName = function(idx) return far.InMyTemp("instance-"..idx) end
 
-  -- editor.Editor
-  asrt.eq(1, actl.GetWindowCount())
-  for k=1,N do
-    asrt.eq(editor.Editor(MakeFName(k), nil,nil,nil,nil,nil, flags), F.EEC_MODIFIED)
-    ids[k] = asrt.table(editor.GetInfo()).EditorID
+  local function work() -- xpcall'ed to close all open editors even in case of error
+    -- editor.Editor
+    asrt.eq(1, actl.GetWindowCount())
+    for k=1,N do
+      asrt.eq(editor.Editor(MakeFName(k), nil,nil,nil,nil,nil, flags), F.EEC_MODIFIED)
+      ids[k] = asrt.table(editor.GetInfo()).EditorID
+    end
+    asrt.eq(ids[N] - ids[1], N - 1)
+    asrt.eq(1 + N, actl.GetWindowCount())
+
+    -- editor.SetString
+    for k=1,N do asrt.istrue(editor.SetString(ids[k], 1, MakeText(k))) end
+
+    -- editor.AddColor
+    local colstart, colend, colbase = 2, 5, 1
+    for k=1,N do
+      asrt.istrue(editor.AddColor(ids[k], 1, colstart+k, colend+k, nil, colbase+k))
+    end
+
+    -- GetString, GetColor, DelColor
+    for k=N,1,-1 do
+      local ID = ids[k]
+      -- inspect text
+      local str = asrt.table(editor.GetString(ID, 1))
+      asrt.eq(str.StringText, MakeText(k))
+      -- inspect color
+      asrt.isnil(editor.GetColor(ID, 1, 1))    -- coloritem 1 does not exist
+      local clr = asrt.table(editor.GetColor(ID, 1, 0))
+      asrt.eq(clr.StartPos, colstart+k)
+      asrt.eq(clr.EndPos, colend+k)
+      local Color = asrt.table(clr.Color)
+      asrt.eq(16*Color.BackgroundColor + Color.ForegroundColor, colbase+k)
+      asrt.eq(Color.Flags, F.FCF_FG_INDEX + F.FCF_BG_INDEX)
+      asrt.istrue(editor.DelColor(ID, 1))
+      asrt.isnil(editor.GetColor(ID, 1, 0))    -- coloritem 0 was deleted
+    end
+
+    -- AddColor / GetColor round-trip (truecolor, mixed, style flags)
+    local color_cases = {
+      -- truecolor + underline + strikeout
+      { ForegroundColor = 0x112233, BackgroundColor = 0x445566,
+        Flags = F.FCF_FG_U_DATA0 + F.FCF_FG_STRIKEOUT },
+      -- truecolor black-on-black
+      { ForegroundColor = 0x000000, BackgroundColor = 0x000000, Flags = 0 },
+      -- mixed: indexed FG + truecolor BG
+      { ForegroundColor = 0x0E, BackgroundColor = 0x102030, Flags = F.FCF_FG_INDEX },
+      -- mixed: truecolor FG + indexed BG
+      { ForegroundColor = 0x102030, BackgroundColor = 0x04, Flags = F.FCF_BG_INDEX },
+      -- indexed + style flags
+      { ForegroundColor = 0x0A, BackgroundColor = 0x01,
+        Flags = F.FCF_FG_INDEX + F.FCF_BG_INDEX + F.FCF_FG_U_DATA0 },
+    }
+    for _, want in ipairs(color_cases) do
+      asrt.istrue(editor.AddColor(ids[1], 1, 2, 5, F.ECF_TAB1, want))
+      local clr = asrt.table(editor.GetColor(ids[1], 1, 0))
+      asrt.eq(clr.StartPos, 2)
+      asrt.eq(clr.EndPos, 5)
+      local got = asrt.table(clr.Color)
+      asrt.eq(got.ForegroundColor, want.ForegroundColor)
+      asrt.eq(got.BackgroundColor, want.BackgroundColor)
+      asrt.eq(got.Flags, want.Flags)
+      asrt.istrue(editor.DelColor(ids[1], 1))
+      asrt.isnil(editor.GetColor(ids[1], 1, 0))
+    end
+
+    -- editor.Select
+    local selstart, selwidth = 2, 3
+    for k=1,N do asrt.istrue(editor.Select(ids[k], "BTYPE_STREAM", 1, selstart + k, selwidth, 1)) end
+
+    -- GetFileName, GetInfo, GetSelection
+    for k=1,N do
+      local ID = ids[k]
+      -- editor.GetFileName
+      asrt.eq(editor.GetFileName(ID), MakeFName(k))
+      -- editor.GetInfo
+      local info = asrt.table(editor.GetInfo(ID))
+      asrt.eq(info.EditorID, ID)
+      asrt.eq(info.BlockType, F.BTYPE_STREAM)
+      asrt.eq(info.BlockStartLine, 1)
+      asrt.eq(info.FileName, MakeFName(k))
+      -- editor.GetSelection
+      local sel = asrt.table(editor.GetSelection(ID))
+      asrt.eq(sel.BlockType, F.BTYPE_STREAM)
+      asrt.eq(sel.StartLine, 1)
+      asrt.eq(sel.StartPos, selstart + k)
+      asrt.eq(sel.EndLine, 1)
+      asrt.eq(sel.EndPos, selstart + k + selwidth - 1)
+    end
   end
-  asrt.eq(ids[N] - ids[1], N - 1)
-  asrt.eq(1 + N, actl.GetWindowCount())
 
-  -- editor.SetString
-  for k=1,N do asrt.istrue(editor.SetString(ids[k], 1, MakeText(k))) end
-
-  -- editor.AddColor
-  local colstart, colend, colbase = 2, 5, 1
-  for k=1,N do
-    asrt.istrue(editor.AddColor(ids[k], 1, colstart+k, colend+k, nil, colbase+k))
-  end
-
-  -- GetString, GetColor, DelColor
-  for k=N,1,-1 do
-    local ID = ids[k]
-    -- inspect text
-    local str = asrt.table(editor.GetString(ID, 1))
-    asrt.eq(str.StringText, MakeText(k))
-    -- inspect color
-    asrt.isnil(editor.GetColor(ID, 1, 1))    -- coloritem 1 does not exist
-    local clr = asrt.table(editor.GetColor(ID, 1, 0))
-    asrt.eq(clr.StartPos, colstart+k)
-    asrt.eq(clr.EndPos, colend+k)
-    local Color = asrt.table(clr.Color)
-    asrt.eq(16*Color.BackgroundColor + Color.ForegroundColor, colbase+k)
-    asrt.eq(Color.Flags, F.FCF_FG_INDEX + F.FCF_BG_INDEX)
-    asrt.istrue(editor.DelColor(ID, 1))
-    asrt.isnil(editor.GetColor(ID, 1, 0))    -- coloritem 0 was deleted
-  end
-
-  -- editor.Select
-  local selstart, selwidth = 2, 3
-  for k=1,N do asrt.istrue(editor.Select(ids[k], "BTYPE_STREAM", 1, selstart + k, selwidth, 1)) end
-
-  -- GetFileName, GetInfo, GetSelection
-  for k=1,N do
-    local ID = ids[k]
-    -- editor.GetFileName
-    asrt.eq(editor.GetFileName(ID), MakeFName(k))
-    -- editor.GetInfo
-    local info = asrt.table(editor.GetInfo(ID))
-    asrt.eq(info.EditorID, ID)
-    asrt.eq(info.BlockType, F.BTYPE_STREAM)
-    asrt.eq(info.BlockStartLine, 1)
-    asrt.eq(info.FileName, MakeFName(k))
-    -- editor.GetSelection
-    local sel = asrt.table(editor.GetSelection(ID))
-    asrt.eq(sel.BlockType, F.BTYPE_STREAM)
-    asrt.eq(sel.StartLine, 1)
-    asrt.eq(sel.StartPos, selstart + k)
-    asrt.eq(sel.EndLine, 1)
-    asrt.eq(sel.EndPos, selstart + k + selwidth - 1)
-  end
+  local ok, msg = xpcall(work, debug.traceback)
 
   -- editor.Quit
-  for k = N, 1, -1 do
-    asrt.istrue(editor.Quit(ids[k]))
-    asrt.eq(k, actl.GetWindowCount())
+  for k = #ids, 1, -1 do
+    local res = editor.Quit(ids[k])
+    if ok then
+      asrt.istrue(res)
+      asrt.eq(k, actl.GetWindowCount())
+    end
   end
+
+  if not ok then error(msg) end
   asrt.istrue(Area.Shell)
 end
 
