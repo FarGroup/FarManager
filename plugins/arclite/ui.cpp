@@ -1566,7 +1566,7 @@ public:
     selected_str(selected_str)
   {}
 
-  bool show() {
+  bool show(const bool sort = true) {
     struct ItemCompare {
       bool operator()(const std::wstring& a, const std::wstring& b) const {
         return upcase(a) < upcase(b);
@@ -1581,7 +1581,8 @@ public:
 
     std::list<std::wstring> split_items_str = split(items_str, L",;"sv);
     m_items.assign(split_items_str.cbegin(), split_items_str.cend());
-    std::sort(m_items.begin(), m_items.end(), ItemCompare());
+    if (sort)
+      std::sort(m_items.begin(), m_items.end(), ItemCompare());
     if (m_items.empty())
       return false;
     std::vector<size_t> col_widths = estimate_column_widths(m_items);
@@ -1806,7 +1807,7 @@ private:
     }
     else if (msg == DN_BTNCLICK && param1 == edit_include_masks_ctrl_id) {
       std::wstring include_masks = get_text(include_masks_ctrl_id);
-      if (MultiSelectDialog(Far::get_msg(MSG_SETTINGS_DLG_USE_INCLUDE_MASKS), include_masks, include_masks).show()) {
+      if (MultiSelectDialog(Far::get_msg(MSG_SETTINGS_DLG_USE_INCLUDE_MASKS), include_masks, include_masks).show(false)) {
         set_text(include_masks_ctrl_id, include_masks);
         set_focus(include_masks_ctrl_id);
       }
@@ -1820,7 +1821,7 @@ private:
     }
     else if (msg == DN_BTNCLICK && param1 == edit_exclude_masks_ctrl_id) {
       std::wstring exclude_masks = get_text(exclude_masks_ctrl_id);
-      if (MultiSelectDialog(Far::get_msg(MSG_SETTINGS_DLG_USE_EXCLUDE_MASKS), exclude_masks, exclude_masks).show()) {
+      if (MultiSelectDialog(Far::get_msg(MSG_SETTINGS_DLG_USE_EXCLUDE_MASKS), exclude_masks, exclude_masks).show(false)) {
         set_text(exclude_masks_ctrl_id, exclude_masks);
         set_focus(exclude_masks_ctrl_id);
       }
