@@ -397,7 +397,8 @@ void KeyMacro::CallFar(intptr_t CheckCode, FarMacroCall* Data)
 	// проверка на область
 	if (CheckCode == 0)
 	{
-		return api.PushValue(Global->WindowManager->GetCurrentWindow()->GetMacroArea());
+		auto win = Global->WindowManager->GetCurrentWindow();
+		return api.PushValue(win? win->GetMacroArea() : MACROAREA_OTHER);
 	}
 
 	const auto ActivePanel = Global->CtrlObject->Cp()? Global->CtrlObject->Cp()->ActivePanel() : nullptr;
@@ -863,10 +864,10 @@ void KeyMacro::CallFar(intptr_t CheckCode, FarMacroCall* Data)
 	case MCODE_V_HELPSELTOPIC:
 		{
 			string Value;
-			if (GetArea() != MACROAREA_HELP || !CurrentWindow->VMProcess(CheckCode, &Value, 0))
-				return api.PushValue(L"");
+			if (GetArea() == MACROAREA_HELP && CurrentWindow && CurrentWindow->VMProcess(CheckCode, &Value, 0))
+				return api.PushValue(Value);
 
-			return api.PushValue(Value);
+			return api.PushValue(L"");
 		}
 
 	case MCODE_V_VIEWERFILENAME:
@@ -1000,11 +1001,11 @@ void KeyMacro::CallFar(intptr_t CheckCode, FarMacroCall* Data)
 
 	case MCODE_F_CHECKALL:
 		{
-			if (Data->Count < 2)
+			if (Data->Count < 2 || Data->Values[0].Type != FMVT_DOUBLE || Data->Values[1].Type != FMVT_DOUBLE)
 				return api.PushBoolean(false);
 
 			const auto Area = static_cast<FARMACROAREA>(static_cast<int>(Data->Values[0].Double));
-			const auto Flags = static_cast<MACROFLAGS_MFLAGS>(static_cast<int>(Data->Values[1].Double));
+			const auto Flags = static_cast<MACROFLAGS_MFLAGS>(as_unsigned(static_cast<long long>(Data->Values[1].Double)));
 			const auto Callback = (Data->Count >= 3 && Data->Values[2].Type == FMVT_POINTER)? std::bit_cast<FARMACROCALLBACK>(Data->Values[2].Pointer) : nullptr;
 			const auto CallbackId = (Data->Count >= 4 && Data->Values[3].Type == FMVT_POINTER)? Data->Values[3].Pointer : nullptr;
 			return api.PushBoolean(CheckAll(Area, Flags) && (!Callback || Callback(CallbackId, AKMFLAGS_NONE)));
@@ -1065,7 +1066,8 @@ void KeyMacro::CallFar(intptr_t CheckCode, FarMacroCall* Data)
 						api.PushValue(Global->ScrBuf->GetLockCount());
 						break;
 					case IMP_SCRBUF_SETLOCKCOUNT:
-						if (Data->Count > 1) Global->ScrBuf->SetLockCount(Data->Values[1].Double);
+						if (Data->Count > 1 && Data->Values[1].Type == FMVT_DOUBLE)
+							Global->ScrBuf->SetLockCount(Data->Values[1].Double);
 						break;
 					case IMP_GET_USEINTERNALCLIPBOARD:
 						api.PushBoolean(default_clipboard_mode::get() == clipboard_mode::internal);
@@ -1075,14 +1077,14 @@ void KeyMacro::CallFar(intptr_t CheckCode, FarMacroCall* Data)
 							clipboard_mode::internal: clipboard_mode::system);
 						break;
 					case IMP_KEYNAMETOKEY:
-						if (Data->Count > 1)
+						if (Data->Count > 1 && Data->Values[1].Type == FMVT_STRING)
 						{
 							const auto Key = KeyNameToKey(Data->Values[1].String);
 							api.PushValue(Key? Key : -1);
 						}
 						break;
 					case IMP_KEYTOTEXT:
-						if (Data->Count > 1)
+						if (Data->Count > 1 && Data->Values[1].Type == FMVT_DOUBLE)
 						{
 							api.PushValue(KeyToText(Data->Values[1].Double));
 						}
@@ -1386,7 +1388,7 @@ void FarMacroApi::substrFunc() const
 		{
 			if (length > 0)
 			{
-				if (start+length >= length_str)
+				if (length > length_str-start)
 					length=length_str-start;
 			}
 			else
@@ -1613,7 +1615,9 @@ void FarMacroApi::modFunc() const
 		return;
 	}
 
-	PushValue(Params[0].asInteger() % Params[1].asInteger());
+	const auto v0 = Params[0].asInteger();
+	const auto v1 = Params[1].asInteger();
+	PushValue(v1 == 0 || (v0 == std::numeric_limits<long long>::min() && v1 == -1) ? 0 : v0 % v1);
 }
 
 // N=index(S1,S2[,Mode])
@@ -1878,7 +1882,7 @@ void FarMacroApi::menushowFunc() const
 	auto strItems = Items.toString();
 	replace(strItems, L"\r\n"sv, L"\n"sv);
 
-	if (strItems.back() != L'\n')
+	if (!strItems.ends_with(L'\n'))
 		strItems += L'\n';
 
 	TVar Result(-1);
@@ -1985,7 +1989,8 @@ void FarMacroApi::menushowFunc() const
 		Menu->SortItems([](const menu_item_ex& a, const menu_item_ex& b, const SortItemParam& Param)
 		{
 			if (a.Flags & LIF_SEPARATOR || b.Flags & LIF_SEPARATOR)
-				return false;
+				return false; // BUG: violating strict weak ordering (breaks transitivity of equivalence when separators
+				              // sit between normal items, which can assert or corrupt memory in std::sort).
 
 			const auto
 				strName1 = remove_highlight(a.get_name()),
@@ -3467,7 +3472,12 @@ void FarMacroApi::absFunc() const
 	if (Params[0].isInteger())
 	{
 		if (const auto i = Params[0].asInteger(); i < 0)
+		{
+			if (i == std::numeric_limits<long long>::min())
+				return PushValue(-static_cast<double>(i));
+
 			return PushValue(-i);
+		}
 	}
 
 	if (Params[0].isDouble())
