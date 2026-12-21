@@ -71,7 +71,7 @@ drkns 2026-11-26 20:41:15+00:00 - build 6758
    Look for unaligned UTF-16 text as well.
 
 --------------------------------------------------------------------------------
-olegfedko 2026-10-13 17:00:00+03:00 - build 6757
+olegfedko 2026-11-25 17:00:00+03:00 - build 6757
 
 1. User menu items can be hidden by a "Show" condition:
      * always
