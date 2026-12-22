@@ -1,4 +1,9 @@
 --------------------------------------------------------------------------------
+shmuel 2026-12-22 20:29:57+02:00 - build 6770
+
+1. MacroAPI: fix fallback return values, parameter checks, and edge cases.
+
+--------------------------------------------------------------------------------
 shmuel 2026-12-22 15:09:03+02:00 - build 6769
 
 1. MacroAPI: fix sorting and separator handling in menushowFunc.

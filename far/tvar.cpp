@@ -239,6 +239,19 @@ bool TVar::isNumber() const
 	}
 }
 
+bool TVar::isNumericZero() const
+{
+	switch (type())
+	{
+	case Type::Integer:
+	case Type::Double:
+		return asDouble() == 0.0;
+
+	default:
+		return false;
+	}
+}
+
 #ifdef ENABLE_TESTS
 
 #include "testing.hpp"

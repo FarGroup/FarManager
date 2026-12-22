@@ -100,6 +100,7 @@ public:
 	bool isUnknown()  const { return vType == Type::Unknown; }
 
 	bool isNumber()   const;
+	bool isNumericZero() const;
 
 	const string& toString();
 	double toDouble();
