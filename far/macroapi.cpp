@@ -1939,6 +1939,8 @@ void FarMacroApi::menushowFunc() const
 	PosLF = strItems.find(L'\n');
 	CRFound = PosLF != string::npos;
 
+	std::vector<menu_item_ex> MenuItems;
+
 	while(CRFound)
 	{
 		size_t SubstrLen=PosLF-CurrentPos;
@@ -1973,12 +1975,7 @@ void FarMacroApi::menushowFunc() const
 		else
 			NewItem.set_name(string{});
 
-		if (bAutoNumbering && !(bSorting || bPacking) && !(NewItem.Flags & LIF_SEPARATOR))
-		{
-			LineCount++;
-			NewItem.set_name(far::format(L"{:{}} - {}"sv, LineCount, nLeftShift - 3, NewItem.get_name()));
-		}
-		Menu->AddItem(NewItem);
+		MenuItems.emplace_back(std::move(NewItem));
 		CurrentPos=PosLF+1;
 		PosLF = strItems.find(L'\n', CurrentPos);
 		CRFound = PosLF != string::npos;
@@ -1986,27 +1983,34 @@ void FarMacroApi::menushowFunc() const
 
 	if (bSorting)
 	{
-		Menu->SortItems([](const menu_item_ex& a, const menu_item_ex& b, const SortItemParam& Param)
+		const auto IsSeparator = [](const menu_item_ex& Item)
 		{
-			if (a.Flags & LIF_SEPARATOR || b.Flags & LIF_SEPARATOR)
-				return false; // BUG: violating strict weak ordering (breaks transitivity of equivalence when separators
-				              // sit between normal items, which can assert or corrupt memory in std::sort).
+			return (Item.Flags & LIF_SEPARATOR) != 0;
+		};
 
-			const auto
-				strName1 = remove_highlight(a.get_name()),
-				strName2 = remove_highlight(b.get_name());
+		const auto Less = [](const menu_item_ex& a, const menu_item_ex& b)
+		{
+			return string_sort::less(remove_highlight(a.get_name()), remove_highlight(b.get_name()));
+		};
 
-			const auto Less = string_sort::less(string_view{ strName1 }.substr(Param.Offset), string_view{ strName2 }.substr(Param.Offset));
-			return Param.Reverse? !Less : Less;
-		});
+		for (auto It = MenuItems.begin(); It != MenuItems.end(); )
+		{
+			It = std::ranges::find_if_not(It, MenuItems.end(), IsSeparator);
+			const auto End = std::ranges::find_if(It, MenuItems.end(), IsSeparator);
+			std::ranges::stable_sort(It, End, Less);
+			It = End;
+		}
 	}
+
+	for (auto& Item: MenuItems)
+		Menu->AddItem(std::move(Item));
 
 	if (bPacking)
 		Menu->Pack();
 
-	if ((bAutoNumbering) && (bSorting || bPacking))
+	if (bAutoNumbering)
 	{
-		for (const auto i: std::views::iota(0, Menu->GetShowItemCount()))
+		for (const auto i: std::views::iota(0uz, Menu->size()))
 		{
 			auto& Item = Menu->at(i);
 			if (!(Item.Flags & LIF_SEPARATOR))
@@ -2054,7 +2058,7 @@ void FarMacroApi::menushowFunc() const
 		{
 			case KEY_NUMPAD0:
 			case KEY_INS:
-				if (bMultiSelect)
+				if (bMultiSelect && SelectedPos >= 0 && !(Menu->at(SelectedPos).Flags & LIF_SEPARATOR))
 					Menu->GetCheck(SelectedPos)? Menu->ClearCheck(SelectedPos) : Menu->SetCheck(SelectedPos);
 				break;
 
@@ -2068,7 +2072,7 @@ void FarMacroApi::menushowFunc() const
 				{
 					for (const auto i: std::views::iota(0uz, Menu->size()))
 					{
-						if (Menu->at(i).Flags & MIF_HIDDEN)
+						if (Menu->at(i).Flags & (MIF_HIDDEN | LIF_SEPARATOR))
 							continue;
 
 						if (any_of(Key, KEY_CTRLADD, KEY_RCTRLADD) || (any_of(Key, KEY_CTRLMULTIPLY, KEY_RCTRLMULTIPLY) && !Menu->GetCheck(static_cast<int>(i))))
@@ -2113,6 +2117,12 @@ void FarMacroApi::menushowFunc() const
 
 	if (Menu->GetExitCode() >= 0)
 	{
+		const auto GetItemName = [&](size_t const Index)
+		{
+			const auto& Item = Menu->at(Index);
+			return string_view{ Item.get_name() }.substr(Item.Flags & LIF_SEPARATOR? 0 : nLeftShift);
+		};
+
 		SelectedPos=Menu->GetExitCode();
 		if (bMultiSelect)
 		{
@@ -2128,7 +2138,7 @@ void FarMacroApi::menushowFunc() const
 					}
 					else
 					{
-						StrResult += string_view{ Menu->at(i).get_name() }.substr(nLeftShift);
+						StrResult += GetItemName(i);
 					}
 
 					StrResult += L"\n"sv;
@@ -2147,12 +2157,12 @@ void FarMacroApi::menushowFunc() const
 					Result=temp;
 				}
 				else
-					Result = string_view{ Menu->at(SelectedPos).get_name() }.substr(nLeftShift);
+					Result = GetItemName(SelectedPos);
 			}
 		}
 		else
 			if(!bResultAsIndex)
-				Result = string_view{ Menu->at(SelectedPos).get_name() }.substr(nLeftShift);
+				Result = GetItemName(SelectedPos);
 			else
 				Result=SelectedPos+1;
 	}

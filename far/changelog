@@ -1,4 +1,9 @@
 --------------------------------------------------------------------------------
+shmuel 2026-12-22 15:09:03+02:00 - build 6769
+
+1. MacroAPI: fix sorting and separator handling in menushowFunc.
+
+--------------------------------------------------------------------------------
 shmuel 2026-12-22 00:58:51+02:00 - build 6768
 
 1. MacroAPI: fix potential crashes and undefined behavior.
