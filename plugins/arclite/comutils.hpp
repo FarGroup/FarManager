@@ -535,6 +535,9 @@ class BStr
 public:
 	BStr() = default;
 
+	BStr(BStr&&) = default;
+	BStr& operator=(BStr&&) = default;
+
 	BStr(const BStr& str)
 	{
 		make_copy(str);
