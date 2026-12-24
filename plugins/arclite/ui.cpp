@@ -185,12 +185,16 @@ static std::span<const string> get_suffixes(int start)
 		MSG_SUFFIX_SIZE_MB,
 		MSG_SUFFIX_SIZE_GB,
 		MSG_SUFFIX_SIZE_TB,
+		MSG_SUFFIX_SIZE_PB,
+		MSG_SUFFIX_SIZE_EB,
 
 		MSG_SUFFIX_SPEED_B,
 		MSG_SUFFIX_SPEED_KB,
 		MSG_SUFFIX_SPEED_MB,
 		MSG_SUFFIX_SPEED_GB,
 		MSG_SUFFIX_SPEED_TB,
+		MSG_SUFFIX_SPEED_PB,
+		MSG_SUFFIX_SPEED_EB,
 	};
 
 	static string msg_texts[std::size(msg_ids)];
@@ -209,7 +213,7 @@ static std::span<const string> get_suffixes(int start)
 }
 
 std::span<const string> get_size_suffixes() { return get_suffixes(1 + 0); }
-std::span<const string> get_speed_suffixes() { return get_suffixes(1 + 5); }
+std::span<const string> get_speed_suffixes() { return get_suffixes(1 + 7); }
 
 class PasswordDialog: public Far::Dialog
 {

@@ -67,13 +67,28 @@ UInt64 parse_size_string(const string_view str)
 	while (i < str.size() && str[i] == L' ') ++i;
 	if (i < str.size())
 	{
-		wchar_t mod_ch = str[i];
-		UInt64 mod_mul;
-		if (mod_ch == L'K' || mod_ch == L'k') mod_mul = 1024;
-		else if (mod_ch == L'M' || mod_ch == L'm') mod_mul = 1024 * 1024;
-		else if (mod_ch == L'G' || mod_ch == L'g') mod_mul = 1024 * 1024 * 1024;
-		else mod_mul = 1;
-		size *= mod_mul;
+		enum mul: UInt64
+		{
+			K = 1024,
+			M = 1024 * K,
+			G = 1024 * M,
+			T = 1024 * G,
+			P = 1024 * T,
+			E = 1024 * P
+		};
+
+		switch (str[i])
+		{
+		case L'K': case L'k': size *= mul::K; break;
+		case L'M': case L'm': size *= mul::M; break;
+		case L'G': case L'g': size *= mul::G; break;
+		case L'T': case L't': size *= mul::T; break;
+		case L'P': case L'p': size *= mul::P; break;
+		case L'E': case L'e': size *= mul::E; break;
+		default:
+			break;
+		}
+
 	}
 	return size;
 }

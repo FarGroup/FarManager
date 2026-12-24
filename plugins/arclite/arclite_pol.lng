@@ -240,11 +240,15 @@
 "MB"
 "GB"
 "TB"
+"PB"
+"EB"
 "B/s"
 "KB/s"
 "MB/s"
 "GB/s"
 "TB/s"
+"PB/s"
+"EB/s"
 
 // Property names
 "Ścieżka"
