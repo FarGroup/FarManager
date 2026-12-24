@@ -295,7 +295,7 @@ bool equal_icase(const string_view str1, const string_view str2)
 
 	return std::ranges::equal(str1, str2, [](const wchar_t char1, const wchar_t char2)
 	{
-		return three_way_compare(char1, char2) == 0;
+		return std::is_eq(three_way_compare(char1, char2));
 	});
 }
 
@@ -306,7 +306,7 @@ bool less_icase(const string_view str1, const string_view str2)
 
 	return std::ranges::lexicographical_compare(str1, str2, [](const wchar_t char1, const wchar_t char2)
 	{
-		return three_way_compare(char1, char2) < 0;
+		return std::is_lt(three_way_compare(char1, char2));
 	});
 }
 
