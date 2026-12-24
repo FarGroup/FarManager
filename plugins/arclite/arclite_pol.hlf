@@ -60,8 +60,9 @@ lub wstrzymać wciskając #P#.
  Okno dialogowe "Utwórz archiwum" pozwala ustawić ścieżkę do pliku archiwum oraz parametry archiwizacji.
 Uproszczona wersja okna jest używana przy aktualizacji istniejących archiwów.
 
- #Profil# - Wybierz nazwę profilu ustawień z ustawień wtyczki. Przycisk #Zapisz# zapisuje profil z aktualnie
-ustawionymi opcjami. Przycisk #Usuń# usuwa zaznaczony profil.
+ #Profil# - Wybierz nazwę profilu ustawień z ustawień wtyczki. Po otwarciu okna wybierany jest profil o zgodnych ustawieniach.
+Przycisk #Zapisz# aktualizuje zaznaczony profil bieżącymi opcjami. Aby utworzyć nowy profil, wybierz pusty profil i naciśnij #Zapisz#.
+Przycisk #Usuń# usuwa zaznaczony profil.
 
  #Ścieżka archiwum# - Pełna lub względna ścieżka do archiwum. Można użyć makr Far do ustawienia nazw archiwów
 i ścieżek, ale należy pamiętać, aby ująć je w cudzysłowy. Np. #archiwum-?mf.date("%x")?.7z# dodaje aktualną

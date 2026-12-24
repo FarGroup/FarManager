@@ -61,6 +61,7 @@
 "Tamaño de volumen no es válido"
 "El archivo destino ya existe. Quiere sobrescribirlo?"
 "Ingresar nombre de perfil"
+"Ya existe un perfil con este nombre"
 "Desea eliminar el perfil seleccionado?"
 "Módulo SFX seleccionado no soporta compresión PPMD"
 "Módulo SFX seleccionado no soporta cifrado"

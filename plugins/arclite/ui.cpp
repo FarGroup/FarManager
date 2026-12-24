@@ -643,99 +643,6 @@ void show_error_log(const ErrorLog& error_log)
 	Far::viewer(temp_file.get_path(), Far::get_msg(MSG_LOG_TITLE), VF_DISABLEHISTORY | VF_ENABLE_F6);
 }
 
-bool operator==(const SfxOptions& o1, const SfxOptions& o2)
-{
-	if (o1.name != o2.name || o1.replace_icon != o2.replace_icon ||
-		o1.replace_version != o2.replace_version || o1.append_install_config != o2.append_install_config)
-		return false;
-	if (o1.replace_icon)
-	{
-		if (o1.icon_path != o2.icon_path)
-			return false;
-	}
-	if (o1.replace_version)
-	{
-		if (o1.ver_info.version != o2.ver_info.version || o1.ver_info.comments != o2.ver_info.comments ||
-			o1.ver_info.company_name != o2.ver_info.company_name || o1.ver_info.file_description != o2.ver_info.file_description ||
-			o1.ver_info.legal_copyright != o2.ver_info.legal_copyright || o1.ver_info.product_name != o2.ver_info.product_name)
-			return false;
-	}
-	if (o1.append_install_config)
-	{
-		if (o1.install_config.title != o2.install_config.title || o1.install_config.begin_prompt != o2.install_config.begin_prompt ||
-			o1.install_config.progress != o2.install_config.progress || o1.install_config.run_program != o2.install_config.run_program ||
-			o1.install_config.directory != o2.install_config.directory || o1.install_config.execute_file != o2.install_config.execute_file ||
-			o1.install_config.execute_parameters != o2.install_config.execute_parameters)
-			return false;
-	}
-	return true;
-}
-
-bool operator==(const ProfileOptions& o1, const ProfileOptions& o2)
-{
-	if (o1.arc_type != o2.arc_type || o1.level != o2.level)
-		return false;
-	bool is_7z = o1.arc_type == c_7z;
-	bool is_zip = o1.arc_type == c_zip;
-	bool is_compressed = o1.level != 0;
-
-	if (is_7z || is_zip)
-	{
-		if (is_compressed)
-		{
-			if (o1.method != o2.method)
-				return false;
-		}
-		if (o1.solid != o2.solid)
-			return false;
-	}
-	if (o1.advanced != o2.advanced)
-		return false;
-	if (is_7z || is_zip)
-	{
-		if (o1.encrypt != o2.encrypt)
-			return false;
-
-		if (o1.encrypt)
-		{
-			if (o1.password != o2.password)
-				return false;
-			if (is_7z)
-			{
-				if (o1.encrypt_header != o2.encrypt_header)
-					return false;
-			}
-		}
-	}
-	bool is_sfx = o1.create_sfx;
-	if (is_7z)
-	{
-		if (o1.create_sfx != o2.create_sfx)
-			return false;
-
-		if (is_sfx)
-		{
-			if (o1.sfx_options != o2.sfx_options)
-				return false;
-		}
-	}
-	if (!is_7z || !is_sfx)
-	{
-		if (o1.enable_volumes != o2.enable_volumes)
-			return false;
-
-		if (o1.enable_volumes)
-		{
-			if (o1.volume_size != o2.volume_size)
-				return false;
-		}
-	}
-	if (o1.move_files != o2.move_files || o1.ignore_errors != o2.ignore_errors)
-		return false;
-
-	return true;
-}
-
 struct ArchiveType
 {
 	unsigned name_id;
@@ -820,13 +727,13 @@ public:
 
 			std::vector<string> profile_names;
 			profile_names.reserve(profiles.size() + 1);
-			auto profile_idx = static_cast<unsigned>(profiles.size());
+			auto profile_idx = profiles.size();
 
 			for (const auto& profile: profiles)
 			{
 				profile_names.push_back(profile.name);
 				if (profile.options == m_options)
-					profile_idx = static_cast<unsigned>(profile_names.size()) - 1;
+					profile_idx = profile_names.size() - 1;
 			}
 
 			profile_names.emplace_back();
@@ -1193,7 +1100,7 @@ private:
 			bool other_format = get_check(other_formats_ctrl_id);
 			enable(other_formats_ctrl_id + 1, other_format);
 			const auto profile_idx = get_list_pos(profile_ctrl_id);
-			enable(delete_profile_ctrl_id, profile_idx != static_cast<size_t>(-1) && profile_idx < profiles.size());
+			enable(delete_profile_ctrl_id, profile_idx < profiles.size());
 		}
 		enable(move_files_ctrl_id, !get_check(enable_filter_ctrl_id));
 	}
@@ -1454,12 +1361,10 @@ private:
 		}
 		else if (msg == DN_EDITCHANGE && static_cast<size_t>(param1) == profile_ctrl_id)
 		{
-			const auto profile_idx = get_list_pos(profile_ctrl_id);
-			if (profile_idx != static_cast<size_t>(-1) && profile_idx < profiles.size())
-			{
+			if (const auto profile_idx = get_list_pos(profile_ctrl_id); profile_idx < profiles.size())
 				write_controls(profiles[profile_idx].options);
-				set_control_state();
-			}
+
+			set_control_state();
 		}
 		else if (new_arc && msg == DN_BTNCLICK && !main_formats.empty() && static_cast<size_t>(param1) >= main_formats_ctrl_id && static_cast<size_t>(param1) < main_formats_ctrl_id + static_cast<int>(main_formats.size()))
 		{
@@ -1531,20 +1436,29 @@ private:
 		}
 		else if (new_arc && msg == DN_BTNCLICK && static_cast<size_t>(param1) == save_profile_ctrl_id)
 		{
-			string name;
-			UpdateOptions options;
-			read_controls(options);
-			unsigned profile_idx = profiles.find_by_options(options);
-			if (profile_idx < profiles.size())
-				name = profiles[profile_idx].name;
-			if (Far::input_dlg(c_save_profile_dialog_guid, Far::get_msg(MSG_PLUGIN_NAME), Far::get_msg(MSG_UPDATE_DLG_INPUT_PROFILE_NAME), name))
+			const auto profile_idx = get_list_pos(profile_ctrl_id);
+			if (profile_idx <= profiles.size())
 			{
-				DisableEvents de(*this);
-				profiles.update(name, options);
-				profiles.save();
-				populate_profile_list();
-				set_list_pos(profile_ctrl_id, profiles.find_by_name(name));
-				set_control_state();
+				UpdateOptions options;
+				read_controls(options);
+				if (profile_idx < profiles.size())
+				{
+					profiles[profile_idx].options = options;
+					profiles.save();
+				}
+				else if (string name; Far::input_dlg(c_save_profile_dialog_guid, Far::get_msg(MSG_PLUGIN_NAME), Far::get_msg(MSG_UPDATE_DLG_INPUT_PROFILE_NAME), name))
+				{
+					if (profiles.find_by_name(name) < profiles.size())
+						FAIL_MSG(Far::get_msg(MSG_UPDATE_DLG_PROFILE_EXISTS));
+
+					DisableEvents de(*this);
+					profiles.push_back({ name, options });
+					profiles.sort_by_name();
+					profiles.save();
+					populate_profile_list();
+					set_list_pos(profile_ctrl_id, profiles.find_by_name(name));
+					set_control_state();
+				}
 			}
 		}
 		else if (new_arc && msg == DN_BTNCLICK && static_cast<size_t>(param1) == delete_profile_ctrl_id)
@@ -1622,38 +1536,6 @@ private:
 			g_options.save();
 			Far::info_dlg(c_update_params_saved_dialog_guid, Far::get_msg(MSG_UPDATE_DLG_TITLE), Far::get_msg(MSG_UPDATE_DLG_PARAMS_SAVED));
 			set_focus(ok_ctrl_id);
-		}
-
-		if (new_arc && (msg == DN_EDITCHANGE || msg == DN_BTNCLICK))
-		{
-			auto profile_idx = profiles.size();
-			UpdateOptions options;
-			bool valid_options = true;
-			try
-			{
-				read_controls(options);
-			}
-			catch (const Error&)
-			{
-				valid_options = false;
-			}
-			if (valid_options)
-			{
-				for (size_t i = 0; i != profiles.size(); ++i)
-				{
-					if (options == profiles[i].options)
-					{
-						profile_idx = i;
-						break;
-					}
-				}
-			}
-			if (profile_idx != get_list_pos(profile_ctrl_id))
-			{
-				DisableEvents de(*this);
-				set_list_pos(profile_ctrl_id, profile_idx);
-				set_control_state();
-			}
 		}
 
 		return default_dialog_proc(msg, param1, param2);

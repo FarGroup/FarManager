@@ -509,13 +509,6 @@ unsigned UpdateProfiles::find_by_name(const string_view name) const
 	return idx;
 }
 
-unsigned UpdateProfiles::find_by_options(const UpdateOptions& options) const
-{
-	unsigned idx;
-	for (idx = 0; idx < size() && at(idx).options != options; ++idx) {}
-	return idx;
-}
-
 void UpdateProfiles::sort_by_name()
 {
 	std::ranges::sort(*this, [](const UpdateProfile& p1, const UpdateProfile& p2)
@@ -523,38 +516,6 @@ void UpdateProfiles::sort_by_name()
 		return less_icase(p1.name, p2.name);
 	});
 }
-
-void UpdateProfiles::update(const std::wstring_view name, const UpdateOptions& options)
-{
-	unsigned name_idx = find_by_name(name);
-	unsigned options_idx = find_by_options(options);
-	if (name_idx < size() && options_idx < size())
-	{
-		at(name_idx).name = name;
-		at(name_idx).options = static_cast<ProfileOptions>(options);
-		if (options_idx != name_idx)
-			erase(begin() + options_idx);
-	}
-	else if (name_idx < size())
-	{
-		at(name_idx).name = name;
-		at(name_idx).options = static_cast<ProfileOptions>(options);
-	}
-	else if (options_idx < size())
-	{
-		at(options_idx).name = name;
-		at(options_idx).options = static_cast<ProfileOptions>(options);
-	}
-	else
-	{
-		UpdateProfile new_profile;
-		new_profile.name = name;
-		new_profile.options = static_cast<ProfileOptions>(options);
-		push_back(new_profile);
-	}
-	sort_by_name();
-}
-
 
 const wchar_t* c_copy_opened_files_option = L"CopyOpened";
 const wchar_t* c_esc_confirmation_option = L"Esc";

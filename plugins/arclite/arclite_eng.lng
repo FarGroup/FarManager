@@ -61,6 +61,7 @@
 "Invalid volume size"
 "Target file already exists. Do you want to overwrite it?"
 "Input profile name"
+"A profile with this name already exists"
 "Do you want to delete selected profile?"
 "Selected SFX module does not support PPMD compression"
 "Selected SFX module does not support encryption"

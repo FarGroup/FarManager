@@ -60,8 +60,9 @@ pressing #B# and paused by pressing #P#.
  "Create archive" dialog allows you to specify archive path and various archival parameters.
 Reduced version of this dialog is used when updating existing archives.
 
- #Profile# - Select named collection of archival settings. #Save# button saves profile using current settings.
-#Delete# button deletes selected profile.
+ #Profile# - Select a named collection of archival settings. A matching profile is selected when the dialog opens.
+#Save# updates the selected profile with the current settings. Select the empty profile and press #Save# to create a new profile.
+#Delete# deletes the selected profile.
 
  #Archive path# - Full or relative archive path. Far's macro sequences can be used to form path by enclosing them inside
 question marks. Example #archive-?mf.date("%x")?.7z# puts current date into archive name. #Evaluate# button displays final archive path.

@@ -130,6 +130,8 @@ struct ExtractOptions
 
 struct SfxVersionInfo
 {
+	bool operator==(const SfxVersionInfo&) const = default;
+
 	string version;
 	string comments;
 	string company_name;
@@ -140,6 +142,8 @@ struct SfxVersionInfo
 
 struct SfxInstallConfig
 {
+	bool operator==(const SfxInstallConfig&) const = default;
+
 	string title;
 	string begin_prompt;
 	string progress;
@@ -151,6 +155,8 @@ struct SfxInstallConfig
 
 struct SfxOptions
 {
+	bool operator==(const SfxOptions&) const = default;
+
 	string name;
 	bool replace_icon{};
 	string icon_path;
@@ -164,9 +170,10 @@ struct ProfileOptions
 {
 	ProfileOptions();
 
+	bool operator==(const ProfileOptions&) const = default;
+
 	ArcType arc_type;
 	unsigned level{5};
-	string levels; // format=level;...
 	string method;
 	bool solid{true};
 	string password;
@@ -183,6 +190,7 @@ struct ProfileOptions
 
 struct UpdateOptions: ProfileOptions
 {
+	string levels; // format=level;...
 	string arc_path;
 	bool show_password{};
 	bool open_shared{};
@@ -190,9 +198,6 @@ struct UpdateOptions: ProfileOptions
 	std::shared_ptr<Far::FileFilter> filter;
 	bool append_ext{};
 };
-
-bool operator==(const ProfileOptions& o1, const ProfileOptions& o2);
-bool operator==(const SfxOptions& o1, const SfxOptions& o2);
 
 struct UpdateProfile
 {
@@ -205,9 +210,7 @@ struct UpdateProfiles: std::vector<UpdateProfile>
 	void load();
 	void save() const;
 	unsigned find_by_name(string_view name) const;
-	unsigned find_by_options(const UpdateOptions& options) const;
 	void sort_by_name();
-	void update(std::wstring_view name, const UpdateOptions& options);
 };
 
 struct Attr

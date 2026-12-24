@@ -184,12 +184,17 @@ public:
 		label(Far::get_msg(MSG_SFX_OPTIONS_DLG_PROFILE));
 		std::vector<string> profile_names;
 		profile_names.reserve(profiles.size() + 1);
+		auto profile_idx = profiles.size();
 
-		for (const auto& i: profiles)
-			profile_names.push_back(i.name);
+		for (const auto& profile: profiles)
+		{
+			profile_names.push_back(profile.name);
+			if (profile.options == m_options)
+				profile_idx = profile_names.size() - 1;
+		}
 
 		profile_names.emplace_back();
-		profile_ctrl_id = combo_box(profile_names, profiles.size(), 30, DIF_DROPDOWNLIST | DIF_LISTAUTOHIGHLIGHT | DIF_LISTNOAMPERSAND);
+		profile_ctrl_id = combo_box(profile_names, profile_idx, 30, DIF_DROPDOWNLIST | DIF_LISTAUTOHIGHLIGHT | DIF_LISTNOAMPERSAND);
 		new_line();
 		separator();
 		new_line();
@@ -480,38 +485,6 @@ private:
 			if (profile_idx != static_cast<size_t>(-1) && profile_idx < profiles.size())
 			{
 				write_controls(profiles[profile_idx].options);
-				set_control_state();
-			}
-		}
-
-		if (msg == DN_EDITCHANGE || msg == DN_BTNCLICK)
-		{
-			auto profile_idx = profiles.size();
-			SfxOptions options;
-			bool valid_options = true;
-			try
-			{
-				options = read_controls();
-			}
-			catch (const Error&)
-			{
-				valid_options = false;
-			}
-			if (valid_options)
-			{
-				for (size_t i = 0; i != profiles.size(); ++i)
-				{
-					if (options == profiles[i].options)
-					{
-						profile_idx = i;
-						break;
-					}
-				}
-			}
-			if (profile_idx != get_list_pos(profile_ctrl_id))
-			{
-				DisableEvents de(*this);
-				set_list_pos(profile_ctrl_id, profile_idx);
 				set_control_state();
 			}
 		}
