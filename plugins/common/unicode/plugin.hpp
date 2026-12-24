@@ -6,7 +6,7 @@
 /*
 plugin.hpp
 
-Plugin API for Far Manager 3.0.6682.0
+Plugin API for Far Manager 3.0.6767.0
 */
 /*
 Copyright © 1996 Eugene Roshal
@@ -44,7 +44,7 @@ other possible license with no implications from the above license on them.
 #define FARMANAGERVERSION_MAJOR 3
 #define FARMANAGERVERSION_MINOR 0
 #define FARMANAGERVERSION_REVISION 0
-#define FARMANAGERVERSION_BUILD 6682
+#define FARMANAGERVERSION_BUILD 6767
 #define FARMANAGERVERSION_STAGE VS_PRIVATE
 
 #ifndef RC_INVOKED
@@ -63,12 +63,21 @@ other possible license with no implications from the above license on them.
 typedef GUID UUID;
 
 
+#ifdef __cplusplus
+#define CP_UTF16LE    static_cast<uintptr_t>(1200)
+#define CP_UTF16BE    static_cast<uintptr_t>(1201)
+#define CP_DEFAULT    static_cast<uintptr_t>(-1)
+#define CP_REDETECT   static_cast<uintptr_t>(-2)
+#else
 #define CP_UTF16LE    ((uintptr_t)1200)
 #define CP_UTF16BE    ((uintptr_t)1201)
-#define CP_UNICODE    CP_UTF16LE
-#define CP_REVERSEBOM CP_UTF16BE
 #define CP_DEFAULT    ((uintptr_t)-1)
 #define CP_REDETECT   ((uintptr_t)-2)
+#endif
+
+// Legacy names, don't use
+#define CP_UNICODE    CP_UTF16LE
+#define CP_REVERSEBOM CP_UTF16BE
 
 enum UNDERLINE_STYLE
 {
@@ -402,10 +411,6 @@ enum FARDIALOGITEMTYPES
 	DI_USERCONTROL                  =255,
 };
 
-/*
-   Check diagol element type has inputstring?
-   (DI_EDIT, DI_FIXEDIT, DI_PSWEDIT, etc)
-*/
 static __inline BOOL IsEdit(enum FARDIALOGITEMTYPES Type)
 {
 	switch (Type)
@@ -1081,10 +1086,17 @@ struct FarPanelDirectory
 	const wchar_t* File;
 };
 
+#ifdef __cplusplus
+#define PANEL_NONE    reinterpret_cast<HANDLE>(static_cast<intptr_t>(-1))
+#define PANEL_ACTIVE  reinterpret_cast<HANDLE>(static_cast<intptr_t>(-1))
+#define PANEL_PASSIVE reinterpret_cast<HANDLE>(static_cast<intptr_t>(-2))
+#define PANEL_STOP    reinterpret_cast<HANDLE>(static_cast<intptr_t>(-1))
+#else
 #define PANEL_NONE    ((HANDLE)(-1))
 #define PANEL_ACTIVE  ((HANDLE)(-1))
 #define PANEL_PASSIVE ((HANDLE)(-2))
 #define PANEL_STOP    ((HANDLE)(-1))
+#endif
 
 enum FILE_CONTROL_COMMANDS
 {
