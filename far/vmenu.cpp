@@ -3508,8 +3508,14 @@ void VMenu::SortItems(bool Reverse, int Offset)
 			strName1 = remove_highlight(get_item_text(a)),
 			strName2 = remove_highlight(get_item_text(b));
 
-		const auto Less = string_sort::less(string_view(strName1).substr(Param.Offset), string_view(strName2).substr(Param.Offset));
-		return Param.Reverse? !Less : Less;
+		auto
+			view1 = string_view{ strName1 }.substr(Param.Offset),
+			view2 = string_view{ strName2 }.substr(Param.Offset);
+
+		if (Param.Reverse)
+			std::swap(view1, view2);
+
+		return string_sort::less(view1, view2);
 	}, Reverse, Offset);
 }
 
