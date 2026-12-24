@@ -24316,21 +24316,6 @@ MMacroDeleteKey
 upd:"Macro key '{0}' will be removed."
 upd:"Macro key '{0}' will be removed."
 
-MMacroCommonReDefinedKey
-"Общая макроклавиша '{0}' уже определена."
-"Common macro key '{0}' already defined."
-"Klávesa pro běžné makro '{0}' již je definována."
-"Gemeinsames Makro '{0}' bereits definiert."
-""{0}" közös makróbill. foglalt"
-"Skrót '{0}' jest już zdefiniowany."
-"Tecla de macro '{0}' ya ha sido definida."
-"Kláves pre bežné makro '{0}' je už definovaný."
-"Tasto Macro Comune '{0}' Già Impostata"
-"Загальну макроклавішу '{0}' вже визначено."
-"Агульная клавіша макрасу '{0}' ужо вызначана."
-upd:"Common macro key '{0}' already defined."
-upd:"Common macro key '{0}' already defined."
-
 MMacroCommonDeleteKey
 "Общая макроклавиша '{0}' будет удалена."
 "Common macro key '{0}' will be removed."

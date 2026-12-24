@@ -493,8 +493,8 @@ void KeyMacro::RestoreMacroChar() const
 struct GetMacroData
 {
 	FARMACROAREA Area;
-	const wchar_t *Code;
-	const wchar_t *Description;
+	string Code;
+	string Description;
 	MACROFLAGS_MFLAGS Flags;
 	bool IsKeyboardMacro;
 };
@@ -516,13 +516,6 @@ static bool LM_GetMacro(GetMacroData* Data, FARMACROAREA Area, const string& Tex
 		return true;
 	}
 	return false;
-}
-
-bool KeyMacro::MacroExists(int Key, FARMACROAREA Area, bool UseCommon)
-{
-	GetMacroData dummy;
-	const auto KeyName = KeyToText(Key);
-	return !KeyName.empty() && LM_GetMacro(&dummy, Area, KeyName, UseCommon);
 }
 
 static void LM_ProcessRecordedMacro(FARMACROAREA Area, const string& TextKey, const string& Code,
@@ -599,7 +592,8 @@ bool KeyMacro::ProcessEvent(const FAR_INPUT_RECORD *Rec)
 	{
 		if (ctrldot||ctrlshiftdot) // признак конца записи?
 		{
-			m_InternalInput=1;
+			SuspendMacros(true);
+			SCOPE_EXIT{ SuspendMacros(false); };
 			DlgParam Param;
 			Param.Flags |= (m_Recording == MACROSTATE_RECORDING) ? MFLAGS_NOSENDKEYSTOPLUGINS : MFLAGS_NONE;
 			bool Assigned = AssignMacroKey(&Param);
@@ -614,7 +608,6 @@ bool KeyMacro::ProcessEvent(const FAR_INPUT_RECORD *Rec)
 					Assigned = GetMacroSettings(Param.Key, Param.Flags, m_RecCode, m_RecDescription);
 				}
 			}
-			m_InternalInput=0;
 			if (Assigned)
 			{
 				const auto strKey = KeyToText(Param.Key);
@@ -841,15 +834,15 @@ void KeyMacro::RunStartMacro()
 	if (!IsRunStartMacro && !IsInside)
 	{
 		IsInside = true;
+		SCOPE_EXIT{ IsInside = false; };
 		OpenMacroPluginInfo info{ MCT_RUNSTARTMACRO };
 		IsRunStartMacro = CallMacroPlugin(&info);
-		IsInside = false;
 	}
 }
 
 bool KeyMacro::AddMacro(const UUID& PluginId, const MacroAddMacroV1* Data)
 {
-	if (!(Data->Area >= 0 && (Data->Area < MACROAREA_LAST || Data->Area == MACROAREA_COMMON)))
+	if (!(Data && Data->Area >= 0 && (Data->Area < MACROAREA_LAST || Data->Area == MACROAREA_COMMON)))
 		return false;
 
 	const auto KeyText = InputRecordToText(&Data->AKey);
@@ -1033,14 +1026,14 @@ bool CheckAll(FARMACROAREA Area, MACROFLAGS_MFLAGS CurFlags)
 	return CheckEditSelected(Area, CurFlags);
 }
 
-static int Set3State(DWORD Flags,DWORD Chk1,DWORD Chk2)
+static int Set3State(MACROFLAGS_MFLAGS Flags, MACROFLAGS_MFLAGS Chk1, MACROFLAGS_MFLAGS Chk2)
 {
 	bool b1 = (Flags & Chk1) != 0;
 	bool b2 = (Flags & Chk2) != 0;
 	return b1==b2 ? 2 : b1 ? 1 : 0;
 }
 
-static DWORD Get3State(int Selected,DWORD Chk1,DWORD Chk2)
+static MACROFLAGS_MFLAGS Get3State(int Selected, MACROFLAGS_MFLAGS Chk1, MACROFLAGS_MFLAGS Chk2)
 {
 	return Selected==2 ? 0 : Selected==0 ? Chk1 : Chk2;
 }
@@ -1411,13 +1404,13 @@ intptr_t KeyMacro::AssignMacroDlgProc(Dialog* Dlg,intptr_t Msg,intptr_t Param1,v
 			// общие макросы учитываем только при удалении.
 			if (m_RecCode.empty() || Data.Area!=MACROAREA_COMMON)
 			{
-				auto strBufKey = quote_unconditional(string(Data.Code));
+				auto strBufKey = quote_unconditional(Data.Code);
 				const auto SetChange = m_RecCode.empty();
 				lng MessageTemplate;
 				if (Data.Area==MACROAREA_COMMON)
 				{
-					MessageTemplate = SetChange? lng::MMacroCommonDeleteKey : lng::MMacroCommonReDefinedKey;
-					//"Общая макроклавиша '{0}'   будет удалена : уже определена."
+					MessageTemplate = lng::MMacroCommonDeleteKey;
+					//"Общая макроклавиша '{0}'   будет удалена."
 				}
 				else
 				{
@@ -1448,15 +1441,7 @@ intptr_t KeyMacro::AssignMacroDlgProc(Dialog* Dlg,intptr_t Msg,intptr_t Param1,v
 
 				if (SetChange && Result == message_result::second_button)
 				{
-					string strDescription;
-
-					if ( *Data.Code )
-						strBufKey=Data.Code;
-
-					if ( *Data.Description )
-						strDescription=Data.Description;
-
-					if (GetMacroSettings(key, Data.Flags, strBufKey, strDescription))
+					if (GetMacroSettings(key, Data.Flags, Data.Code, Data.Description))
 					{
 						KMParam->Flags = Data.Flags;
 						KMParam->Edited = true;
@@ -1514,11 +1499,11 @@ bool KeyMacro::AssignMacroKey(DlgParam *Param)
 	});
 
 	Global->IsProcessAssignMacroKey++;
+	SCOPE_EXIT{ Global->IsProcessAssignMacroKey--; };
 	const auto Dlg = Dialog::create(MacroAssignDlg, std::bind_front(&KeyMacro::AssignMacroDlgProc, this), Param);
 	Dlg->SetPosition({ -1, -1, 34, 6 });
 	Dlg->SetHelp(L"KeyMacro"sv);
 	Dlg->Process();
-	Global->IsProcessAssignMacroKey--;
 
 	return (Dlg->GetExitCode() >= 0);
 }

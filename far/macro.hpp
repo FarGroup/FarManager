@@ -92,7 +92,6 @@ public:
 	static bool IsOutputDisabled();
 	static bool IsExecuting() { return GetExecutingState() != MACROSTATE_NOMACRO; }
 	static bool IsHistoryDisabled(int TypeHistory);
-	static bool MacroExists(int Key, FARMACROAREA Area, bool UseCommon);
 	static void RunStartMacro();
 	static bool SaveMacros();
 	static void SetMacroConst(int ConstIndex, long long Value);
@@ -130,7 +129,7 @@ private:
 	string m_RecDescription;
 	int m_InternalInput{};
 	int m_WaitKey{};
-	string_view m_StringToPrint;
+	string m_StringToPrint;
 };
 
 inline bool IsMenuArea(int Area){return Area==MACROAREA_MAINMENU || Area==MACROAREA_MENU || Area==MACROAREA_DISKS || Area==MACROAREA_USERMENU || Area==MACROAREA_SHELLAUTOCOMPLETION || Area==MACROAREA_DIALOGAUTOCOMPLETION;}

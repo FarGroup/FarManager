@@ -1,4 +1,9 @@
 --------------------------------------------------------------------------------
+shmuel 2026-12-24 22:13:05+02:00 - build 6773
+
+1. Macro: clean up lifetime, guards, flag types, and dead code.
+
+--------------------------------------------------------------------------------
 shmuel 2026-12-24 20:41:51+02:00 - build 6772
 
 1. Macro: fix AssignMacroDlgProc, GetMacroSettings, and CheckEditSelected bugs.
