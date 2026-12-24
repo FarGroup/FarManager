@@ -201,36 +201,48 @@ void EDeleteReparsePoint(string_view const Name, os::fs::attributes const Curren
 
 void enum_attributes(function_ref<bool(os::fs::attributes, wchar_t)> const Pred)
 {
-	// The order and the symbols are (mostly) the same as in Windows UI
-	static const std::pair<wchar_t, os::fs::attributes> AttrMap[]
+	// The order and the symbols are (mostly) the same as in Windows UI and 7-zip
+	constexpr wchar_t AttrMap[]
 	{
-		{ L'N', FILE_ATTRIBUTE_NORMAL },
-		{ L'R', FILE_ATTRIBUTE_READONLY },
-		{ L'H', FILE_ATTRIBUTE_HIDDEN },
-		{ L'S', FILE_ATTRIBUTE_SYSTEM },
-		{ L'D', FILE_ATTRIBUTE_DIRECTORY },
-		{ L'A', FILE_ATTRIBUTE_ARCHIVE },
-		{ L'T', FILE_ATTRIBUTE_TEMPORARY },
-		{ L'$', FILE_ATTRIBUTE_SPARSE_FILE },           // Used to be 'P' in Windows prior 10, which repurposed 'P' for 'Pinned'
-		{ L'L', FILE_ATTRIBUTE_REPARSE_POINT },
-		{ L'C', FILE_ATTRIBUTE_COMPRESSED },
-		{ L'O', FILE_ATTRIBUTE_OFFLINE },
-		{ L'I', FILE_ATTRIBUTE_NOT_CONTENT_INDEXED },
-		{ L'E', FILE_ATTRIBUTE_ENCRYPTED },
-		{ L'V', FILE_ATTRIBUTE_INTEGRITY_STREAM },
-		{ L'?', FILE_ATTRIBUTE_VIRTUAL },               // Unknown symbol
-		{ L'X', FILE_ATTRIBUTE_NO_SCRUB_DATA },
-		{ L'P', FILE_ATTRIBUTE_PINNED },
-		{ L'U', FILE_ATTRIBUTE_UNPINNED },
-		{ L'‼', FILE_ATTRIBUTE_RECALL_ON_OPEN },        // Unknown symbol
-		{ L'!', FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS }, // Unknown symbol
-		{ L'B', FILE_ATTRIBUTE_STRICTLY_SEQUENTIAL },   // "SMR Blob" in attrib.exe
-		{ L'*', FILE_ATTRIBUTE_DEVICE },                // Unknown symbol
+		L'R', // FILE_ATTRIBUTE_READONLY
+		L'H', // FILE_ATTRIBUTE_HIDDEN
+		L'S', // FILE_ATTRIBUTE_SYSTEM
+		L'8', // 0x00000008                           Unknown symbol, we use '8' like 7-zip (Volume label - obsolete)
+		L'D', // FILE_ATTRIBUTE_DIRECTORY
+		L'A', // FILE_ATTRIBUTE_ARCHIVE
+		L'd', // FILE_ATTRIBUTE_DEVICE                Unknown symbol, we use 'd' like 7-zip
+		L'N', // FILE_ATTRIBUTE_NORMAL
+		L'T', // FILE_ATTRIBUTE_TEMPORARY
+		L's', // FILE_ATTRIBUTE_SPARSE_FILE           Unknown symbol, we use 's' like 7-zip (used to be 'P' in Windows prior to 10, which repurposed 'P' for 'Pinned')
+		L'L', // FILE_ATTRIBUTE_REPARSE_POINT
+		L'C', // FILE_ATTRIBUTE_COMPRESSED
+		L'O', // FILE_ATTRIBUTE_OFFLINE
+		L'I', // FILE_ATTRIBUTE_NOT_CONTENT_INDEXED
+		L'E', // FILE_ATTRIBUTE_ENCRYPTED
+		L'V', // FILE_ATTRIBUTE_INTEGRITY_STREAM
+		L'v', // FILE_ATTRIBUTE_VIRTUAL               Unknown symbol
+		L'X', // FILE_ATTRIBUTE_NO_SCRUB_DATA
+		L'‼', // FILE_ATTRIBUTE_RECALL_ON_OPEN / EA   Unknown symbol
+		L'P', // FILE_ATTRIBUTE_PINNED
+		L'U', // FILE_ATTRIBUTE_UNPINNED
+		L'?', // 0x00200000                           Unknown symbol, not used as of 2026
+		L'!', // FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS Unknown symbol
+		L'?', // 0x00800000                           Unknown symbol, not used as of 2026
+		L'?', // 0x01000000                           Unknown symbol, not used as of 2026
+		L'?', // 0x02000000                           Unknown symbol, not used as of 2026
+		L'?', // 0x04000000                           Unknown symbol, not used as of 2026
+		L'?', // 0x08000000                           Unknown symbol, not used as of 2026
+		L'?', // 0x10000000                           Unknown symbol, not used as of 2026
+		L'B', // FILE_ATTRIBUTE_STRICTLY_SEQUENTIAL   "SMR Blob" in attrib.exe
+		L'?', // 0x40000000                           Unknown symbol, not used as of 2026
+		L'?', // 0x80000000                           Unknown symbol, not used as of 2026
 	};
 
-	for (const auto& [Letter, Attr]: AttrMap)
+	static_assert(std::size(AttrMap) == 32);
+
+	for (const auto& Letter: AttrMap)
 	{
-		if (!Pred(Attr, Letter))
+		if (!Pred(bit(&Letter - AttrMap), Letter))
 			break;
 	}
 }
