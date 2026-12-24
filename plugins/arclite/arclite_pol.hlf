@@ -138,18 +138,6 @@ i testowania (#Shift-F3#) archiwów.
 
  #Użyj własnego trybu podglądu# - Wtyczka używa własnych ustawień konfiguracji trybu panelu.
 
- #Strona kodowa#
-
- #OEM# - Umożliwia ustawienie strony kodowej OEM dla 7z.dll (zwracana wartość funkcji
-Win32 API #GetOEMCP#). 7z.dll używa tej strony kodowej podczas otwierania starych archiwów z niewykrywalnymi
-ustawieniami strony kodowej listy plików. Należy ustawić ten parametr tylko wtedy, gdy bieżąca strona kodowa
-OEM systemu nie jest odpowiednia dla zapisanych nazw plików.
-
- #ANSI# - Tak samo jak poprzedni parametr ale dla strony kodowej ANSI (#GetACP#).
-
- #Zapisz# - Po zaznaczeniu ustawienia strony kodowej wtyczki zostaną zapisane w bazie
-konfiguracji wtyczki. Jeżeli nie, ustawienia zostaną zastosowane tylko do bieżącej sesji Far.
-
  #Maski#
 
  #Otwieraj# - Wtyczkę można skonfigurować tak, aby otwierała tylko te pliki,
@@ -171,6 +159,18 @@ które zostaną włączone lub wyłączone po wykryciu formatu archiwum. Opcje n
 z menu wtyczek. Zobacz #Dostępne formaty#, aby uzyskać informacje o pełnej liście możliwych nazw formatów archiwów.
 
  #Użyj dla Ctrl-PgDn# - Włącza lub wyłącza listy formatów sprawdzanych podczas otwierania archiwów przy pomocy Ctrl-PgDn.
+
+ #Strona kodowa#
+
+ #OEM# - Umożliwia ustawienie strony kodowej OEM dla 7z.dll (zwracana wartość funkcji
+Win32 API #GetOEMCP#). 7z.dll używa tej strony kodowej podczas otwierania starych archiwów z niewykrywalnymi
+ustawieniami strony kodowej listy plików. Należy ustawić ten parametr tylko wtedy, gdy bieżąca strona kodowa
+OEM systemu nie jest odpowiednia dla zapisanych nazw plików.
+
+ #ANSI# - Tak samo jak poprzedni parametr ale dla strony kodowej ANSI (#GetACP#).
+
+ #Zapisz# - Po zaznaczeniu ustawienia strony kodowej wtyczki zostaną zapisane w bazie
+konfiguracji wtyczki. Jeżeli nie, ustawienia zostaną zastosowane tylko do bieżącej sesji Far.
 
  #Info o bibliotece 7z# - Pokazuje położenie pliku 7z.dll i informacje o wersji.
 
