@@ -49,6 +49,10 @@ WARNING_POP()
 #include <plugin.hpp>
 #include <farcolor.hpp>
 
+using string = std::wstring;
+using string_view = std::wstring_view;
+using size_t = std::size_t;
+
 inline namespace literals
 {
 	using namespace std::literals;

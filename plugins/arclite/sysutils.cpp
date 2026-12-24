@@ -20,7 +20,7 @@ CriticalSection& GetExportSync()
 	return sync;
 }
 
-std::wstring get_system_message(HRESULT hr, DWORD lang_id)
+string get_system_message(HRESULT hr, DWORD lang_id)
 {
 	std::wostringstream st;
 	wchar_t* sys_msg;
@@ -41,7 +41,7 @@ std::wstring get_system_message(HRESULT hr, DWORD lang_id)
 	}
 	if (len)
 	{
-		std::wstring message;
+		string message;
 		try
 		{
 			message = sys_msg;
@@ -61,13 +61,13 @@ std::wstring get_system_message(HRESULT hr, DWORD lang_id)
 	return st.str();
 }
 
-std::wstring get_console_title()
+string get_console_title()
 {
 	for (Buffer<wchar_t> buf(MAX_PATH); ; )
 	{
 		const auto size = GetConsoleTitle(buf.data(), static_cast<DWORD>(buf.size()));
 		if (size < buf.size())
-			return std::wstring(buf.data(), size);
+			return string(buf.data(), size);
 
 		buf.resize(size + 1);
 	}
@@ -85,7 +85,7 @@ bool wait_for_single_object(HANDLE handle, DWORD timeout)
 		FAIL(E_FAIL);
 }
 
-std::wstring ansi_to_unicode(const std::string_view str, unsigned code_page)
+string ansi_to_unicode(const std::string_view str, unsigned code_page)
 {
 	const auto str_size = static_cast<unsigned>(str.size());
 	if (!str_size)
@@ -95,10 +95,10 @@ std::wstring ansi_to_unicode(const std::string_view str, unsigned code_page)
 	Buffer<wchar_t> out(size);
 	size = MultiByteToWideChar(code_page, 0, str.data(), str_size, out.data(), size);
 	CHECK_SYS(size);
-	return std::wstring(out.data(), size);
+	return string(out.data(), size);
 }
 
-std::string unicode_to_ansi(const std::wstring_view str, unsigned code_page)
+std::string unicode_to_ansi(const string_view str, unsigned code_page)
 {
 	const auto str_size = static_cast<unsigned>(str.size());
 	if (str_size == 0)
@@ -110,40 +110,40 @@ std::string unicode_to_ansi(const std::wstring_view str, unsigned code_page)
 	return std::string(out.data(), size);
 }
 
-std::wstring expand_env_vars(const std::wstring& str)
+string expand_env_vars(const string& str)
 {
 	for (Buffer<wchar_t> buf(MAX_PATH); ;)
 	{
 		const auto size = ExpandEnvironmentStrings(str.c_str(), buf.data(), static_cast<DWORD>(buf.size()));
 		CHECK_SYS(size);
 		if (size <= buf.size())
-			return std::wstring(buf.data(), size - 1);
+			return string(buf.data(), size - 1);
 
 		buf.resize(size);
 	}
 }
 
-std::wstring get_full_path_name(const std::wstring& path)
+string get_full_path_name(const string& path)
 {
 	for (Buffer<wchar_t> buf(MAX_PATH); ;)
 	{
 		const auto size = GetFullPathName(path.c_str(), static_cast<DWORD>(buf.size()), buf.data(), {});
 		CHECK_SYS(size);
 		if (size <= buf.size())
-			return std::wstring(buf.data(), size);
+			return string(buf.data(), size);
 
 		buf.resize(size);
 	}
 }
 
-std::wstring get_current_directory()
+string get_current_directory()
 {
 	for (Buffer<wchar_t> buf(MAX_PATH); ;)
 	{
 		const auto size = GetCurrentDirectory(static_cast<DWORD>(buf.size()), buf.data());
 		CHECK_SYS(size);
 		if (size <= buf.size())
-			return std::wstring(buf.data(), size);
+			return string(buf.data(), size);
 
 		buf.resize(size);
 	}
@@ -161,18 +161,18 @@ File::~File() noexcept
 	close();
 }
 
-File::File(const std::wstring_view file_path, DWORD desired_access, DWORD share_mode, DWORD creation_disposition, DWORD flags_and_attributes):
+File::File(const string_view file_path, DWORD desired_access, DWORD share_mode, DWORD creation_disposition, DWORD flags_and_attributes):
 	h_file(INVALID_HANDLE_VALUE)
 {
 	open(file_path, desired_access, share_mode, creation_disposition, flags_and_attributes);
 }
 
-void File::open(const std::wstring_view file_path, DWORD desired_access, DWORD share_mode, DWORD creation_disposition, DWORD flags_and_attributes)
+void File::open(const string_view file_path, DWORD desired_access, DWORD share_mode, DWORD creation_disposition, DWORD flags_and_attributes)
 {
 	CHECK_FILE(open_nt(file_path, desired_access, share_mode, creation_disposition, flags_and_attributes), file_path);
 }
 
-bool File::open_nt(const std::wstring_view file_path, DWORD desired_access, DWORD share_mode, DWORD creation_disposition, DWORD flags_and_attributes) noexcept
+bool File::open_nt(const string_view file_path, DWORD desired_access, DWORD share_mode, DWORD creation_disposition, DWORD flags_and_attributes) noexcept
 {
 	close();
 	m_file_path = file_path;
@@ -291,7 +291,7 @@ bool File::set_time_nt(const FILETIME& ctime, const FILETIME& atime, const FILET
 	return SetFileTime(h_file, &ctime, &atime, &mtime) != 0;
 }
 
-bool File::copy_ctime_from(const std::wstring_view source_file) const noexcept
+bool File::copy_ctime_from(const string_view source_file) const noexcept
 {
 	WIN32_FILE_ATTRIBUTE_DATA fa;
 	if (!attributes_ex(source_file, &fa))
@@ -333,12 +333,12 @@ bool File::get_info_nt(BY_HANDLE_FILE_INFORMATION& info) const noexcept
 	return GetFileInformationByHandle(h_file, &info) != 0;
 }
 
-bool File::exists(const std::wstring_view file_path) noexcept
+bool File::exists(const string_view file_path) noexcept
 {
 	return attributes(file_path) != INVALID_FILE_ATTRIBUTES;
 }
 
-DWORD File::attributes(const std::wstring_view file_path) noexcept
+DWORD File::attributes(const string_view file_path) noexcept
 {
 	if (const auto system_functions = Far::get_system_functions())
 		return system_functions->GetFileAttributes(long_path_norm(file_path).c_str());
@@ -346,7 +346,7 @@ DWORD File::attributes(const std::wstring_view file_path) noexcept
 	return GetFileAttributes(long_path_norm(file_path).c_str());
 }
 
-bool File::attributes_ex(const std::wstring_view file_path, WIN32_FILE_ATTRIBUTE_DATA* ex_attrs) noexcept
+bool File::attributes_ex(const string_view file_path, WIN32_FILE_ATTRIBUTE_DATA* ex_attrs) noexcept
 {
 	static int have_attributes_ex = 0;
 	static BOOL(WINAPI * pfGetFileAttributesExW)(LPCWSTR pname, GET_FILEEX_INFO_LEVELS level, LPVOID pinfo){};
@@ -384,12 +384,12 @@ bool File::attributes_ex(const std::wstring_view file_path, WIN32_FILE_ATTRIBUTE
 	}
 }
 
-void File::set_attr(const std::wstring_view file_path, DWORD attr)
+void File::set_attr(const string_view file_path, DWORD attr)
 {
 	CHECK_FILE(set_attr_nt(file_path, attr), file_path);
 }
 
-bool File::set_attr_nt(const std::wstring_view file_path, DWORD attr) noexcept
+bool File::set_attr_nt(const string_view file_path, DWORD attr) noexcept
 {
 	if (const auto system_functions = Far::get_system_functions())
 		return system_functions->SetFileAttributes(long_path_norm(file_path).c_str(), attr) != 0;
@@ -397,12 +397,12 @@ bool File::set_attr_nt(const std::wstring_view file_path, DWORD attr) noexcept
 	return SetFileAttributes(long_path_norm(file_path).c_str(), attr) != 0;
 }
 
-void File::delete_file(const std::wstring_view file_path)
+void File::delete_file(const string_view file_path)
 {
 	CHECK_FILE(delete_file_nt(file_path), file_path);
 }
 
-bool File::delete_file_nt(const std::wstring_view file_path) noexcept
+bool File::delete_file_nt(const string_view file_path) noexcept
 {
 	if (const auto system_functions = Far::get_system_functions())
 		return system_functions->DeleteFile(long_path_norm(file_path).c_str()) != 0;
@@ -410,12 +410,12 @@ bool File::delete_file_nt(const std::wstring_view file_path) noexcept
 	return DeleteFile(long_path_norm(file_path).c_str()) != 0;
 }
 
-void File::create_dir(const std::wstring_view dir_path)
+void File::create_dir(const string_view dir_path)
 {
 	CHECK_FILE(create_dir_nt(dir_path), dir_path);
 }
 
-bool File::create_dir_nt(const std::wstring_view dir_path) noexcept
+bool File::create_dir_nt(const string_view dir_path) noexcept
 {
 	if (const auto system_functions = Far::get_system_functions())
 		return system_functions->CreateDirectory(long_path_norm(dir_path).c_str(), {}) != 0;
@@ -423,12 +423,12 @@ bool File::create_dir_nt(const std::wstring_view dir_path) noexcept
 	return CreateDirectory(long_path_norm(dir_path).c_str(), {}) != 0;
 }
 
-void File::remove_dir(const std::wstring_view dir_path)
+void File::remove_dir(const string_view dir_path)
 {
 	CHECK_FILE(remove_dir_nt(dir_path), dir_path);
 }
 
-bool File::remove_dir_nt(const std::wstring_view dir_path) noexcept
+bool File::remove_dir_nt(const string_view dir_path) noexcept
 {
 	if (const auto system_functions = Far::get_system_functions())
 		return system_functions->RemoveDirectory(long_path_norm(dir_path).c_str()) != 0;
@@ -436,12 +436,12 @@ bool File::remove_dir_nt(const std::wstring_view dir_path) noexcept
 	return RemoveDirectory(long_path_norm(dir_path).c_str()) != 0;
 }
 
-void File::move_file(const std::wstring_view file_path, const std::wstring_view new_path, DWORD flags)
+void File::move_file(const string_view file_path, const string_view new_path, DWORD flags)
 {
 	CHECK_FILE(move_file_nt(file_path, new_path, flags), file_path);
 }
 
-bool File::move_file_nt(const std::wstring_view file_path, const std::wstring_view new_path, DWORD flags) noexcept
+bool File::move_file_nt(const string_view file_path, const string_view new_path, DWORD flags) noexcept
 {
 	if (const auto system_functions = Far::get_system_functions())
 		return system_functions->MoveFileEx(long_path_norm(file_path).c_str(), long_path_norm(new_path).c_str(), flags) != 0;
@@ -449,14 +449,14 @@ bool File::move_file_nt(const std::wstring_view file_path, const std::wstring_vi
 	return MoveFileEx(long_path_norm(file_path).c_str(), long_path_norm(new_path).c_str(), flags) != 0;
 }
 
-FindData File::get_find_data(const std::wstring_view file_path)
+FindData File::get_find_data(const string_view file_path)
 {
 	FindData find_data;
 	CHECK_FILE(get_find_data_nt(file_path, find_data), file_path);
 	return find_data;
 }
 
-bool File::get_find_data_nt(const std::wstring_view file_path, FindData& find_data) noexcept
+bool File::get_find_data_nt(const string_view file_path, FindData& find_data) noexcept
 {
 	HANDLE h_find = FindFirstFile(long_path_norm(file_path).c_str(), &find_data);
 	if (h_find == INVALID_HANDLE_VALUE)
@@ -555,14 +555,14 @@ bool Key::query_int_nt(unsigned& value, const wchar_t* name) const noexcept
 	return true;
 }
 
-std::wstring Key::query_str(const wchar_t* name) const
+string Key::query_str(const wchar_t* name) const
 {
-	std::wstring value;
+	string value;
 	CHECK_SYS(query_str_nt(value, name));
 	return value;
 }
 
-bool Key::query_str_nt(std::wstring& value, const wchar_t* name) const noexcept
+bool Key::query_str_nt(string& value, const wchar_t* name) const noexcept
 {
 	DWORD type = REG_SZ;
 	DWORD data_size;
@@ -643,12 +643,12 @@ bool Key::set_int_nt(const wchar_t* name, unsigned value) const noexcept
 	return true;
 }
 
-void Key::set_str(const wchar_t* name, const std::wstring& value) const
+void Key::set_str(const wchar_t* name, const string& value) const
 {
 	CHECK_SYS(set_str_nt(name, value));
 }
 
-bool Key::set_str_nt(const wchar_t* name, const std::wstring& value) const noexcept
+bool Key::set_str_nt(const wchar_t* name, const string& value) const noexcept
 {
 	if (const auto res = RegSetValueEx(h_key, name, 0, REG_SZ, reinterpret_cast<LPBYTE>(const_cast<wchar_t*>(value.c_str())), (static_cast<DWORD>(value.size()) + 1) * sizeof(wchar_t)); res != ERROR_SUCCESS)
 	{
@@ -690,14 +690,14 @@ bool Key::delete_value_nt(const wchar_t* name) const noexcept
 	return true;
 }
 
-std::vector<std::wstring> Key::enum_sub_keys() const
+std::vector<string> Key::enum_sub_keys() const
 {
-	std::vector<std::wstring> names;
+	std::vector<string> names;
 	CHECK_SYS(enum_sub_keys_nt(names));
 	return names;
 }
 
-bool Key::enum_sub_keys_nt(std::vector<std::wstring>& names) const noexcept
+bool Key::enum_sub_keys_nt(std::vector<string>& names) const noexcept
 {
 	DWORD index = 0;
 	const unsigned c_key_name_size = 256;
@@ -740,7 +740,7 @@ bool Key::delete_sub_key_nt(const wchar_t* name) const noexcept
 	return true;
 }
 
-FileEnum::FileEnum(const std::wstring_view file_mask) noexcept:
+FileEnum::FileEnum(const string_view file_mask) noexcept:
 	file_mask(file_mask)
 {
 }
@@ -780,7 +780,7 @@ int FileEnum::far_enum_cb(const PluginPanelItem& item)
 	fdata.dwReserved0 = static_cast<DWORD>(item.Reserved[0]);
 	fdata.dwReserved1 = static_cast<DWORD>(item.Reserved[1]);
 
-	const std::wstring_view
+	const string_view
 		Name = null_to_empty(item.FileName),
 		AltName = null_to_empty(item.AlternateFileName);
 
@@ -859,19 +859,19 @@ bool FileEnum::next_nt(bool& more) noexcept
 	}
 }
 
-DirList::DirList(const std::wstring_view dir_path) noexcept:
+DirList::DirList(const string_view dir_path) noexcept:
 	FileEnum(add_trailing_slash(dir_path) + L'*')
 {
 }
 
-std::wstring get_temp_path()
+string get_temp_path()
 {
 	for (Buffer<wchar_t> buf(MAX_PATH); ;)
 	{
 		const auto len = GetTempPath(static_cast<DWORD>(buf.size()), buf.data());
 		CHECK_SYS(len);
 		if (len <= buf.size())
-			return std::wstring(buf.data(), len);
+			return string(buf.data(), len);
 
 		buf.resize(len);
 	}
@@ -890,7 +890,7 @@ TempFile::~TempFile()
 	DeleteFile(path.c_str());
 }
 
-std::wstring format_file_time(const FILETIME& file_time)
+string format_file_time(const FILETIME& file_time)
 {
 	FILETIME local_ft;
 	CHECK_SYS(FileTimeToLocalFileTime(&file_time, &local_ft));
@@ -898,20 +898,20 @@ std::wstring format_file_time(const FILETIME& file_time)
 	CHECK_SYS(FileTimeToSystemTime(&local_ft, &st));
 	Buffer<wchar_t> buf(1024);
 	CHECK_SYS(GetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &st, {}, buf.data(), static_cast<int>(buf.size())));
-	std::wstring date_str = buf.data();
+	string date_str = buf.data();
 	CHECK_SYS(GetTimeFormat(LOCALE_USER_DEFAULT, 0, &st, {}, buf.data(), static_cast<int>(buf.size())));
-	std::wstring time_str = buf.data();
+	string time_str = buf.data();
 	return date_str + L' ' + time_str;
 }
 
-std::wstring upcase(const std::wstring_view str)
+string upcase(const string_view str)
 {
-	std::wstring up_str{ str };
+	string up_str{ str };
 	CharUpperBuff(up_str.data(), static_cast<DWORD>(up_str.size()));
 	return up_str;
 }
 
-std::wstring create_guid()
+string create_guid()
 {
 	GUID guid;
 	CHECK_COM(CoCreateGuid(&guid));
@@ -926,14 +926,14 @@ void enable_lfh()
 	HeapSetInformation(reinterpret_cast<HANDLE>(_get_heap_handle()), HeapCompatibilityInformation, &heap_info, sizeof(heap_info));
 }
 
-std::wstring search_path(const std::wstring& file_name)
+string search_path(const string& file_name)
 {
 	for (Buffer<wchar_t> path(MAX_PATH); ;)
 	{
 		const auto size = SearchPath({}, file_name.c_str(), {}, static_cast<DWORD>(path.size()), path.data(), {});
 		CHECK_SYS(size);
 		if (size <= path.size())
-			return std::wstring(path.data(), size);
+			return string(path.data(), size);
 
 		path.resize(size);
 	}

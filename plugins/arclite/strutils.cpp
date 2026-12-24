@@ -1,8 +1,8 @@
 ﻿#include "utils.hpp"
 
-std::wstring word_wrap(const std::wstring_view str, size_t wrap_bound)
+string word_wrap(const string_view str, size_t wrap_bound)
 {
-	std::wstring result;
+	string result;
 	size_t begin_pos = 0;
 	while (begin_pos < str.size())
 	{
@@ -35,23 +35,23 @@ std::wstring word_wrap(const std::wstring_view str, size_t wrap_bound)
 	return result;
 }
 
-std::wstring fit_str(const std::wstring_view str, size_t size)
+string fit_str(const string_view str, size_t size)
 {
 	if (str.size() <= size)
-		return std::wstring{ str };
+		return string{ str };
 	if (size <= 3)
-		return std::wstring{ str.substr(0, size) };
+		return string{ str.substr(0, size) };
 	size -= 3; // place for ...
-	return std::wstring(str).replace(size / 2, str.size() - size, L"..."sv);
+	return string(str).replace(size / 2, str.size() - size, L"..."sv);
 }
 
-std::wstring center(const std::wstring_view str, unsigned width)
+string center(const string_view str, unsigned width)
 {
 	if (str.size() >= width)
-		return std::wstring{ str };
+		return string{ str };
 	size_t lpad = (width - str.size()) / 2;
 	size_t rpad = width - str.size() - lpad;
-	std::wstring result(lpad, L' ');
+	string result(lpad, L' ');
 	result.append(str);
 	result.append(rpad, L' ');
 	return result;
@@ -74,9 +74,9 @@ std::string strip(const std::string_view str)
 	return strip<std::string_view::value_type>(str);
 }
 
-std::wstring strip(const std::wstring_view str)
+string strip(const string_view str)
 {
-	return strip<std::wstring_view::value_type>(str);
+	return strip<string_view::value_type>(str);
 }
 
 int str_to_int(const std::string& str)
@@ -84,18 +84,18 @@ int str_to_int(const std::string& str)
 	return atoi(str.c_str());
 }
 
-int str_to_int(const std::wstring& str)
+int str_to_int(const string& str)
 {
 	return _wtoi(str.c_str());
 }
 
-std::wstring int_to_str(int val)
+string int_to_str(int val)
 {
 	wchar_t str[64];
 	return _itow(val, str, 10);
 }
 
-uint64_t str_to_uint(const std::wstring_view str)
+uint64_t str_to_uint(const string_view str)
 {
 	uint64_t val = 0;
 	for (const auto& i: str)
@@ -108,7 +108,7 @@ uint64_t str_to_uint(const std::wstring_view str)
 	return val;
 }
 
-std::wstring uint_to_str(uint64_t val)
+string uint_to_str(uint64_t val)
 {
 	if (val == 0)
 		return L"0"s;
@@ -121,17 +121,17 @@ std::wstring uint_to_str(uint64_t val)
 		str[pos] = val % 10 + L'0';
 		val /= 10;
 	}
-	return std::wstring(str + pos, std::size(str) - pos);
+	return string(str + pos, std::size(str) - pos);
 }
 
-std::wstring widen(const std::string_view str)
+string widen(const std::string_view str)
 {
-	return std::wstring(str.begin(), str.end());
+	return string(str.begin(), str.end());
 }
 
-std::list<std::wstring> split_to_list(const std::wstring_view str, const std::wstring_view seps)
+std::list<string> split_to_list(const string_view str, const string_view seps)
 {
-	std::list<std::wstring> result;
+	std::list<string> result;
 	size_t begin = 0;
 	while (begin < str.size())
 	{
@@ -145,12 +145,12 @@ std::list<std::wstring> split_to_list(const std::wstring_view str, const std::ws
 	return result;
 }
 
-std::list<std::wstring> split_to_list(const std::wstring_view str, wchar_t sep)
+std::list<string> split_to_list(const string_view str, wchar_t sep)
 {
 	return split_to_list(str, { &sep, 1 });
 }
 
-std::wstring combine(const std::list<std::wstring>& lst, wchar_t sep)
+string combine(const std::list<string>& lst, wchar_t sep)
 {
 	size_t size = 0;
 	for (const auto& str: lst)
@@ -159,7 +159,7 @@ std::wstring combine(const std::list<std::wstring>& lst, wchar_t sep)
 			++size;
 		size += str.size();
 	}
-	std::wstring result;
+	string result;
 	result.reserve(size);
 	for (const auto& str: lst)
 	{
@@ -170,7 +170,7 @@ std::wstring combine(const std::list<std::wstring>& lst, wchar_t sep)
 	return result;
 }
 
-std::wstring format_data_size(uint64_t value, std::span<const std::wstring> suffixes)
+string format_data_size(uint64_t value, std::span<const string> suffixes)
 {
 	unsigned f = 0;
 	uint64_t div = 1;
@@ -205,7 +205,7 @@ std::wstring format_data_size(uint64_t value, std::span<const std::wstring> suff
 		else v2 += 1;
 	}
 
-	std::wstring result;
+	string result;
 	wchar_t buf[65];
 	_ui64tow(v1, buf, 10);
 	result += buf;
@@ -229,7 +229,7 @@ bool is_slash(wchar_t c)
 	return c == L'\\' || c == L'/';
 }
 
-std::wstring remove_outer_quotes(std::wstring_view str)
+string remove_outer_quotes(string_view str)
 {
 	if (str.size() >= 2 && str.front() == L'"' && str.back() == L'"')
 	{
@@ -237,15 +237,15 @@ std::wstring remove_outer_quotes(std::wstring_view str)
 		str.remove_suffix(1);
 	}
 
-	return std::wstring{ str };
+	return string{ str };
 }
 
-std::wstring search_and_replace(const std::wstring_view str, const std::wstring_view search_str, const std::wstring_view replace_str)
+string search_and_replace(const string_view str, const string_view search_str, const string_view replace_str)
 {
 	assert(!search_str.empty());
 	if (search_str.empty())
-		return std::wstring{ str };
-	std::wstring result;
+		return string{ str };
+	string result;
 	result.reserve(str.size());
 	size_t pos1 = 0;
 	while (true)
@@ -267,12 +267,12 @@ std::wstring search_and_replace(const std::wstring_view str, const std::wstring_
 	return result;
 }
 
-bool start_with_icase(const std::wstring_view str, const std::wstring_view prefix)
+bool start_with_icase(const string_view str, const string_view prefix)
 {
 	return str.size() >= prefix.size() && equal_icase(str.substr(0, prefix.size()), prefix);
 }
 
-bool end_with_icase(const std::wstring_view str, const std::wstring_view suffix)
+bool end_with_icase(const string_view str, const string_view suffix)
 {
 	return str.size() >= suffix.size() && equal_icase(str.substr(str.size() - suffix.size()), suffix);
 }
@@ -288,7 +288,7 @@ static auto three_way_compare(wchar_t const char1, wchar_t const char2)
 	return buffer[0] <=> buffer[1];
 }
 
-bool equal_icase(const std::wstring_view str1, const std::wstring_view str2)
+bool equal_icase(const string_view str1, const string_view str2)
 {
 	if (str1 == str2)
 		return true;
@@ -299,7 +299,7 @@ bool equal_icase(const std::wstring_view str1, const std::wstring_view str2)
 	});
 }
 
-bool less_icase(const std::wstring_view str1, const std::wstring_view str2)
+bool less_icase(const string_view str1, const string_view str2)
 {
 	if (str1 == str2)
 		return false;
@@ -310,7 +310,7 @@ bool less_icase(const std::wstring_view str1, const std::wstring_view str2)
 	});
 }
 
-void copy_to_fixed_null_terminated_buffer(std::wstring_view str, std::span<wchar_t> buffer)
+void copy_to_fixed_null_terminated_buffer(string_view str, std::span<wchar_t> buffer)
 {
 	*std::ranges::copy(str.substr(0, std::min(str.size(), buffer.size() - 1)), buffer.data()).out = {};
 }

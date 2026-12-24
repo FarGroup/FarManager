@@ -8,7 +8,7 @@
 
 #include <string_utils.hpp>
 
-const std::wstring_view
+const string_view
 	// pseudo method
 	c_method_copy          = L"Copy"sv,
 	// standard 7z methods
@@ -55,7 +55,7 @@ const ArcType c_xfat(c_guid_xfat, c_guid_xfat + 16);
 
 const UInt64 c_min_volume_size = 16 * 1024;
 
-const std::wstring_view
+const string_view
 	c_sfx_ext    = L".exe"sv,
 	c_volume_ext = L".001"sv;
 
@@ -98,7 +98,7 @@ HRESULT ArcLib::get_uint_prop(UInt32 index, PROPID prop_id, UInt32& value) const
 	return S_OK;
 }
 
-HRESULT ArcLib::get_string_prop(UInt32 index, PROPID prop_id, std::wstring& value) const
+HRESULT ArcLib::get_string_prop(UInt32 index, PROPID prop_id, string& value) const
 {
 	PropVariant prop;
 	HRESULT res = get_prop(index, prop_id, prop.ref());
@@ -128,7 +128,7 @@ HRESULT ArcLib::get_bytes_prop(UInt32 index, PROPID prop_id, ByteVector& value) 
 }
 
 
-std::wstring ArcFormat::default_extension() const
+string ArcFormat::default_extension() const
 {
 	if (extension_list.empty())
 		return {};
@@ -146,7 +146,7 @@ ArcTypes ArcFormats::get_arc_types() const
 	return types;
 }
 
-ArcTypes ArcFormats::find_by_name(const std::wstring_view name) const
+ArcTypes ArcFormats::find_by_name(const string_view name) const
 {
 	ArcTypes types;
 
@@ -159,7 +159,7 @@ ArcTypes ArcFormats::find_by_name(const std::wstring_view name) const
 	return types;
 }
 
-ArcTypes ArcFormats::find_by_ext(const std::wstring_view ext) const
+ArcTypes ArcFormats::find_by_ext(const string_view ext) const
 {
 	ArcTypes types;
 	if (ext.empty())
@@ -180,7 +180,7 @@ ArcTypes ArcFormats::find_by_ext(const std::wstring_view ext) const
 }
 
 
-uintptr_t SfxModules::find_by_name(const std::wstring_view name) const
+uintptr_t SfxModules::find_by_name(const string_view name) const
 {
 	for (const auto& sfx_module: *this)
 	{
@@ -191,9 +191,9 @@ uintptr_t SfxModules::find_by_name(const std::wstring_view name) const
 }
 
 
-std::wstring ArcChain::to_string() const
+string ArcChain::to_string() const
 {
-	std::wstring result;
+	string result;
 	for (const auto& arc: *this)
 	{
 		if (!result.empty())
@@ -403,7 +403,7 @@ ArcAPI* ArcAPI::get()
 	return arc_api;
 }
 
-void ArcAPI::load_libs(const std::wstring_view path)
+void ArcAPI::load_libs(const string_view path)
 {
 	FileEnum file_enum(path);
 	const auto dir = extract_file_path(path);
@@ -441,7 +441,7 @@ void ArcAPI::load_libs(const std::wstring_view path)
 	}
 }
 
-void ArcAPI::load_codecs(const std::wstring_view path)
+void ArcAPI::load_codecs(const string_view path)
 {
 	if (n_base_format_libs <= 0)
 		return;
@@ -564,7 +564,7 @@ void ArcAPI::load_codecs(const std::wstring_view path)
 
 struct SfxModuleInfo
 {
-	std::wstring_view module_name;
+	string_view module_name;
 	unsigned descr_id;
 	bool all_codecs;
 	bool install_config;
@@ -580,7 +580,7 @@ const SfxModuleInfo c_known_sfx_modules[]
 	{ L"7zS2con.sfx"sv, MSG_SFX_DESCR_7ZS2CON, false, false },
 };
 
-static const SfxModuleInfo* find(const std::wstring_view path)
+static const SfxModuleInfo* find(const string_view path)
 {
 	const auto It = std::ranges::find_if(c_known_sfx_modules, [&](const auto& sfx_module)
 	{
@@ -593,7 +593,7 @@ static const SfxModuleInfo* find(const std::wstring_view path)
 	return {};
 }
 
-std::wstring SfxModule::description() const
+string SfxModule::description() const
 {
 	const SfxModuleInfo* info = find(path);
 	return info? Far::get_msg(info->descr_id) : Far::get_msg(MSG_SFX_DESCR_UNKNOWN) + L" ["sv + extract_file_name(path) + L"]"sv;
@@ -611,7 +611,7 @@ bool SfxModule::install_config() const
 	return info? info->install_config : true;
 }
 
-void ArcAPI::find_sfx_modules(const std::wstring_view path)
+void ArcAPI::find_sfx_modules(const string_view path)
 {
 	FileEnum file_enum(path);
 	const auto dir = extract_file_path(path);
@@ -662,7 +662,7 @@ void ArcAPI::load()
 	find_sfx_modules(dll_path + L"*.sfx"sv);
 	if (arc_libs.empty() || sfx_modules.empty())
 	{
-		std::wstring _7zip_path;
+		string _7zip_path;
 		Key _7zip_key;
 		_7zip_key.open_nt(HKEY_CURRENT_USER, L"Software\\7-Zip", KEY_QUERY_VALUE, false) && _7zip_key.query_str_nt(_7zip_path, L"Path");
 		if (_7zip_path.empty())
@@ -681,7 +681,7 @@ void ArcAPI::load()
 	}
 	if (arc_libs.empty())
 	{
-		std::wstring _7z_dll_path;
+		string _7z_dll_path;
 		IGNORE_ERRORS(_7z_dll_path = search_path(L"7z.dll"s));
 		if (!_7z_dll_path.empty())
 		{
@@ -724,10 +724,10 @@ void ArcAPI::load()
 			if (arc_lib.get_bool_prop(idx, NArchive::NHandlerPropID::kUpdate, format.updatable) != S_OK)
 				format.updatable = false;
 
-			std::wstring extension_list_str;
+			string extension_list_str;
 			arc_lib.get_string_prop(idx, NArchive::NHandlerPropID::kExtension, extension_list_str);
 			format.extension_list = split_to_list(extension_list_str, L' ');
-			std::wstring add_extension_list_str;
+			string add_extension_list_str;
 			arc_lib.get_string_prop(idx, NArchive::NHandlerPropID::kAddExtension, add_extension_list_str);
 			const auto add_extension_list = split_to_list(add_extension_list_str, L' ');
 			auto add_ext_iter = add_extension_list.cbegin();
@@ -802,7 +802,7 @@ void ArcAPI::free()
 }
 
 
-std::wstring Archive::get_default_name() const
+string Archive::get_default_name() const
 {
 	auto name = arc_name();
 	auto ext = extract_file_ext(name);
@@ -822,7 +822,7 @@ std::wstring Archive::get_default_name() const
 	return name;
 }
 
-std::wstring Archive::get_temp_file_name() const
+string Archive::get_temp_file_name() const
 {
 	GUID guid;
 	CHECK_COM(CoCreateGuid(&guid));
@@ -862,7 +862,7 @@ void Archive::make_index()
 
 		UInt32 index;
 		UInt32 parent;
-		std::wstring name;
+		string name;
 	};
 
 	using DirList = std::set<DirInfo>;
@@ -875,7 +875,7 @@ void Archive::make_index()
 	DirInfo dir_info;
 	UInt32 dir_index = 0;
 	ArcFileInfo file_info;
-	std::wstring path;
+	string path;
 	PropVariant prop;
 	for (UInt32 i = 0; i != m_num_indices; ++i)
 	{
@@ -986,7 +986,7 @@ void Archive::make_index()
 	load_arc_attr();
 }
 
-UInt32 Archive::find_dir(const std::wstring_view path)
+UInt32 Archive::find_dir(const string_view path)
 {
 	if (file_list.empty())
 		make_index();
@@ -1033,7 +1033,7 @@ FileIndexRange Archive::get_dir_list(UInt32 dir_index)
 	});
 }
 
-std::wstring Archive::get_path(UInt32 index)
+string Archive::get_path(UInt32 index)
 {
 	if (file_list.empty())
 		make_index();
@@ -1236,9 +1236,9 @@ void Archive::read_open_results()
 	}
 }
 
-static std::list<std::wstring> flags2texts(UInt32 flags)
+static std::list<string> flags2texts(UInt32 flags)
 {
-	std::list<std::wstring> texts;
+	std::list<string> texts;
 
 	if (flags != 0)
 	{
@@ -1331,7 +1331,7 @@ static std::list<std::wstring> flags2texts(UInt32 flags)
 	return texts;
 }
 
-std::list<std::wstring> Archive::get_open_errors() const
+std::list<string> Archive::get_open_errors() const
 {
 	auto errors = flags2texts(error_flags);
 
@@ -1341,7 +1341,7 @@ std::list<std::wstring> Archive::get_open_errors() const
 	return errors;
 }
 
-std::list<std::wstring> Archive::get_open_warnings() const
+std::list<string> Archive::get_open_warnings() const
 {
 	auto warnings = flags2texts(warning_flags);
 

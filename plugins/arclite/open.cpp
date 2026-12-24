@@ -44,7 +44,7 @@ private:
 class ArchiveOpenStream: public IInStream, ComBase, File
 {
 public:
-	explicit ArchiveOpenStream(const std::wstring_view file_path)
+	explicit ArchiveOpenStream(const string_view file_path)
 	{
 		open(file_path, FILE_READ_DATA | FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN);
 		check_device_file();
@@ -502,7 +502,7 @@ static bool accepted_signature(size_t pos, const SigData& sig, const Byte* buffe
 	return true;
 }
 
-ArcEntries Archive::detect(const Byte* buffer, UInt32 size, bool eof, const std::wstring_view file_ext, const ArcTypes& arc_types, IInStream* stream)
+ArcEntries Archive::detect(const Byte* buffer, UInt32 size, bool eof, const string_view file_ext, const ArcTypes& arc_types, IInStream* stream)
 {
 	ArcEntries arc_entries;
 	std::set<ArcType> found_types;

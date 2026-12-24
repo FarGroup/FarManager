@@ -192,7 +192,7 @@ public:
 	{
 		CHECK_COM(PropVariantCopy(this, &var));
 	}
-	PropVariant(const std::wstring_view val)
+	PropVariant(const string_view val)
 	{
 		vt = VT_BSTR;
 		bstrVal = SysAllocStringLen(val.data(), static_cast<UINT>(val.size()));
@@ -260,7 +260,7 @@ public:
 		CHECK_COM(PropVariantCopy(this, &var));
 		return *this;
 	}
-	PropVariant& operator=(const std::wstring_view val)
+	PropVariant& operator=(const string_view val)
 	{
 		clear();
 		vt = VT_BSTR;
@@ -480,14 +480,14 @@ public:
 		}
 	}
 
-	std::wstring get_str() const
+	string get_str() const
 	{
 		switch (vt)
 		{
 		case VT_BSTR:
-			return std::wstring(bstrVal, SysStringLen(bstrVal));
+			return string(bstrVal, SysStringLen(bstrVal));
 		case VT_LPWSTR:
-			return std::wstring(pwszVal);
+			return string(pwszVal);
 		default:
 			FAIL(E_INVALIDARG);
 		}
@@ -558,10 +558,10 @@ public:
 
 	bool empty() const
 	{
-		return !bstr.get() || std::wstring_view{ *this }.empty();
+		return !bstr.get() || string_view{ *this }.empty();
 	}
 
-	explicit(false) operator std::wstring_view() const
+	explicit(false) operator string_view() const
 	{
 		return { bstr.get(), SysStringLen(bstr.get()) };
 	}
@@ -577,7 +577,7 @@ public:
 	}
 
 private:
-	void make_copy(std::wstring_view str)
+	void make_copy(string_view str)
 	{
 		if (!SysReAllocStringLen(ref(), str.data(), static_cast<UINT>(str.size())))
 			FAIL(E_OUTOFMEMORY);

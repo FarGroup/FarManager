@@ -46,7 +46,7 @@ private:
 		}
 	}
 
-	std::wstring name;
+	string name;
 	WORD id;
 };
 
@@ -84,7 +84,7 @@ struct IconFileEntry
 };
 #pragma pack(pop)
 
-static IconFile load_icon_file(const std::wstring_view file_path)
+static IconFile load_icon_file(const string_view file_path)
 {
 	IconFile icon;
 	File file(file_path, FILE_READ_DATA, FILE_SHARE_READ, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN);
@@ -234,7 +234,7 @@ static std::list<WORD> enum_rsrc_langs(HMODULE h_module, LPCTSTR type, LPCTSTR n
 class RsrcModule
 {
 public:
-	explicit RsrcModule(const std::wstring& file_path)
+	explicit RsrcModule(const string& file_path)
 	{
 		h_module = LoadLibraryEx(file_path.c_str(), {}, LOAD_LIBRARY_AS_DATAFILE);
 		CHECK_SYS(h_module);
@@ -266,7 +266,7 @@ private:
 class ResourceUpdate
 {
 public:
-	explicit ResourceUpdate(const std::wstring& file_path)
+	explicit ResourceUpdate(const string& file_path)
 	{
 		handle = BeginUpdateResource(file_path.c_str(), FALSE);
 		CHECK_SYS(handle);
@@ -294,7 +294,7 @@ private:
 	HANDLE handle;
 };
 
-void replace_icon(const std::wstring& pe_path, const std::wstring& ico_path)
+void replace_icon(const string& pe_path, const string& ico_path)
 {
 	std::list<IconRsrc> icons;
 	RsrcModule module(pe_path);
@@ -411,7 +411,7 @@ public:
 		encode(d);
 	}
 
-	void encode_string(const std::wstring_view d)
+	void encode_string(const string_view d)
 	{
 		encode_string(d.data(), d.size());
 	}
@@ -447,7 +447,7 @@ struct IdLang
 	WORD lang_id;
 };
 
-void replace_ver_info(const std::wstring& pe_path, const SfxVersionInfo& ver_info)
+void replace_ver_info(const string& pe_path, const SfxVersionInfo& ver_info)
 {
 	// numeric version
 	const auto ver_parts = split_to_list(ver_info.version, L'.');
@@ -553,7 +553,7 @@ void replace_ver_info(const std::wstring& pe_path, const SfxVersionInfo& ver_inf
 	e.encode_string(st.str());
 	e.pad();
 
-	std::map<std::wstring, std::wstring> strings
+	std::map<string, string> strings
 	{
 		{ L"Comments"s,           ver_info.comments },
 		{ L"CompanyName"s,        ver_info.company_name },

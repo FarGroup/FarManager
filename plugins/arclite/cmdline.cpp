@@ -10,21 +10,21 @@
 
 #define CHECK_FMT(code) do { if (!(code)) FAIL(E_BAD_FORMAT); } while(false)
 
-static std::wstring lc(const std::wstring_view str)
+static string lc(const string_view str)
 {
-	std::wstring res;
+	string res;
 	res.reserve(str.size());
 	std::ranges::transform(str, std::back_inserter(res), &tolower);
 	return res;
 }
 
-CommandArgs parse_command(const std::wstring_view cmd_text)
+CommandArgs parse_command(const string_view cmd_text)
 {
 	CommandArgs cmd_args;
 	cmd_args.cmd = cmdOpen;
 	bool is_token = false;
 	bool is_quote = false;
-	std::wstring token;
+	string token;
 
 	for (const auto& i: cmd_text)
 	{
@@ -86,7 +86,7 @@ CommandArgs parse_plugin_call(const OpenMacroInfo* omi)
 	{
 		const auto& v = omi->Values[i];
 		CHECK_FMT(v.Type == FMVT_STRING);
-		const std::wstring_view s = v.String;
+		const string_view s = v.String;
 		if (i == 0)
 		{
 			if (s == L"c"sv || s == L"C"sv) { cmd_args.cmd = cmdCreate; continue; }
@@ -103,16 +103,16 @@ CommandArgs parse_plugin_call(const OpenMacroInfo* omi)
 
 struct Param
 {
-	std::wstring name;
-	std::wstring value;
+	string name;
+	string value;
 };
 
-static bool is_param(const std::wstring_view param_str)
+static bool is_param(const string_view param_str)
 {
 	return !param_str.empty() && (param_str[0] == L'-' || param_str[0] == L'/');
 }
 
-static Param parse_param(const std::wstring_view param_str)
+static Param parse_param(const string_view param_str)
 {
 	Param param;
 	size_t p = param_str.find(L':');
@@ -129,7 +129,7 @@ static Param parse_param(const std::wstring_view param_str)
 	return param;
 }
 
-static bool parse_bool_value(const std::wstring_view value)
+static bool parse_bool_value(const string_view value)
 {
 	if (value.empty())
 		return true;
@@ -145,7 +145,7 @@ static bool parse_bool_value(const std::wstring_view value)
 	FAIL(E_BAD_FORMAT);
 }
 
-static TriState parse_tri_state_value(const std::wstring_view value)
+static TriState parse_tri_state_value(const string_view value)
 {
 	if (value.empty())
 		return triTrue;
@@ -164,9 +164,9 @@ static TriState parse_tri_state_value(const std::wstring_view value)
 	FAIL(E_BAD_FORMAT);
 }
 
-std::list<std::wstring> parse_listfile(const std::wstring_view str)
+std::list<string> parse_listfile(const string_view str)
 {
-	std::list<std::wstring> files;
+	std::list<string> files;
 	size_t pos = 0;
 	for (size_t i = 0; i != str.size(); ++i)
 	{
@@ -188,7 +188,7 @@ std::list<std::wstring> parse_listfile(const std::wstring_view str)
 OpenCommand parse_open_command(const CommandArgs& ca)
 {
 	OpenCommand command;
-	const std::vector<std::wstring>& args = ca.args;
+	const std::vector<string>& args = ca.args;
 	CHECK_FMT(!args.empty());
 	bool arc_type_spec = false;
 	for (size_t i = 0; i + 1 < args.size(); ++i)
@@ -275,7 +275,7 @@ UpdateCommand parse_update_command(const CommandArgs& ca)
 		}
 	}
 	UpdateCommand command;
-	const std::vector<std::wstring>& args = ca.args;
+	const std::vector<string>& args = ca.args;
 	command.new_arc = create;
 	command.level_defined = false;
 	command.method_defined = false;
@@ -420,7 +420,7 @@ UpdateCommand parse_update_command(const CommandArgs& ca)
 //
 // arc:d [-ie[:(y|n)]] [-p:<password>] <archive> <delete_item> ...
 //
-static void parse_extract_params(const CommandArgs& ca, ExtractOptions& o, std::vector<std::wstring>& items)
+static void parse_extract_params(const CommandArgs& ca, ExtractOptions& o, std::vector<string>& items)
 {
 	bool options_enabled = true;
 	for (const auto& a: ca.args)

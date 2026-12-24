@@ -2,12 +2,12 @@
 
 #include <string_utils.hpp>
 
-std::wstring long_path(const std::wstring_view path)
+string long_path(const string_view path)
 {
 	if (path.starts_with(L"\\\\"sv))
 	{
 		if (path.substr(2).starts_with(L"?\\"sv) || path.substr(2).starts_with(L".\\"sv))
-			return std::wstring(path);
+			return string(path);
 
 		return L"\\\\?\\UNC"sv + path.substr(1);
 	}
@@ -15,7 +15,7 @@ std::wstring long_path(const std::wstring_view path)
 	return L"\\\\?\\"sv + path;
 }
 
-std::wstring long_path_norm(const std::wstring_view path)
+string long_path_norm(const string_view path)
 {
 	auto nt_path = long_path(path);
 	auto p = nt_path.find(L'/');
@@ -27,23 +27,23 @@ std::wstring long_path_norm(const std::wstring_view path)
 	return nt_path;
 }
 
-std::wstring add_trailing_slash(const std::wstring_view path)
+string add_trailing_slash(const string_view path)
 {
 	if (path.empty() || path[path.size() - 1] == L'\\')
-		return std::wstring(path);
+		return string(path);
 
 	return path + L'\\';
 }
 
-std::wstring del_trailing_slash(const std::wstring_view path)
+string del_trailing_slash(const string_view path)
 {
 	if (path.size() < 2 || path[path.size() - 1] != L'\\')
-		return std::wstring(path);
+		return string(path);
 
-	return std::wstring(path.substr(0, path.size() - 1));
+	return string(path.substr(0, path.size() - 1));
 }
 
-static void locate_path_root(const std::wstring_view path, size_t& path_root_len, bool& is_unc_path)
+static void locate_path_root(const string_view path, size_t& path_root_len, bool& is_unc_path)
 {
 	unsigned prefix_len = 0;
 	is_unc_path = false;
@@ -87,7 +87,7 @@ static void locate_path_root(const std::wstring_view path, size_t& path_root_len
 	}
 }
 
-std::wstring extract_path_root(const std::wstring_view path)
+string extract_path_root(const string_view path)
 {
 	size_t path_root_len;
 	bool is_unc_path;
@@ -98,7 +98,7 @@ std::wstring extract_path_root(const std::wstring_view path)
 	return {};
 }
 
-std::wstring extract_file_name(const std::wstring_view path)
+string extract_file_name(const string_view path)
 {
 	const auto pos = path.rfind(L'\\') + 1;
 	size_t path_root_len;
@@ -107,10 +107,10 @@ std::wstring extract_file_name(const std::wstring_view path)
 	if (path_root_len && pos <= path_root_len)
 		return {};
 
-	return std::wstring{ path.substr(pos) };
+	return string{ path.substr(pos) };
 }
 
-std::wstring extract_file_path(const std::wstring_view path)
+string extract_file_path(const string_view path)
 {
 	auto pos = path.rfind(L'\\');
 	if (pos == path.npos)
@@ -121,10 +121,10 @@ std::wstring extract_file_path(const std::wstring_view path)
 	if (path_root_len && pos <= path_root_len)
 		return path.substr(0, path_root_len) + L'\\';
 
-	return std::wstring{ path.substr(0, pos) };
+	return string{ path.substr(0, pos) };
 }
 
-std::wstring extract_file_ext(const std::wstring_view path)
+string extract_file_ext(const string_view path)
 {
 	const auto ext_pos = path.rfind(L'.');
 	if (ext_pos == path.npos)
@@ -140,10 +140,10 @@ std::wstring extract_file_ext(const std::wstring_view path)
 	if (path_root_len && ext_pos <= path_root_len)
 		return {};
 
-	return std::wstring{ path.substr(ext_pos) };
+	return string{ path.substr(ext_pos) };
 }
 
-bool is_root_path(const std::wstring_view path)
+bool is_root_path(const string_view path)
 {
 	size_t path_root_len;
 	bool is_unc_path;
@@ -151,7 +151,7 @@ bool is_root_path(const std::wstring_view path)
 	return (path.size() == path_root_len) || ((path.size() == path_root_len + 1) && (path[path.size() - 1] == L'\\'));
 }
 
-bool is_unc_path(const std::wstring_view path)
+bool is_unc_path(const string_view path)
 {
 	size_t path_root_len;
 	bool is_unc_path;
@@ -159,7 +159,7 @@ bool is_unc_path(const std::wstring_view path)
 	return is_unc_path;
 }
 
-bool is_absolute_path(const std::wstring_view path)
+bool is_absolute_path(const string_view path)
 {
 	size_t path_root_len;
 	bool is_unc_path;
@@ -183,20 +183,20 @@ bool is_absolute_path(const std::wstring_view path)
 	return true;
 }
 
-std::wstring remove_path_root(const std::wstring_view path)
+string remove_path_root(const string_view path)
 {
 	size_t path_root_len;
 	bool is_unc_path;
 	locate_path_root(path, path_root_len, is_unc_path);
 	if (path_root_len < path.size() && path[path_root_len] == L'\\')
 		++path_root_len;
-	return std::wstring{ path.substr(path_root_len) };
+	return string{ path.substr(path_root_len) };
 }
 
 //-----------------------------------------------------------------------------
 
 static const wchar_t simple_replace_char = L'_';
-static const std::wstring_view simple_replace_str = L"_"sv;
+static const string_view simple_replace_str = L"_"sv;
 
 // '<'
 static const wchar_t LeftPointing_Double_Angle_Quotation_Mark = L'«';
@@ -280,7 +280,7 @@ static const wchar_t control_chars[]
 
 //-----------------------------------------------------------------------------
 
-static const std::wstring_view reserved_names[]
+static const string_view reserved_names[]
 {
 	L"CON"sv,
 	L"PRN"sv,
@@ -290,7 +290,7 @@ static const std::wstring_view reserved_names[]
 	L"LPT9"sv,
 };
 
-static bool is_matched(const std::wstring_view name, const std::wstring_view res)
+static bool is_matched(const string_view name, const string_view res)
 {
 	size_t i = 0, len = name.size();
 	while (i < len && i < res.size())
@@ -323,7 +323,7 @@ static bool is_matched(const std::wstring_view name, const std::wstring_view res
 	return true;
 }
 
-static bool is_reserved_name(const std::wstring_view name)
+static bool is_reserved_name(const string_view name)
 {
 	for (const auto& res: reserved_names)
 	{
@@ -335,14 +335,14 @@ static bool is_reserved_name(const std::wstring_view name)
 
 //-----------------------------------------------------------------------------
 
-std::wstring correct_filename(const std::wstring_view orig_name, int mode, bool alt_stream)
+string correct_filename(const string_view orig_name, int mode, bool alt_stream)
 {
 	bool correct_empty = (mode & 0x10) != 0;
 	bool remove_final_dotsp = (mode & 0x20) != 0;
 	bool correct_reserved = (mode & 0x40) != 0;
 	int m = std::min(mode & 0x0f, 3);
 
-	std::wstring name{ orig_name };
+	string name{ orig_name };
 	if (m > 0)
 	{
 		int i = 0, q = 0;

@@ -8,7 +8,7 @@
 #include "options.hpp"
 #include "sfx.hpp"
 
-static std::wstring format_time(std::chrono::steady_clock::duration t)
+static string format_time(std::chrono::steady_clock::duration t)
 {
 	const auto s = t / 1s % 60;
 	const auto m = t / 1min % 60;
@@ -21,13 +21,13 @@ static std::wstring format_time(std::chrono::steady_clock::duration t)
 class ArchiveUpdateProgress: public ProgressMonitor
 {
 public:
-	ArchiveUpdateProgress(bool new_arc, const std::wstring_view arcpath):
+	ArchiveUpdateProgress(bool new_arc, const string_view arcpath):
 		ProgressMonitor(Far::get_msg(new_arc? MSG_PROGRESS_CREATE : MSG_PROGRESS_UPDATE)),
 		arc_path(arcpath)
 	{
 	}
 
-	void on_open_file(const std::wstring_view file_path_value, UInt64 size)
+	void on_open_file(const string_view file_path_value, UInt64 size)
 	{
 		CriticalSectionLock lock(GetSync());
 		file_path = file_path_value;
@@ -103,8 +103,8 @@ private:
 
 	UInt64 total{};
 	UInt64 completed{};
-	std::wstring arc_path;
-	std::wstring file_path;
+	string arc_path;
+	string file_path;
 	UInt64 file_total{};
 	UInt64 file_completed{};
 	UInt64 total_data_read{};
@@ -148,7 +148,7 @@ public:
 class SimpleUpdateStream: public UpdateStream, public ComBase, File
 {
 public:
-	SimpleUpdateStream(const std::wstring_view file_path, const std::shared_ptr<ArchiveUpdateProgress>& progress):
+	SimpleUpdateStream(const string_view file_path, const std::shared_ptr<ArchiveUpdateProgress>& progress):
 		UpdateStream(progress)
 	{
 		RETRY_OR_IGNORE_BEGIN
@@ -212,7 +212,7 @@ public:
 class SfxUpdateStream: public UpdateStream, public ComBase, File
 {
 public:
-	SfxUpdateStream(const std::wstring& file_path, const SfxOptions& sfx_options, const std::shared_ptr<ArchiveUpdateProgress>& progress):
+	SfxUpdateStream(const string& file_path, const SfxOptions& sfx_options, const std::shared_ptr<ArchiveUpdateProgress>& progress):
 		UpdateStream(progress)
 	{
 		RETRY_OR_IGNORE_BEGIN
@@ -293,7 +293,7 @@ private:
 class MultiVolumeUpdateStream: public UpdateStream, public ComBase
 {
 public:
-	MultiVolumeUpdateStream(const std::wstring_view file_path, UInt64 volume_size, const std::shared_ptr<ArchiveUpdateProgress>& progress):
+	MultiVolumeUpdateStream(const string_view file_path, UInt64 volume_size, const std::shared_ptr<ArchiveUpdateProgress>& progress):
 		UpdateStream(progress),
 		file_path(file_path),
 		volume_size(volume_size)
@@ -476,7 +476,7 @@ public:
 	}
 
 private:
-	std::wstring get_volume_path(UInt64 volume_idx) const
+	string get_volume_path(UInt64 volume_idx) const
 	{
 		auto volume_ext = uint_to_str(volume_idx + 1);
 		if (volume_ext.size() < 3)
@@ -498,7 +498,7 @@ private:
 		return stream_size? (stream_size - 1) / volume_size : 0;
 	}
 
-	std::wstring file_path;
+	string file_path;
 	UInt64 volume_size;
 
 	UInt64 stream_pos{};
@@ -512,7 +512,7 @@ private:
 class FileReadStream: public IInStream, public IStreamGetSize, public ComBase, private File
 {
 public:
-	FileReadStream(const std::wstring_view file_path, bool open_shared, const std::shared_ptr<ArchiveUpdateProgress>& progress):
+	FileReadStream(const string_view file_path, bool open_shared, const std::shared_ptr<ArchiveUpdateProgress>& progress):
 		progress(progress)
 	{
 		open(file_path, FILE_READ_DATA, FILE_SHARE_READ | (open_shared? FILE_SHARE_WRITE | FILE_SHARE_DELETE : 0), OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN);
@@ -571,7 +571,7 @@ private:
 
 struct FileIndexInfo
 {
-	std::wstring rel_path;
+	string rel_path;
 	FindData find_data;
 };
 
@@ -581,8 +581,8 @@ class PrepareUpdate: ProgressMonitor
 {
 public:
 	PrepareUpdate(
-		std::wstring_view src_dir,
-		const std::vector<std::wstring>& file_names,
+		string_view src_dir,
+		const std::vector<string>& file_names,
 		UInt32 dst_dir_index,
 		Archive& archive,
 		FileIndexMap& file_index_map,
@@ -623,13 +623,13 @@ private:
 		progress_text = st.str();
 	}
 
-	void update_progress(const std::wstring& file_path_value)
+	void update_progress(const string& file_path_value)
 	{
 		file_path = &file_path_value;
 		update_ui();
 	}
 
-	bool process_file(const std::wstring_view sub_dir, const FindData& src_find_data, UInt32 dst_dir_index, UInt32& file_index)
+	bool process_file(const string_view sub_dir, const FindData& src_find_data, UInt32 dst_dir_index, UInt32& file_index)
 	{
 		if (filter)
 		{
@@ -711,7 +711,7 @@ private:
 		return true;
 	}
 
-	bool process_file_enum(FileEnum& file_enum, const std::wstring_view sub_dir, UInt32 dst_dir_index)
+	bool process_file_enum(FileEnum& file_enum, const string_view sub_dir, UInt32 dst_dir_index)
 	{
 		bool not_empty = false;
 		while (true)
@@ -749,7 +749,7 @@ private:
 		return not_empty;
 	}
 
-	std::wstring src_dir;
+	string src_dir;
 	Archive& archive;
 	FileIndexMap& file_index_map;
 	UInt32& new_index;
@@ -759,15 +759,15 @@ private:
 	Far::FileFilter* filter;
 	bool& skipped_files;
 
-	const std::wstring* file_path;
+	const string* file_path;
 };
 
 class ArchiveUpdater: public IArchiveUpdateCallback, public ICryptoGetTextPassword2, public ComBase
 {
 public:
 	ArchiveUpdater(
-		const std::wstring_view src_dir,
-		const std::wstring_view dst_dir,
+		const string_view src_dir,
+		const string_view dst_dir,
 		UInt32 num_indices,
 		const std::shared_ptr<FileIndexMap>& file_index_map,
 		const UpdateOptions& options,
@@ -909,8 +909,8 @@ public:
 	}
 
 private:
-	std::wstring src_dir;
-	std::wstring dst_dir;
+	string src_dir;
+	string dst_dir;
 	UInt32 num_indices;
 	std::shared_ptr<FileIndexMap> file_index_map;
 	const UpdateOptions& options;
@@ -927,7 +927,7 @@ void Archive::set_properties(IOutArchive* out_arc, const UpdateOptions& options)
 	{
 		static const ExternalCodec defopts{ {}, 1, 9, 0, 1, 3, 5, 7, 9, false };
 
-		std::wstring method;
+		string method;
 		if (options.arc_type == c_7z || options.arc_type == c_zip)
 			method = options.method;
 		else if (ArcAPI::formats().contains(options.arc_type))
@@ -943,12 +943,12 @@ void Archive::set_properties(IOutArchive* out_arc, const UpdateOptions& options)
 			}
 		}
 
-		const auto is_digit = [](const std::wstring_view n, const wchar_t up)
+		const auto is_digit = [](const string_view n, const wchar_t up)
 		{
 			return n.size() == 1 && n[0] >= L'0' && n[0] <= up;
 		};
 
-		const auto variant = [](const std::wstring& v)
+		const auto variant = [](const string& v)
 		{
 			PropVariant var;
 			if (!v.empty())
@@ -1064,7 +1064,7 @@ void Archive::set_properties(IOutArchive* out_arc, const UpdateOptions& options)
 				level = method_params->maxL;
 		}
 
-		std::vector<std::wstring> names;
+		std::vector<string> names;
 		std::vector<PropVariant> values;
 		int n_01 = 0;
 
@@ -1112,14 +1112,14 @@ void Archive::set_properties(IOutArchive* out_arc, const UpdateOptions& options)
 		{
 			auto sep = param.find(L'=');
 			auto name = sep != param.npos? param.substr(0, sep) : param;
-			const auto value = sep != param.npos? param.substr(sep + 1) : std::wstring{};
+			const auto value = sep != param.npos? param.substr(sep + 1) : string{};
 			if (n_shift && is_digit(name, L'7'))
 				name[0] = static_cast<wchar_t>(name[0] + n_shift);
 			bool found = false;
 			unsigned i = 0;
 			for (const auto& n: names)
 			{
-				const auto v = values[i].is_str()? values[i].get_str() : std::wstring{};
+				const auto v = values[i].is_str()? values[i].get_str() : string{};
 				if (equal_icase(n, name) || (static_cast<int>(i) < n_01 && is_digit(n, L'9') && is_digit(name, L'9') && !v.empty() && upcase(value).starts_with(upcase(v))))
 				{
 					found = true;
@@ -1157,7 +1157,7 @@ void Archive::set_properties(IOutArchive* out_arc, const UpdateOptions& options)
 			name_ptrs.push_back(i.c_str());
 		}
 
-		const auto string_to_integer = [](const std::wstring& str, auto converter, PropVariant& v)
+		const auto string_to_integer = [](const string& str, auto converter, PropVariant& v)
 		{
 			wchar_t* endptr{};
 			const auto str_end = str.data() + str.size();
@@ -1193,7 +1193,7 @@ void Archive::set_properties(IOutArchive* out_arc, const UpdateOptions& options)
 class DeleteSrcFiles: public ProgressMonitor
 {
 public:
-	DeleteSrcFiles(const std::wstring_view src_dir, const std::vector<std::wstring>& file_names, bool& ignore_errors, ErrorLog& error_log):
+	DeleteSrcFiles(const string_view src_dir, const std::vector<string>& file_names, bool& ignore_errors, ErrorLog& error_log):
 		ProgressMonitor(Far::get_msg(MSG_PROGRESS_DELETE_FILES), false),
 		ignore_errors(ignore_errors),
 		error_log(error_log)
@@ -1218,13 +1218,13 @@ private:
 		progress_text = st.str();
 	}
 
-	void update_progress(const std::wstring& file_path_value)
+	void update_progress(const string& file_path_value)
 	{
 		m_file_path = &file_path_value;
 		update_ui();
 	}
 
-	void delete_src_file(const std::wstring& file_path)
+	void delete_src_file(const string& file_path)
 	{
 		update_progress(file_path);
 		RETRY_OR_IGNORE_BEGIN
@@ -1242,7 +1242,7 @@ private:
 		RETRY_OR_IGNORE_END(ignore_errors, error_log, *this)
 	}
 
-	void delete_src_dir(const std::wstring& dir_path)
+	void delete_src_dir(const string& dir_path)
 	{
 		{
 			DirList dir_list(dir_path);
@@ -1275,11 +1275,11 @@ private:
 	bool& ignore_errors;
 	ErrorLog& error_log;
 
-	const std::wstring* m_file_path;
+	const string* m_file_path;
 };
 
 
-void Archive::create(const std::wstring_view src_dir, const std::vector<std::wstring>& file_names, const UpdateOptions& options, const std::shared_ptr<ErrorLog>& error_log)
+void Archive::create(const string_view src_dir, const std::vector<string>& file_names, const UpdateOptions& options, const std::shared_ptr<ErrorLog>& error_log)
 {
 	DisableSleepMode dsm;
 
@@ -1322,7 +1322,7 @@ void Archive::create(const std::wstring_view src_dir, const std::vector<std::wst
 		DeleteSrcFiles(src_dir, file_names, *ignore_errors, *error_log);
 }
 
-void Archive::update(const std::wstring_view src_dir, const std::vector<std::wstring>& file_names, const std::wstring_view dst_dir, const UpdateOptions& options, const std::shared_ptr<ErrorLog>& error_log)
+void Archive::update(const string_view src_dir, const std::vector<string>& file_names, const string_view dst_dir, const UpdateOptions& options, const std::shared_ptr<ErrorLog>& error_log)
 {
 	DisableSleepMode dsm;
 
@@ -1364,7 +1364,7 @@ void Archive::update(const std::wstring_view src_dir, const std::vector<std::wst
 		DeleteSrcFiles(src_dir, file_names, *ignore_errors, *error_log);
 }
 
-void Archive::create_dir(const std::wstring_view dir_name, const std::wstring_view dst_dir)
+void Archive::create_dir(const string_view dir_name, const string_view dst_dir)
 {
 	DisableSleepMode dsm;
 

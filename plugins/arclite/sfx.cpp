@@ -14,7 +14,7 @@
 class AttachSfxModuleProgress: public ProgressMonitor
 {
 public:
-	explicit AttachSfxModuleProgress(const std::wstring_view file_path):
+	explicit AttachSfxModuleProgress(const string_view file_path):
 		ProgressMonitor(Far::get_msg(MSG_PROGRESS_SFX_CONVERT)),
 		file_path(file_path)
 	{
@@ -43,7 +43,7 @@ private:
 		progress_text = st.str();
 	}
 
-	std::wstring file_path;
+	string file_path;
 	UInt64 completed{};
 	UInt64 total{};
 };
@@ -71,7 +71,7 @@ static ByteVector generate_install_config(const SfxInstallConfig& config)
 	return ByteVector(utf8_text.begin(), utf8_text.end());
 }
 
-void create_sfx_module(const std::wstring& file_path, const SfxOptions& sfx_options)
+void create_sfx_module(const string& file_path, const SfxOptions& sfx_options)
 {
 	uintptr_t sfx_id = ArcAPI::sfx().find_by_name(sfx_options.name);
 	CHECK(sfx_id < ArcAPI::sfx().size());
@@ -103,7 +103,7 @@ void create_sfx_module(const std::wstring& file_path, const SfxOptions& sfx_opti
 	}
 }
 
-void attach_sfx_module(const std::wstring_view file_path, const SfxOptions& sfx_options)
+void attach_sfx_module(const string_view file_path, const SfxOptions& sfx_options)
 {
 	AttachSfxModuleProgress progress(file_path);
 
@@ -154,7 +154,7 @@ void attach_sfx_module(const std::wstring_view file_path, const SfxOptions& sfx_
 
 struct SfxProfile
 {
-	std::wstring name;
+	string name;
 	SfxOptions options;
 };
 
@@ -182,7 +182,7 @@ public:
 	bool show()
 	{
 		label(Far::get_msg(MSG_SFX_OPTIONS_DLG_PROFILE));
-		std::vector<std::wstring> profile_names;
+		std::vector<string> profile_names;
 		profile_names.reserve(profiles.size() + 1);
 
 		for (const auto& i: profiles)
@@ -195,7 +195,7 @@ public:
 		new_line();
 
 		label(Far::get_msg(MSG_SFX_OPTIONS_DLG_MODULE));
-		std::vector<std::wstring> module_names;
+		std::vector<string> module_names;
 		const SfxModules& sfx_modules = ArcAPI::sfx();
 		module_names.reserve(sfx_modules.size() + 1);
 		size_t name_width = 0;
@@ -218,7 +218,7 @@ public:
 		icon_path_ctrl_id = history_edit_box(m_options.icon_path, L"arclite.icon_path"sv, AUTO_SIZE, DIF_EDITPATH | DIF_SELECTONENTRY);
 		new_line();
 
-		std::vector<std::wstring> labels;
+		std::vector<string> labels;
 		labels.reserve(7);
 		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_VER_INFO_PRODUCT_NAME));
 		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_VER_INFO_VERSION));
@@ -227,9 +227,9 @@ public:
 		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_VER_INFO_COMMENTS));
 		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_VER_INFO_LEGAL_COPYRIGHT));
 
-		auto label_len = std::ranges::max_element(labels, {}, &std::wstring::size)->size() + 2;
+		auto label_len = std::ranges::max_element(labels, {}, &string::size)->size() + 2;
 
-		std::vector<std::wstring>::const_iterator label_text = labels.cbegin();
+		std::vector<string>::const_iterator label_text = labels.cbegin();
 		replace_version_ctrl_id = check_box(Far::get_msg(MSG_SFX_OPTIONS_DLG_REPLACE_VERSION), m_options.replace_version);
 		new_line();
 		spacer(2);
@@ -272,7 +272,7 @@ public:
 		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_INSTALL_CONFIG_EXECUTE_FILE));
 		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_INSTALL_CONFIG_EXECUTE_PARAMETERS));
 
-		label_len = std::ranges::max_element(labels, {}, &std::wstring::size)->size() + 2;
+		label_len = std::ranges::max_element(labels, {}, &string::size)->size() + 2;
 
 		label_text = labels.cbegin();
 		append_install_config_ctrl_id = check_box(Far::get_msg(MSG_SFX_OPTIONS_DLG_APPEND_INSTALL_CONFIG), m_options.append_install_config);

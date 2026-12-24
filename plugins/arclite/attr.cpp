@@ -13,7 +13,7 @@
 
 #include <sddl.h>
 
-static std::wstring uint_to_hex_str(UInt64 val, unsigned num_digits = 0)
+static string uint_to_hex_str(UInt64 val, unsigned num_digits = 0)
 {
 	wchar_t str[16];
 	unsigned pos = 16;
@@ -33,10 +33,10 @@ static std::wstring uint_to_hex_str(UInt64 val, unsigned num_digits = 0)
 			str[pos] = L'0';
 		}
 	}
-	return std::wstring(str + pos, 16 - pos);
+	return string(str + pos, 16 - pos);
 }
 
-static std::wstring format_str_prop(const PropVariant& prop)
+static string format_str_prop(const PropVariant& prop)
 {
 	auto str = prop.get_str();
 
@@ -47,19 +47,19 @@ static std::wstring format_str_prop(const PropVariant& prop)
 	return str;
 }
 
-static std::wstring format_int_prop(const PropVariant& prop)
+static string format_int_prop(const PropVariant& prop)
 {
 	wchar_t buf[32];
-	return std::wstring(_i64tow(prop.get_int(), buf, 10));
+	return string(_i64tow(prop.get_int(), buf, 10));
 }
 
-static std::wstring format_uint_prop(const PropVariant& prop)
+static string format_uint_prop(const PropVariant& prop)
 {
 	wchar_t buf[32];
-	return std::wstring(_ui64tow(prop.get_uint(), buf, 10));
+	return string(_ui64tow(prop.get_uint(), buf, 10));
 }
 
-static std::wstring format_size_prop(const PropVariant& prop)
+static string format_size_prop(const PropVariant& prop)
 {
 	if (!prop.is_uint())
 		return {};
@@ -72,7 +72,7 @@ static std::wstring format_size_prop(const PropVariant& prop)
 	return short_size + L" = "sv + long_size;
 }
 
-static std::wstring format_filetime_prop(const PropVariant& prop)
+static string format_filetime_prop(const PropVariant& prop)
 {
 	if (!prop.is_filetime())
 		return {};
@@ -90,7 +90,7 @@ static std::wstring format_filetime_prop(const PropVariant& prop)
 	if (GetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &sys_time, {}, buf, std::size(buf)) == 0)
 		return {};
 
-	std::wstring date_time(buf);
+	string date_time(buf);
 	if (GetTimeFormat(LOCALE_USER_DEFAULT, 0, &sys_time, {}, buf, std::size(buf)) == 0)
 		return {};
 
@@ -98,7 +98,7 @@ static std::wstring format_filetime_prop(const PropVariant& prop)
 	return date_time;
 }
 
-static std::wstring format_crc_prop(const PropVariant& prop)
+static string format_crc_prop(const PropVariant& prop)
 {
 	if (!prop.is_uint())
 		return {};
@@ -109,7 +109,7 @@ static std::wstring format_crc_prop(const PropVariant& prop)
 static const wchar_t kPosixTypes[16 + 1] = L"0pc3d5b7-9lBsDEF";
 #define ATTR_CHAR(a, n, c) (((a) & (1 << (n)))? c : L'-')
 
-static std::wstring format_posix_attrib_prop(const PropVariant& prop)
+static string format_posix_attrib_prop(const PropVariant& prop)
 {
 	if (!prop.is_uint())
 		return {};
@@ -129,7 +129,7 @@ static std::wstring format_posix_attrib_prop(const PropVariant& prop)
 	if ((val & 0x200) != 0) attr[9] = ((val & (1 << 0))? L't' : L'T');
 
 	val &= ~static_cast<unsigned>(0xFFFF);
-	return val? std::wstring(attr, 10) + L' ' + uint_to_hex_str(val, 8) : std::wstring(attr, 10);
+	return val? string(attr, 10) + L' ' + uint_to_hex_str(val, 8) : string(attr, 10);
 }
 
 static const unsigned kNumWinAtrribFlags = 21;
@@ -161,7 +161,7 @@ static const wchar_t g_WinAttribChars[kNumWinAtrribFlags + 1] = L"RHS8DAdNTsLCOI
 22 RECALL_ON_DATA_ACCESS
 */
 
-static std::wstring format_attrib_prop(const PropVariant& prop)
+static string format_attrib_prop(const PropVariant& prop)
 {
 	if (!prop.is_uint())
 		return {};
@@ -184,7 +184,7 @@ static std::wstring format_attrib_prop(const PropVariant& prop)
 			}
 		}
 	}
-	auto res = std::wstring(attr, na);
+	auto res = string(attr, na);
 
 	if (val != 0)
 	{
@@ -204,7 +204,7 @@ static std::wstring format_attrib_prop(const PropVariant& prop)
 	return res;
 }
 
-using PropToString = std::wstring(*)(const PropVariant& var);
+using PropToString = string(*)(const PropVariant& var);
 
 struct PropInfo
 {
@@ -328,7 +328,7 @@ static const PropInfo* find_prop_info(PROPID prop_id)
 	return c_prop_info + (prop_id - kpidPath);
 }
 
-static std::wstring decode_nt_security_decriptor(const void* data)
+static string decode_nt_security_decriptor(const void* data)
 {
 	LPWSTR sddl_string{};
 	if (!ConvertSecurityDescriptorToStringSecurityDescriptor(
@@ -347,12 +347,12 @@ static std::wstring decode_nt_security_decriptor(const void* data)
 	)
 		return {};
 
-	std::wstring result = sddl_string;
+	string result = sddl_string;
 	LocalFree(sddl_string);
 	return result;
 }
 
-static std::wstring decode_nt_reparse_buffer(const void* data)
+static string decode_nt_reparse_buffer(const void* data)
 {
 	const auto Buffer = static_cast<REPARSE_GUID_DATA_BUFFER const*>(data);
 	// Decoding human-readable reparse tag names and fields like in Far is possible,
@@ -597,7 +597,7 @@ void Archive::load_update_props(const ArcType& arc_type)
 	{
 		const auto m_list = split_to_list(prop.get_str(), L' ');
 
-		static const std::wstring_view known_methods[]
+		static const string_view known_methods[]
 		{
 			c_method_lzma,
 			c_method_lzma2,

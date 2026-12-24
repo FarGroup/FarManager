@@ -124,7 +124,7 @@ private:
 	UInt32 src_dir_index;
 	std::shared_ptr<Archive> archive;
 
-	std::wstring file_path;
+	string file_path;
 	UInt64 completed{};
 	UInt64 total{};
 };

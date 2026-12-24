@@ -16,13 +16,13 @@ enum CommandType
 struct CommandArgs
 {
 	CommandType cmd;
-	std::vector<std::wstring> args;
+	std::vector<string> args;
 };
 
-CommandArgs parse_command(std::wstring_view cmd_text);
+CommandArgs parse_command(string_view cmd_text);
 CommandArgs parse_plugin_call(const OpenMacroInfo* omi);
 
-std::list<std::wstring> parse_listfile(std::wstring_view str);
+std::list<string> parse_listfile(string_view str);
 
 struct OpenCommand
 {
@@ -39,8 +39,8 @@ struct UpdateCommand
 	bool solid_defined;
 	bool encrypt_defined;
 	UpdateOptions options;
-	std::vector<std::wstring> files;
-	std::vector<std::wstring> listfiles;
+	std::vector<string> files;
+	std::vector<string> listfiles;
 };
 
 UpdateCommand parse_update_command(const CommandArgs& ca);
@@ -48,7 +48,7 @@ UpdateCommand parse_update_command(const CommandArgs& ca);
 struct ExtractCommand
 {
 	ExtractOptions options;
-	std::vector<std::wstring> arc_list;
+	std::vector<string> arc_list;
 };
 
 ExtractCommand parse_extract_command(const CommandArgs& ca);
@@ -56,15 +56,15 @@ ExtractCommand parse_extract_command(const CommandArgs& ca);
 struct ExtractItemsCommand
 {
 	ExtractOptions options;
-	std::wstring archname;
-	std::vector<std::wstring> items;
+	string archname;
+	std::vector<string> items;
 };
 
 ExtractItemsCommand parse_extractitems_command(const CommandArgs& ca);
 
 struct TestCommand
 {
-	std::vector<std::wstring> arc_list;
+	std::vector<string> arc_list;
 };
 
 TestCommand parse_test_command(const CommandArgs& ca);

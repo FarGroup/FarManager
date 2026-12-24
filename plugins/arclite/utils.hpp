@@ -9,46 +9,46 @@ enum TriState
 
 using ByteVector = std::vector<unsigned char>;
 
-std::wstring word_wrap(std::wstring_view str, size_t wrap_bound);
-std::wstring fit_str(std::wstring_view str, size_t size);
-std::wstring center(std::wstring_view str, unsigned width);
+string word_wrap(string_view str, size_t wrap_bound);
+string fit_str(string_view str, size_t size);
+string center(string_view str, unsigned width);
 std::string strip(std::string_view str);
-std::wstring strip(std::wstring_view str);
+string strip(string_view str);
 int str_to_int(const std::string& str);
-int str_to_int(const std::wstring& str);
-std::wstring int_to_str(int val);
-uint64_t str_to_uint(std::wstring_view str);
-std::wstring uint_to_str(uint64_t val);
-std::wstring widen(std::string_view str);
-std::list<std::wstring> split_to_list(std::wstring_view str, std::wstring_view seps);
-std::list<std::wstring> split_to_list(std::wstring_view str, wchar_t sep);
-std::wstring combine(const std::list<std::wstring>& lst, wchar_t sep);
-std::wstring format_data_size(uint64_t value, std::span<const std::wstring> suffixes);
+int str_to_int(const string& str);
+string int_to_str(int val);
+uint64_t str_to_uint(string_view str);
+string uint_to_str(uint64_t val);
+string widen(std::string_view str);
+std::list<string> split_to_list(string_view str, string_view seps);
+std::list<string> split_to_list(string_view str, wchar_t sep);
+string combine(const std::list<string>& lst, wchar_t sep);
+string format_data_size(uint64_t value, std::span<const string> suffixes);
 bool is_slash(wchar_t c);
-std::wstring remove_outer_quotes(std::wstring_view str);
-std::wstring search_and_replace(std::wstring_view str, std::wstring_view search_str, std::wstring_view replace_str);
-bool start_with_icase(std::wstring_view str, std::wstring_view prefix);
-bool end_with_icase(std::wstring_view str, std::wstring_view suffix);
-bool equal_icase(std::wstring_view str1, std::wstring_view str2);
-bool less_icase(std::wstring_view str1, std::wstring_view str2);
+string remove_outer_quotes(string_view str);
+string search_and_replace(string_view str, string_view search_str, string_view replace_str);
+bool start_with_icase(string_view str, string_view prefix);
+bool end_with_icase(string_view str, string_view suffix);
+bool equal_icase(string_view str1, string_view str2);
+bool less_icase(string_view str1, string_view str2);
 
-std::wstring long_path(std::wstring_view path);
-std::wstring long_path_norm(std::wstring_view path);
+string long_path(string_view path);
+string long_path_norm(string_view path);
 
-std::wstring add_trailing_slash(std::wstring_view path);
-std::wstring del_trailing_slash(std::wstring_view path);
+string add_trailing_slash(string_view path);
+string del_trailing_slash(string_view path);
 
-std::wstring extract_path_root(std::wstring_view path);
-std::wstring extract_file_name(std::wstring_view path);
-std::wstring extract_file_path(std::wstring_view path);
-std::wstring extract_file_ext(std::wstring_view path);
-bool is_root_path(std::wstring_view path);
-bool is_unc_path(std::wstring_view path);
-bool is_absolute_path(std::wstring_view path);
-std::wstring remove_path_root(std::wstring_view path);
-std::wstring correct_filename(std::wstring_view orig_name, int mode, bool alt_stream);
+string extract_path_root(string_view path);
+string extract_file_name(string_view path);
+string extract_file_path(string_view path);
+string extract_file_ext(string_view path);
+bool is_root_path(string_view path);
+bool is_unc_path(string_view path);
+bool is_absolute_path(string_view path);
+string remove_path_root(string_view path);
+string correct_filename(string_view orig_name, int mode, bool alt_stream);
 
-void copy_to_fixed_null_terminated_buffer(std::wstring_view str, std::span<wchar_t> buffer);
+void copy_to_fixed_null_terminated_buffer(string_view str, std::span<wchar_t> buffer);
 
 template<class T>
 const T* null_to_empty(const T* Str) { static const T empty = T(); return Str? Str : &empty; }

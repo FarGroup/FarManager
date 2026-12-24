@@ -35,7 +35,7 @@ unsigned calc_percent(UInt64 completed, UInt64 total)
 	return percent;
 }
 
-UInt64 get_module_version(const std::wstring& file_path)
+UInt64 get_module_version(const string& file_path)
 {
 	UInt64 version = 0;
 	DWORD dw_handle;
@@ -55,7 +55,7 @@ UInt64 get_module_version(const std::wstring& file_path)
 	return version;
 }
 
-UInt64 parse_size_string(const std::wstring_view str)
+UInt64 parse_size_string(const string_view str)
 {
 	UInt64 size = 0;
 	size_t i = 0;
@@ -79,9 +79,9 @@ UInt64 parse_size_string(const std::wstring_view str)
 }
 
 // expand macros enclosed in question marks
-std::wstring expand_macros(const std::wstring_view text)
+string expand_macros(const string_view text)
 {
-	std::wstring result;
+	string result;
 	size_t pos = 0;
 	while (true)
 	{
@@ -94,7 +94,7 @@ std::wstring expand_macros(const std::wstring_view text)
 			break;
 
 		const auto macro = L"print("sv + text.substr(b_pos + 1, e_pos - b_pos - 1) + L") Keys('Enter')"sv;
-		std::wstring mresult;
+		string mresult;
 		if (Far::post_macro(macro))
 			Far::input_dlg(c_generic_guid, {}, {}, mresult);
 		else
@@ -108,7 +108,7 @@ std::wstring expand_macros(const std::wstring_view text)
 	return result;
 }
 
-std::wstring load_file(const std::wstring_view file_path, unsigned* code_page)
+string load_file(const string_view file_path, unsigned* code_page)
 {
 	File file(file_path, FILE_READ_DATA, FILE_SHARE_READ, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN);
 	Buffer<char> buffer(file.size());
@@ -132,10 +132,10 @@ std::wstring load_file(const std::wstring_view file_path, unsigned* code_page)
 	return ansi_to_unicode({ buffer.data(), size }, CP_ACP);
 }
 
-std::wstring auto_rename(const std::wstring_view file_path)
+string auto_rename(const string_view file_path)
 {
 	if (!File::exists(file_path))
-		return std::wstring{ file_path };
+		return string{ file_path };
 
 	for (int n = 0; ; ++n)
 	{

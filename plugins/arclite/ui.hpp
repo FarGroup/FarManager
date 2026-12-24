@@ -1,9 +1,9 @@
 ﻿#pragma once
 
-std::span<const std::wstring> get_size_suffixes();
-std::span<const std::wstring> get_speed_suffixes();
+std::span<const string> get_size_suffixes();
+std::span<const string> get_speed_suffixes();
 
-bool password_dialog(std::wstring& password, std::wstring_view arc_path);
+bool password_dialog(string& password, string_view arc_path);
 
 struct OverwriteOptions
 {
@@ -24,7 +24,7 @@ enum OverwriteDialogKind
 	odkUpdate,
 };
 
-bool overwrite_dialog(std::wstring_view file_path, const OverwriteFileInfo& src_file_info, const OverwriteFileInfo& dst_file_info, OverwriteDialogKind kind, OverwriteOptions& options);
+bool overwrite_dialog(string_view file_path, const OverwriteFileInfo& src_file_info, const OverwriteFileInfo& dst_file_info, OverwriteDialogKind kind, OverwriteOptions& options);
 
 bool extract_dialog(ExtractOptions& options);
 
@@ -38,14 +38,14 @@ struct PluginSettings
 	bool handle_commands;
 	bool own_panel_view_mode;
 	bool use_include_masks;
-	std::wstring include_masks;
+	string include_masks;
 	bool use_exclude_masks;
-	std::wstring exclude_masks;
+	string exclude_masks;
 	bool pgdn_masks;
 	bool use_enabled_formats;
-	std::wstring enabled_formats;
+	string enabled_formats;
 	bool use_disabled_formats;
-	std::wstring disabled_formats;
+	string disabled_formats;
 	bool pgdn_formats;
 	bool saveCP;
 	UINT oemCP;

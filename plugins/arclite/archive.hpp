@@ -28,7 +28,7 @@ extern const ArcType c_gpt;
 //
 extern const ArcType c_xfat;
 
-extern const std::wstring_view
+extern const string_view
 	// pseudo method
 	c_method_copy,
 	// standard 7z methods
@@ -40,7 +40,7 @@ extern const std::wstring_view
 
 extern const UInt64 c_min_volume_size;
 
-extern const std::wstring_view
+extern const string_view
 	c_sfx_ext,
 	c_volume_ext;
 
@@ -51,12 +51,12 @@ struct ArcLib
 	HRESULT get_prop(UInt32 index, PROPID prop_id, PROPVARIANT* prop) const;
 	HRESULT get_bool_prop(UInt32 index, PROPID prop_id, bool& value) const;
 	HRESULT get_uint_prop(UInt32 index, PROPID prop_id, UInt32& value) const;
-	HRESULT get_string_prop(UInt32 index, PROPID prop_id, std::wstring& value) const;
+	HRESULT get_string_prop(UInt32 index, PROPID prop_id, string& value) const;
 	HRESULT get_bytes_prop(UInt32 index, PROPID prop_id, ByteVector& value) const;
 
 	HMODULE h_module;
 	UInt64 version;
-	std::wstring module_path;
+	string module_path;
 	Func_CreateObject CreateObject;
 	Func_GetNumberOfMethods GetNumberOfMethods;
 	Func_GetMethodProperty GetMethodProperty;
@@ -87,11 +87,11 @@ struct ArcFormat
 	bool Flags_PureStartOpen() const { return (Flags & NArcInfoFlags::kPureStartOpen) != 0; }
 	bool Flags_ByExtOnlyOpen() const { return (Flags & NArcInfoFlags::kByExtOnlyOpen) != 0; }
 
-	std::wstring name;
+	string name;
 	bool updatable{};
-	std::list<std::wstring> extension_list;
-	std::map<std::wstring, std::wstring> nested_ext_mapping;
-	std::wstring default_extension() const;
+	std::list<string> extension_list;
+	std::map<string, string> nested_ext_mapping;
+	string default_extension() const;
 
 	UInt32 Flags{};
 	bool NewInterface{};
@@ -117,7 +117,7 @@ struct CDllCodecInfo
 	bool DecoderIsAssigned;
 	CLSID Encoder;
 	CLSID Decoder;
-	std::wstring Name;
+	string Name;
 };
 
 using ArcCodecs = std::vector<CDllCodecInfo>;
@@ -134,23 +134,23 @@ class ArcFormats: public std::map<ArcType, ArcFormat>
 {
 public:
 	ArcTypes get_arc_types() const;
-	ArcTypes find_by_name(std::wstring_view name) const;
-	ArcTypes find_by_ext(std::wstring_view ext) const;
+	ArcTypes find_by_name(string_view name) const;
+	ArcTypes find_by_ext(string_view ext) const;
 };
 
 struct SfxModule
 {
-	std::wstring description() const;
+	string description() const;
 	bool all_codecs() const;
 	bool install_config() const;
 
-	std::wstring path;
+	string path;
 };
 
 class SfxModules: public std::vector<SfxModule>
 {
 public:
-	uintptr_t find_by_name(std::wstring_view name) const;
+	uintptr_t find_by_name(string_view name) const;
 };
 
 class MyCompressCodecsInfo;
@@ -202,9 +202,9 @@ private:
 
 	static ArcAPI* get();
 
-	void load_libs(std::wstring_view path);
-	void load_codecs(std::wstring_view path);
-	void find_sfx_modules(std::wstring_view path);
+	void load_libs(string_view path);
+	void load_codecs(string_view path);
+	void find_sfx_modules(string_view path);
 	void load();
 
 	static ArcAPI* arc_api;
@@ -223,7 +223,7 @@ struct ArcFileInfo
 	bool operator<(const ArcFileInfo& file_info) const;
 
 	UInt32 parent{};
-	std::wstring name;
+	string name;
 	bool is_dir{};
 	bool is_altstream{};
 };
@@ -253,7 +253,7 @@ using ArcEntries = std::list<ArcEntry>;
 class ArcChain: public std::list<ArcEntry>
 {
 public:
-	std::wstring to_string() const;
+	string to_string() const;
 };
 
 class Archive;
@@ -264,26 +264,26 @@ class Archive: public std::enable_shared_from_this<Archive>
 	// open
 	ComObject<IInArchive> in_arc;
 	UInt32 error_flags{}, warning_flags{};
-	std::wstring error_text, warning_text;
+	string error_text, warning_text;
 	IInStream* base_stream{};
 	UInt64 get_physize() const;
 	UInt64 archive_filesize() const;
 	UInt64 get_skip_header(IInStream* stream, const ArcType& type) const;
-	static ArcEntries detect(const Byte* buffer, UInt32 size, bool eof, std::wstring_view file_ext, const ArcTypes& arc_types, IInStream* stream);
+	static ArcEntries detect(const Byte* buffer, UInt32 size, bool eof, string_view file_ext, const ArcTypes& arc_types, IInStream* stream);
 	static void open(const OpenOptions& options, Archives& archives);
 public:
 	std::shared_ptr<Archive> parent;
 	static unsigned max_check_size;
-	std::wstring arc_path;
+	string arc_path;
 	FindData arc_info{};
-	std::set<std::wstring> volume_names;
+	std::set<string> volume_names;
 	ArcChain arc_chain;
-	std::wstring arc_dir() const
+	string arc_dir() const
 	{
 		return extract_file_path(arc_path);
 	}
 
-	std::wstring arc_name() const
+	string arc_name() const
 	{
 		const auto name = extract_file_name(arc_path);
 		return name.empty()? arc_path : name;
@@ -315,10 +315,10 @@ public:
 	FileList file_list;
 	FileIndex file_list_index;
 	void make_index();
-	UInt32 find_dir(std::wstring_view path);
+	UInt32 find_dir(string_view path);
 	FileIndexRange get_dir_list(UInt32 dir_index);
 	bool get_stream(UInt32 index, IInStream** stream) const;
-	std::wstring get_path(UInt32 index);
+	string get_path(UInt32 index);
 	FindData get_file_info(UInt32 index);
 	bool get_main_file(UInt32& index) const;
 	DWORD get_attr(UInt32 index) const;
@@ -333,16 +333,16 @@ public:
 	bool get_isaltstream(UInt32 index) const;
 
 	UInt64 get_offset(UInt32 index) const;
-	//std::wstring get_filesystem(UInt32 index) const;
+	//string get_filesystem(UInt32 index) const;
 
 	void read_open_results();
-	std::list<std::wstring> get_open_errors() const;
-	std::list<std::wstring> get_open_warnings() const;
+	std::list<string> get_open_errors() const;
+	std::list<string> get_open_warnings() const;
 
 	// extract
 private:
-	std::wstring get_default_name() const;
-	void prepare_dst_dir(std::wstring_view path);
+	string get_default_name() const;
+	void prepare_dst_dir(string_view path);
 	void prepare_test(UInt32 file_index, std::list<UInt32>& indices);
 public:
 	void extract(UInt32 src_dir_index, const std::vector<UInt32>& src_indices, const ExtractOptions& options, std::shared_ptr<ErrorLog> error_log, std::vector<UInt32>* extracted_indices = {});
@@ -351,21 +351,21 @@ public:
 
 	// create & update archive
 private:
-	std::wstring get_temp_file_name() const;
+	string get_temp_file_name() const;
 	void set_properties(IOutArchive* out_arc, const UpdateOptions& options) const;
 public:
 	unsigned m_level{};
-	std::wstring m_method;
+	string m_method;
 	bool m_solid{};
 	bool m_encrypted{};
-	std::wstring m_password;
+	string m_password;
 	int m_open_password{};
 	bool m_update_props_defined{};
 	bool m_has_crc{};
 	void load_update_props(const ArcType& arc_type);
-	void create(std::wstring_view src_dir, const std::vector<std::wstring>& file_names, const UpdateOptions& options, const std::shared_ptr<ErrorLog>& error_log);
-	void update(std::wstring_view src_dir, const std::vector<std::wstring>& file_names, std::wstring_view dst_dir, const UpdateOptions& options, const std::shared_ptr<ErrorLog>& error_log);
-	void create_dir(std::wstring_view dir_name, std::wstring_view dst_dir);
+	void create(string_view src_dir, const std::vector<string>& file_names, const UpdateOptions& options, const std::shared_ptr<ErrorLog>& error_log);
+	void update(string_view src_dir, const std::vector<string>& file_names, string_view dst_dir, const UpdateOptions& options, const std::shared_ptr<ErrorLog>& error_log);
+	void create_dir(string_view dir_name, string_view dst_dir);
 
 	// delete files in archive
 private:

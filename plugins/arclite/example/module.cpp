@@ -122,7 +122,7 @@ public:
 			UInt64 file_count = 0;
 			std::list<FileInfo> file_list;
 			size_t path_buf_size = MAX_PATH;
-			std::wstring path_buf(path_buf_size, 0);
+			string path_buf(path_buf_size, 0);
 			while (true)
 			{
 				FileInfo file_info;
@@ -467,7 +467,7 @@ public:
 				const auto buf = std::make_unique<wchar_t[]>(buf_size);
 				std::wcscpy(buf.get(), names[i]);
 				_wcsupr_s(buf.get(), buf_size);
-				std::wstring name(buf.get(), buf_size - 1);
+				string name(buf.get(), buf_size - 1);
 
 				if (name == L"X"sv)
 				{ // typical name for compression level property
@@ -500,7 +500,7 @@ public:
 private:
 	struct FileInfo
 	{
-		std::wstring path;
+		string path;
 		UInt64 offset;
 		UInt64 size;
 	};

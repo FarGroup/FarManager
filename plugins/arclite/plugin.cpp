@@ -13,10 +13,10 @@
 
 #include <string_utils.hpp>
 
-static std::wstring g_plugin_prefix;
+static string g_plugin_prefix;
 static TriState g_detect_next_time = triUndef;
 
-static const std::wstring_view
+static const string_view
 	ext_FAT      = L".fat"sv,
 	ext_ExFAT    = L".xfat"sv,
 	ext_NTFS     = L".ntfs"sv,
@@ -68,7 +68,7 @@ public:
 		return plugin.release();
 	}
 
-	std::wstring_view guess_fs_ext(const uint32_t f_index) const
+	string_view guess_fs_ext(const uint32_t f_index) const
 	{
 		union { unsigned char bs[1024 * 2]; uint64_t zeroes[1024 / sizeof(uint64_t)]; } u;
 		ComObject<IInStream> sub_stream;
@@ -120,7 +120,7 @@ public:
 		return {};
 	}
 
-	void correct_part_root_name(std::wstring& name, const uint32_t f_index, const DWORD attrs, const uint64_t fsize, const uint64_t psize) const
+	void correct_part_root_name(string& name, const uint32_t f_index, const DWORD attrs, const uint64_t fsize, const uint64_t psize) const
 	{
 		if (attrs & FILE_ATTRIBUTE_DIRECTORY)
 			return;
@@ -280,11 +280,11 @@ public:
 		opi->InfoLinesNumber = static_cast<int>(info_lines.size());
 	}
 
-	void set_dir(const std::wstring_view dir)
+	void set_dir(const string_view dir)
 	{
 		if (!archive->is_open())
 			FAIL(E_ABORT);
-		std::wstring new_dir;
+		string new_dir;
 		if (dir.empty() || dir == L"\\"sv)
 			new_dir.assign(dir);
 		else if (dir == L".."sv)
@@ -326,7 +326,7 @@ public:
 				FAIL(E_ABORT);
 		}
 
-		std::wstring new_subdir;
+		string new_subdir;
 		const auto pos = new_dir.find(L'\\', 1);
 		if (pos != new_dir.npos)
 			new_subdir = new_dir.substr(pos);
@@ -377,7 +377,7 @@ public:
 		*items_number = size;
 	}
 
-	static std::wstring get_separate_dir_path(const std::wstring_view dst_dir, const std::wstring_view arc_name)
+	static string get_separate_dir_path(const string_view dst_dir, const string_view arc_name)
 	{
 		auto final_dir = add_trailing_slash(dst_dir) + arc_name;
 		const auto ext = extract_file_ext(final_dir);
@@ -394,7 +394,7 @@ public:
 		virtual size_t size() const = 0;
 	};
 
-	void extract(const PluginPanelItemAccessor& panel_items, std::wstring& dst_dir, bool move, OPERATION_MODES op_mode)
+	void extract(const PluginPanelItemAccessor& panel_items, string& dst_dir, bool move, OPERATION_MODES op_mode)
 	{
 		if (panel_items.size() == 0)
 			return;
@@ -571,10 +571,10 @@ public:
 		extract(pp_items, dst, false, 0);
 	}
 
-	static void extract(const std::vector<std::wstring>& arc_list, ExtractOptions options)
+	static void extract(const std::vector<string>& arc_list, ExtractOptions options)
 	{
 		const auto dst_dir = options.dst_dir;
-		std::wstring dst_file_name;
+		string dst_file_name;
 		const auto error_log = std::make_shared<ErrorLog>();
 
 		for (const auto& i: arc_list)
@@ -654,7 +654,7 @@ public:
 		}
 	}
 
-	static void bulk_extract(const std::vector<std::wstring>& arc_list)
+	static void bulk_extract(const std::vector<string>& arc_list)
 	{
 		ExtractOptions options;
 		PanelInfo panel_info;
@@ -679,7 +679,7 @@ public:
 
 	static void cmdline_extract(const ExtractCommand& cmd)
 	{
-		std::vector<std::wstring> arc_list;
+		std::vector<string> arc_list;
 		arc_list.reserve(cmd.arc_list.size());
 
 		for (const auto& arc_name: cmd.arc_list)
@@ -690,7 +690,7 @@ public:
 		extract(arc_list, options);
 	}
 
-	static void delete_items(const std::wstring_view arch_name, const ExtractOptions& options, const std::vector<std::wstring>& items)
+	static void delete_items(const string_view arch_name, const ExtractOptions& options, const std::vector<string>& items)
 	{
 		OpenOptions open_options;
 		open_options.arc_path = arch_name;
@@ -726,7 +726,7 @@ public:
 		}
 	}
 
-	static void extract_items(const std::wstring_view arch_name, const ExtractOptions& options, const std::vector<std::wstring>& items)
+	static void extract_items(const string_view arch_name, const ExtractOptions& options, const std::vector<string>& items)
 	{
 		OpenOptions open_options;
 		open_options.arc_path = arch_name;
@@ -838,7 +838,7 @@ public:
 		Far::info_dlg(c_test_ok_dialog_guid, Far::get_msg(MSG_PLUGIN_NAME), Far::get_msg(MSG_TEST_OK));
 	}
 
-	static void bulk_test(const std::vector<std::wstring>& arc_list)
+	static void bulk_test(const std::vector<string>& arc_list)
 	{
 		const auto error_log = std::make_shared<ErrorLog>();
 		for (const auto& i: arc_list)
@@ -904,7 +904,7 @@ public:
 
 	static void cmdline_test(const TestCommand& cmd)
 	{
-		std::vector<std::wstring> arc_list;
+		std::vector<string> arc_list;
 		arc_list.reserve(cmd.arc_list.size());
 
 		for (const auto& arc_name: cmd.arc_list)
@@ -1013,8 +1013,8 @@ public:
 		}
 
 		bool all_path_abs = true;
-		std::wstring common_src_path(src_path);
-		std::vector<std::wstring> file_names;
+		string common_src_path(src_path);
+		std::vector<string> file_names;
 		file_names.reserve(items_number);
 
 		for (int i = 0; i != items_number; ++i)
@@ -1089,7 +1089,7 @@ public:
 			FAIL(E_ABORT);
 		if (!Far::is_real_file_panel(panel_info))
 			FAIL(E_ABORT);
-		std::vector<std::wstring> file_list;
+		std::vector<string> file_list;
 		file_list.reserve(panel_info.SelectedItemsNumber);
 		const auto src_path = Far::get_panel_dir(PANEL_ACTIVE);
 		bool multifile = false;
@@ -1169,7 +1169,7 @@ public:
 		UpdateOptions options = cmd.options;
 		options.arc_path = Far::get_absolute_path(options.arc_path);
 
-		std::vector<std::wstring> files;
+		std::vector<string> files;
 		files.reserve(cmd.files.size());
 
 		for (const auto& file: cmd.files)
@@ -1192,7 +1192,7 @@ public:
 		// common source directory
 		auto src_path = extract_file_path(Far::get_absolute_path(files.front()));
 		auto src_path_upcase = upcase(src_path);
-		std::wstring full_path;
+		string full_path;
 
 		for (const auto& file: files)
 		{
@@ -1352,7 +1352,7 @@ public:
 		}
 	}
 
-	static void convert_to_sfx(const std::vector<std::wstring>& file_list)
+	static void convert_to_sfx(const std::vector<string>& file_list)
 	{
 		SfxOptions sfx_options = g_options.update_sfx_options;
 		if (!sfx_options_dialog(sfx_options, g_profiles))
@@ -1375,11 +1375,11 @@ public:
 private:
 	std::shared_ptr<Archive> archive;
 
-	std::wstring current_dir;
-	std::wstring extract_dir;
-	std::wstring created_dir;
-	std::wstring host_file;
-	std::wstring panel_title;
+	string current_dir;
+	string extract_dir;
+	string created_dir;
+	string host_file;
+	string panel_title;
 	std::vector<InfoPanelLine> info_lines;
 	bool real_archive_file;
 	bool need_close_panel{};
@@ -1455,13 +1455,13 @@ static HANDLE analyse_open(const AnalyseInfo* info, bool from_analyse)
 		}
 		if ((g_options.use_enabled_formats || g_options.use_disabled_formats) && (pgdn? g_options.pgdn_formats : true))
 		{
-			std::set<std::wstring> enabled_formats;
+			std::set<string> enabled_formats;
 			if (g_options.use_enabled_formats)
 			{
 				const auto name_list = split_to_list(upcase(g_options.enabled_formats), L",;"sv);
 				std::copy(name_list.cbegin(), name_list.cend(), inserter(enabled_formats, enabled_formats.begin()));
 			}
-			std::set<std::wstring> disabled_formats;
+			std::set<string> disabled_formats;
 			if (g_options.use_disabled_formats)
 			{
 				const auto name_list = split_to_list(upcase(g_options.disabled_formats), L",;"sv);
@@ -1588,7 +1588,7 @@ HANDLE WINAPI OpenW(const OpenInfo* info)
 					return {};
 				if (!Far::is_real_file_panel(panel_info))
 					return {};
-				std::vector<std::wstring> file_list;
+				std::vector<string> file_list;
 				file_list.reserve(panel_info.SelectedItemsNumber);
 				const auto dir = Far::get_panel_dir(PANEL_ACTIVE);
 

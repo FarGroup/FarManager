@@ -18,7 +18,7 @@ ExtractOptions::ExtractOptions():
 {
 }
 
-static std::wstring get_progress_bar_str(unsigned width, unsigned percent1, unsigned percent2)
+static string get_progress_bar_str(unsigned width, unsigned percent1, unsigned percent2)
 {
 	const wchar_t c_pb_black = 9608;
 	const wchar_t c_pb_gray = 9619;
@@ -34,7 +34,7 @@ static std::wstring get_progress_bar_str(unsigned width, unsigned percent1, unsi
 	else
 		len2 = 0;
 	unsigned len3 = width - (len1 + len2);
-	std::wstring result;
+	string result;
 	result.append(len1, c_pb_black);
 	result.append(len2, c_pb_gray);
 	result.append(len3, c_pb_white);
@@ -44,13 +44,13 @@ static std::wstring get_progress_bar_str(unsigned width, unsigned percent1, unsi
 class ExtractProgress: public ProgressMonitor
 {
 public:
-	explicit ExtractProgress(const std::wstring_view arc_path):
+	explicit ExtractProgress(const string_view arc_path):
 		ProgressMonitor(Far::get_msg(MSG_PROGRESS_EXTRACT)),
 		arc_path(arc_path)
 	{
 	}
 
-	void update_extract_file(const std::wstring_view file_path_value)
+	void update_extract_file(const string_view file_path_value)
 	{
 		CriticalSectionLock lock(GetSync());
 		file_path = file_path_value;
@@ -70,7 +70,7 @@ public:
 		update_ui();
 	}
 
-	void update_cache_file(const std::wstring_view file_path_value)
+	void update_cache_file(const string_view file_path_value)
 	{
 		CriticalSectionLock lock(GetSync());
 		cache_file_path = file_path_value;
@@ -135,14 +135,14 @@ private:
 		progress_text = st.str();
 	}
 
-	std::wstring arc_path;
+	string arc_path;
 	UInt64 completed{};
 	UInt64 total{};
-	std::wstring file_path;
+	string file_path;
 	UInt64 cache_stored{};
 	UInt64 cache_written{};
 	UInt64 cache_total{};
-	std::wstring cache_file_path;
+	string cache_file_path;
 };
 
 
@@ -169,7 +169,7 @@ public:
 			File::delete_file_nt(current_rec.file_path);
 		}
 	}
-	void store_file(const std::wstring_view file_path, UInt32 file_id, OverwriteAction overwrite_action)
+	void store_file(const string_view file_path, UInt32 file_id, OverwriteAction overwrite_action)
 	{
 		CacheRecord rec;
 		rec.file_path = file_path;
@@ -200,7 +200,7 @@ private:
 
 	struct CacheRecord
 	{
-		std::wstring file_path;
+		string file_path;
 		UInt32 file_id{};
 		OverwriteAction overwrite{ OverwriteAction::oaAsk };
 		size_t buffer_pos{};
@@ -411,7 +411,7 @@ class ArchiveExtractor: public IArchiveExtractCallback, public ICryptoGetTextPas
 public:
 	ArchiveExtractor(
 		UInt32 src_dir_index,
-		const std::wstring_view dst_dir,
+		const string_view dst_dir,
 		const std::shared_ptr<Archive>& archive,
 		const std::shared_ptr<OverwriteAction>& overwrite_action,
 		const std::shared_ptr<bool>& ignore_errors,
@@ -613,10 +613,10 @@ public:
 	}
 
 private:
-	std::wstring file_path;
+	string file_path;
 	ArcFileInfo file_info;
 	UInt32 src_dir_index;
-	std::wstring dst_dir;
+	string dst_dir;
 	std::shared_ptr<Archive> archive;
 	std::shared_ptr<OverwriteAction> overwrite_action;
 	std::shared_ptr<bool> ignore_errors;
@@ -626,7 +626,7 @@ private:
 	std::shared_ptr<std::set<UInt32>> skipped_indices;
 };
 
-void Archive::prepare_dst_dir(const std::wstring_view path)
+void Archive::prepare_dst_dir(const string_view path)
 {
 	if (!is_root_path(path))
 	{
@@ -638,7 +638,7 @@ void Archive::prepare_dst_dir(const std::wstring_view path)
 class PrepareExtract: public ProgressMonitor
 {
 public:
-	PrepareExtract(const FileIndexRange& index_range, const std::wstring_view parent_dir, Archive& archive, std::list<UInt32>& indices, bool& ignore_errors, ErrorLog& error_log): ProgressMonitor(Far::get_msg(MSG_PROGRESS_CREATE_DIRS), false), archive(archive), indices(indices), ignore_errors(ignore_errors), error_log(error_log)
+	PrepareExtract(const FileIndexRange& index_range, const string_view parent_dir, Archive& archive, std::list<UInt32>& indices, bool& ignore_errors, ErrorLog& error_log): ProgressMonitor(Far::get_msg(MSG_PROGRESS_CREATE_DIRS), false), archive(archive), indices(indices), ignore_errors(ignore_errors), error_log(error_log)
 	{
 		prepare_extract(index_range, parent_dir);
 	}
@@ -652,14 +652,14 @@ private:
 		progress_text = st.str();
 	}
 
-	void update_progress(const std::wstring& file_path_value)
+	void update_progress(const string& file_path_value)
 	{
 		CriticalSectionLock lock(GetSync());
 		file_path = &file_path_value;
 		update_ui();
 	}
 
-	void prepare_extract(const FileIndexRange& index_range, const std::wstring_view parent_dir)
+	void prepare_extract(const FileIndexRange& index_range, const string_view parent_dir)
 	{
 		const auto cmode = static_cast<int>(g_options.correct_name_mode);
 
@@ -697,14 +697,14 @@ private:
 	std::list<UInt32>& indices;
 	bool& ignore_errors;
 	ErrorLog& error_log;
-	const std::wstring* file_path{};
+	const string* file_path{};
 };
 
 
 class SetDirAttr: public ProgressMonitor
 {
 public:
-	SetDirAttr(const FileIndexRange& index_range, const std::wstring_view parent_dir, Archive& archive, bool& ignore_errors, ErrorLog& error_log):
+	SetDirAttr(const FileIndexRange& index_range, const string_view parent_dir, Archive& archive, bool& ignore_errors, ErrorLog& error_log):
 		ProgressMonitor(Far::get_msg(MSG_PROGRESS_SET_ATTR), false),
 		archive(archive),
 		ignore_errors(ignore_errors),
@@ -722,14 +722,14 @@ private:
 		progress_text = st.str();
 	}
 
-	void update_progress(const std::wstring& file_path_value)
+	void update_progress(const string& file_path_value)
 	{
 		CriticalSectionLock lock(GetSync());
 		m_file_path = &file_path_value;
 		update_ui();
 	}
 
-	void set_dir_attr(const FileIndexRange& index_range, const std::wstring_view parent_dir)
+	void set_dir_attr(const FileIndexRange& index_range, const string_view parent_dir)
 	{
 		const auto cmode = static_cast<int>(g_options.correct_name_mode);
 
@@ -762,7 +762,7 @@ private:
 	Archive& archive;
 	bool& ignore_errors;
 	ErrorLog& error_log;
-	const std::wstring* m_file_path{};
+	const string* m_file_path{};
 };
 
 

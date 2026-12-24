@@ -19,7 +19,7 @@ namespace Far
 		g_fsf = *psi->FSF;
 	}
 
-	std::wstring get_plugin_module_path()
+	string get_plugin_module_path()
 	{
 		return search_and_replace(extract_file_path(g_far.ModuleName), L"/"sv, L"\\"sv);
 	}
@@ -29,7 +29,7 @@ namespace Far
 		return g_far.GetMsg(&c_plugin_guid, id);
 	}
 
-	std::wstring get_msg(int id)
+	string get_msg(int id)
 	{
 		return g_far.GetMsg(&c_plugin_guid, id);
 	}
@@ -46,18 +46,18 @@ namespace Far
 		return 60;
 	}
 
-	intptr_t message(const GUID& id, const std::wstring& msg, int button_cnt, FARMESSAGEFLAGS flags)
+	intptr_t message(const GUID& id, const string& msg, int button_cnt, FARMESSAGEFLAGS flags)
 	{
 		return g_far.Message(&c_plugin_guid, &id, flags | FMSG_ALLINONE, {}, reinterpret_cast<const wchar_t* const*>(msg.c_str()), 0, button_cnt);
 	}
 
-	unsigned MenuItems::add(const std::wstring_view item)
+	unsigned MenuItems::add(const string_view item)
 	{
 		emplace_back(item);
 		return static_cast<unsigned>(size() - 1);
 	}
 
-	intptr_t menu(const GUID& id, const std::wstring& title, const MenuItems& items, const wchar_t* help)
+	intptr_t menu(const GUID& id, const string& title, const MenuItems& items, const wchar_t* help)
 	{
 		std::vector<FarMenuItem> menu_items;
 		menu_items.reserve(items.size());
@@ -98,7 +98,7 @@ namespace Far
 		return ret;
 	}
 
-	std::wstring get_progress_bar_str(unsigned width, uint64_t completed, uint64_t total)
+	string get_progress_bar_str(unsigned width, uint64_t completed, uint64_t total)
 	{
 		constexpr wchar_t c_pb_black = L'█';
 		constexpr wchar_t c_pb_white = L'░';
@@ -110,7 +110,7 @@ namespace Far
 		if (len1 > width)
 			len1 = width;
 		unsigned len2 = width - len1;
-		std::wstring result;
+		string result;
 		result.append(len1, c_pb_black);
 		result.append(len2, c_pb_white);
 		return result;
@@ -140,7 +140,7 @@ namespace Far
 		g_far.AdvControl(&c_plugin_guid, ACTL_SYNCHRO, 0, param);
 	}
 
-	bool post_macro(const std::wstring& macro)
+	bool post_macro(const string& macro)
 	{
 		MacroSendMacroText mcmd = { sizeof(MacroSendMacroText), KMFLAGS_ENABLEOUTPUT };
 		mcmd.SequenceText = macro.c_str();
@@ -168,12 +168,12 @@ namespace Far
 		g_far.AdvControl(&c_plugin_guid, ACTL_REDRAWALL, 0, {});
 	}
 
-	intptr_t viewer(const std::wstring& file_name, const std::wstring& title, VIEWER_FLAGS flags)
+	intptr_t viewer(const string& file_name, const string& title, VIEWER_FLAGS flags)
 	{
 		return g_far.Viewer(file_name.c_str(), title.c_str(), 0, 0, -1, -1, flags, CP_DEFAULT);
 	}
 
-	intptr_t editor(const std::wstring& file_name, const std::wstring& title, EDITOR_FLAGS flags)
+	intptr_t editor(const string& file_name, const string& title, EDITOR_FLAGS flags)
 	{
 		return g_far.Editor(file_name.c_str(), title.c_str(), 0, 0, -1, -1, flags, 1, 1, CP_DEFAULT);
 	}
@@ -216,7 +216,7 @@ namespace Far
 		return panel_info.PanelType == PTYPE_FILEPANEL && (panel_info.Flags & PFLAGS_REALNAMES);
 	}
 
-	std::wstring get_panel_dir(HANDLE h_panel)
+	string get_panel_dir(HANDLE h_panel)
 	{
 		size_t buf_size = 512;
 		auto buf = std::make_unique<unsigned char[]>(buf_size);
@@ -284,7 +284,7 @@ namespace Far
 		return get_panel_item(h_panel, FCTL_GETSELECTEDPANELITEM, index);
 	}
 
-	void error_dlg(const std::wstring_view title, const Error& e)
+	void error_dlg(const string_view title, const Error& e)
 	{
 		std::wostringstream st;
 		st << title << L'\n';
@@ -317,12 +317,12 @@ namespace Far
 		message(c_error_dialog_guid, st.str(), 0, FMSG_WARNING | FMSG_MB_OK);
 	}
 
-	void info_dlg(const GUID& id, const std::wstring_view title, const std::wstring_view msg)
+	void info_dlg(const GUID& id, const string_view title, const string_view msg)
 	{
 		message(id, title + L'\n' + msg, 0, FMSG_MB_OK);
 	}
 
-	bool input_dlg(const GUID& id, const std::wstring& title, const std::wstring& msg, std::wstring& text, INPUTBOXFLAGS flags)
+	bool input_dlg(const GUID& id, const string& title, const string& msg, string& text, INPUTBOXFLAGS flags)
 	{
 		Buffer<wchar_t> buf(1024);
 		if (g_far.InputBox(&c_plugin_guid, &id, title.c_str(), msg.c_str(), {}, text.c_str(), buf.data(), static_cast<int>(buf.size()), {}, flags))
@@ -333,7 +333,7 @@ namespace Far
 		return false;
 	}
 
-	size_t Dialog::get_label_len(const std::wstring_view str, FARDIALOGITEMFLAGS flags)
+	size_t Dialog::get_label_len(const string_view str, FARDIALOGITEMFLAGS flags)
 	{
 		if (flags & DIF_SHOWAMPERSAND)
 			return str.size();
@@ -342,18 +342,18 @@ namespace Far
 		return std::ranges::count_if(str, [](const wchar_t c){ return c != '&'; });
 	}
 
-	size_t Dialog::new_value(const std::wstring_view text)
+	size_t Dialog::new_value(const string_view text)
 	{
 		values.emplace_back(text);
 		return values.size();
 	}
 
-	const std::wstring& Dialog::get_value(size_t idx) const
+	const string& Dialog::get_value(size_t idx) const
 	{
 		return values[idx - 1];
 	}
 
-	void Dialog::frame(const std::wstring_view text)
+	void Dialog::frame(const string_view text)
 	{
 		if (text.size() > client_xs)
 			client_xs = text.size();
@@ -403,7 +403,7 @@ namespace Far
 		return g_far.SendDlgMessage(h_dlg, msg, param1, param2);
 	}
 
-	Dialog::Dialog(const std::wstring_view title, const GUID* guid, unsigned width, const wchar_t* help, FARDIALOGFLAGS flags):
+	Dialog::Dialog(const string_view title, const GUID* guid, unsigned width, const wchar_t* help, FARDIALOGFLAGS flags):
 		client_xs(width),
 		x(c_x_frame),
 		y(c_y_frame),
@@ -443,7 +443,7 @@ namespace Far
 		return separator({});
 	}
 
-	size_t Dialog::separator(const std::wstring_view text)
+	size_t Dialog::separator(const string_view text)
 	{
 		DialogItem di;
 		di.type = DI_TEXT;
@@ -458,7 +458,7 @@ namespace Far
 		return new_item(di);
 	}
 
-	size_t Dialog::label(const std::wstring_view text, size_t boxsize, FARDIALOGITEMFLAGS flags)
+	size_t Dialog::label(const string_view text, size_t boxsize, FARDIALOGITEMFLAGS flags)
 	{
 		DialogItem di;
 		di.type = DI_TEXT;
@@ -477,7 +477,7 @@ namespace Far
 		return new_item(di);
 	}
 
-	size_t Dialog::edit_box(const std::wstring_view text, size_t boxsize, FARDIALOGITEMFLAGS flags)
+	size_t Dialog::edit_box(const string_view text, size_t boxsize, FARDIALOGITEMFLAGS flags)
 	{
 		DialogItem di;
 		di.type = DI_EDIT;
@@ -496,21 +496,21 @@ namespace Far
 		return new_item(di);
 	}
 
-	size_t Dialog::history_edit_box(const std::wstring_view text, const std::wstring_view history_name, size_t boxsize, FARDIALOGITEMFLAGS flags)
+	size_t Dialog::history_edit_box(const string_view text, const string_view history_name, size_t boxsize, FARDIALOGITEMFLAGS flags)
 	{
 		auto idx = edit_box(text, boxsize, flags | DIF_HISTORY);
 		items[idx].history_idx = new_value(history_name);
 		return idx;
 	}
 
-	size_t Dialog::mask_edit_box(const std::wstring_view text, const std::wstring_view mask, size_t boxsize, FARDIALOGITEMFLAGS flags)
+	size_t Dialog::mask_edit_box(const string_view text, const string_view mask, size_t boxsize, FARDIALOGITEMFLAGS flags)
 	{
 		auto idx = fix_edit_box(text, boxsize, flags | DIF_MASKEDIT);
 		items[idx].mask_idx = new_value(mask);
 		return idx;
 	}
 
-	size_t Dialog::fix_edit_box(const std::wstring_view text, size_t boxsize, FARDIALOGITEMFLAGS flags)
+	size_t Dialog::fix_edit_box(const string_view text, size_t boxsize, FARDIALOGITEMFLAGS flags)
 	{
 		DialogItem di;
 		di.type = DI_FIXEDIT;
@@ -529,7 +529,7 @@ namespace Far
 		return new_item(di);
 	}
 
-	size_t Dialog::pwd_edit_box(const std::wstring_view text, size_t boxsize, FARDIALOGITEMFLAGS flags)
+	size_t Dialog::pwd_edit_box(const string_view text, size_t boxsize, FARDIALOGITEMFLAGS flags)
 	{
 		DialogItem di;
 		di.type = DI_PSWEDIT;
@@ -548,7 +548,7 @@ namespace Far
 		return new_item(di);
 	}
 
-	size_t Dialog::button(const std::wstring_view text, FARDIALOGITEMFLAGS flags)
+	size_t Dialog::button(const string_view text, FARDIALOGITEMFLAGS flags)
 	{
 		DialogItem di;
 		di.type = DI_BUTTON;
@@ -563,7 +563,7 @@ namespace Far
 		return new_item(di);
 	}
 
-	size_t Dialog::check_box(const std::wstring_view text, int value, FARDIALOGITEMFLAGS flags)
+	size_t Dialog::check_box(const string_view text, int value, FARDIALOGITEMFLAGS flags)
 	{
 		DialogItem di;
 		di.type = DI_CHECKBOX;
@@ -579,7 +579,7 @@ namespace Far
 		return new_item(di);
 	}
 
-	size_t Dialog::radio_button(const std::wstring_view text, bool value, FARDIALOGITEMFLAGS flags)
+	size_t Dialog::radio_button(const string_view text, bool value, FARDIALOGITEMFLAGS flags)
 	{
 		DialogItem di;
 		di.type = DI_RADIOBUTTON;
@@ -595,7 +595,7 @@ namespace Far
 		return new_item(di);
 	}
 
-	size_t Dialog::combo_box(const std::vector<std::wstring>& list_items, size_t sel_idx, size_t boxsize, FARDIALOGITEMFLAGS flags)
+	size_t Dialog::combo_box(const std::vector<string>& list_items, size_t sel_idx, size_t boxsize, FARDIALOGITEMFLAGS flags)
 	{
 		DialogItem di;
 		di.type = DI_COMBOBOX;
@@ -706,17 +706,17 @@ namespace Far
 		return res;
 	}
 
-	std::wstring Dialog::get_text(size_t ctrl_id) const
+	string Dialog::get_text(size_t ctrl_id) const
 	{
 		FarDialogItemData item = { sizeof(FarDialogItemData) };
 		item.PtrLength = g_far.SendDlgMessage(h_dlg, DM_GETTEXT, ctrl_id, {});
 		Buffer<wchar_t> buf(item.PtrLength + 1);
 		item.PtrData = buf.data();
 		g_far.SendDlgMessage(h_dlg, DM_GETTEXT, ctrl_id, &item);
-		return std::wstring(item.PtrData, item.PtrLength);
+		return string(item.PtrData, item.PtrLength);
 	}
 
-	void Dialog::set_text(size_t ctrl_id, const std::wstring& text) const
+	void Dialog::set_text(size_t ctrl_id, const string& text) const
 	{
 		g_far.SendDlgMessage(h_dlg, DM_SETTEXTPTR, ctrl_id, const_cast<wchar_t*>(text.c_str()));
 	}
@@ -785,7 +785,7 @@ namespace Far
 			;
 	}
 
-	size_t Regex::search(const std::wstring& expr, const std::wstring& text) const
+	size_t Regex::search(const string& expr, const string& text) const
 	{
 		CHECK(g_far.RegExpControl(h_regex, RECTL_COMPILE, 0, const_cast<wchar_t*>((L"/"sv + expr + L"/"sv).c_str())));
 		CHECK(g_far.RegExpControl(h_regex, RECTL_OPTIMIZE, 0, {}));
@@ -856,7 +856,7 @@ namespace Far
 		return g_far.FileFilterControl(h_filter, FFCTL_ISFILEINFILTER, 0, const_cast<PluginPanelItem*>(&panel_item)) != FALSE;
 	}
 
-	std::wstring get_absolute_path(const std::wstring& rel_path)
+	string get_absolute_path(const string& rel_path)
 	{
 		for (Buffer<wchar_t> buf(MAX_PATH); ;)
 		{
@@ -878,7 +878,7 @@ namespace Far
 		return g_far.AdvControl(&c_plugin_guid, command, param1, param2);
 	}
 
-	bool match_masks(const std::wstring& file_name, const std::wstring& masks)
+	bool match_masks(const string& file_name, const string& masks)
 	{
 		return g_fsf.ProcessName(masks.c_str(), const_cast<wchar_t*>(file_name.c_str()), 0, PN_CMPNAMELIST) != 0;
 	}
@@ -913,7 +913,7 @@ namespace Far
 		g_far.PanelControl(h_panel, FCTL_REDRAWPANEL, 0, &panel_ri);
 	}
 
-	bool panel_go_to_dir(HANDLE h_panel, const std::wstring& dir)
+	bool panel_go_to_dir(HANDLE h_panel, const string& dir)
 	{
 		FarPanelDirectory fpd{};
 		fpd.StructSize = sizeof(FarPanelDirectory);
@@ -922,7 +922,7 @@ namespace Far
 	}
 
 	// set current file on panel to file_path
-	bool panel_go_to_file(HANDLE h_panel, const std::wstring_view file_path)
+	bool panel_go_to_file(HANDLE h_panel, const string_view file_path)
 	{
 		const auto dir = extract_file_path(file_path);
 		FarPanelDirectory fpd{};
@@ -967,12 +967,12 @@ namespace Far
 		return MAKELANGID(LANG_NEUTRAL, SUBLANG_NEUTRAL);
 	}
 
-	void close_panel(HANDLE h_panel, const std::wstring& dir)
+	void close_panel(HANDLE h_panel, const string& dir)
 	{
 		g_far.PanelControl(h_panel, FCTL_CLOSEPANEL, 0, const_cast<wchar_t*>(dir.c_str()));
 	}
 
-	void open_help(const std::wstring& topic)
+	void open_help(const string& topic)
 	{
 		g_far.ShowHelp(search_and_replace(g_far.ModuleName, L"/"sv, L"\\"sv).c_str(), topic.c_str(), FHELP_SELFHELP);
 	}
@@ -1013,7 +1013,7 @@ namespace Far
 		return true;
 	}
 
-	bool Settings::set_dir(const std::wstring_view path)
+	bool Settings::set_dir(const string_view path)
 	{
 		FarSettingsValue fsv = { sizeof(FarSettingsValue) };
 		size_t dir_id_value = 0;
@@ -1031,7 +1031,7 @@ namespace Far
 		return true;
 	}
 
-	bool Settings::list_dir(std::vector<std::wstring>& result) const
+	bool Settings::list_dir(std::vector<string>& result) const
 	{
 		FarSettingsEnum fse = { sizeof(FarSettingsEnum) };
 		fse.Root = dir_id;
@@ -1060,7 +1060,7 @@ namespace Far
 		return control(SCTL_SET, &fsi) != 0;
 	}
 
-	bool Settings::set(const wchar_t* name, const std::wstring& value) const
+	bool Settings::set(const wchar_t* name, const string& value) const
 	{
 		FarSettingsItem fsi = { sizeof(FarSettingsItem) };
 		fsi.Root = dir_id;
@@ -1086,7 +1086,7 @@ namespace Far
 		return get(dir_id, name, value);
 	}
 
-	bool Settings::get(const wchar_t* name, std::wstring& value) const
+	bool Settings::get(const wchar_t* name, string& value) const
 	{
 		return get(dir_id, name, value);
 	}
@@ -1108,7 +1108,7 @@ namespace Far
 		return true;
 	}
 
-	bool Settings::get(size_t root, const wchar_t* name, std::wstring& value) const
+	bool Settings::get(size_t root, const wchar_t* name, string& value) const
 	{
 		FarSettingsItem fsi = { sizeof(FarSettingsItem) };
 		fsi.Root = root;

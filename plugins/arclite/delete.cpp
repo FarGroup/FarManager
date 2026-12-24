@@ -57,7 +57,7 @@ private:
 class ArchiveFileDeleterStream: public IOutStream, public ComBase, File
 {
 public:
-	ArchiveFileDeleterStream(const std::wstring_view file_path, const std::shared_ptr<ProgressMonitor>& progress):
+	ArchiveFileDeleterStream(const string_view file_path, const std::shared_ptr<ProgressMonitor>& progress):
 		progress(progress)
 	{
 		RETRY_OR_IGNORE_BEGIN

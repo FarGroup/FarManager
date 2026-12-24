@@ -10,14 +10,14 @@
 
 extern HINSTANCE g_h_instance;
 
-std::wstring get_system_message(HRESULT hr, DWORD lang_id = 0);
-std::wstring get_console_title();
+string get_system_message(HRESULT hr, DWORD lang_id = 0);
+string get_console_title();
 bool wait_for_single_object(HANDLE handle, DWORD timeout);
-std::wstring ansi_to_unicode(std::string_view str, unsigned code_page);
-std::string unicode_to_ansi(std::wstring_view str, unsigned code_page);
-std::wstring expand_env_vars(const std::wstring& str);
-std::wstring get_full_path_name(const std::wstring& path);
-std::wstring get_current_directory();
+string ansi_to_unicode(std::string_view str, unsigned code_page);
+std::string unicode_to_ansi(string_view str, unsigned code_page);
+string expand_env_vars(const string& str);
+string get_full_path_name(const string& path);
+string get_current_directory();
 
 class CriticalSection: NonCopyable, CRITICAL_SECTION
 {
@@ -82,9 +82,9 @@ class File: NonCopyable
 public:
 	File() noexcept;
 	~File() noexcept;
-	File(std::wstring_view file_path, DWORD desired_access, DWORD share_mode, DWORD creation_disposition, DWORD flags_and_attributes);
-	void open(std::wstring_view file_path, DWORD desired_access, DWORD share_mode, DWORD creation_disposition, DWORD flags_and_attributes);
-	bool open_nt(std::wstring_view file_path, DWORD desired_access, DWORD share_mode, DWORD creation_disposition, DWORD flags_and_attributes) noexcept;
+	File(string_view file_path, DWORD desired_access, DWORD share_mode, DWORD creation_disposition, DWORD flags_and_attributes);
+	void open(string_view file_path, DWORD desired_access, DWORD share_mode, DWORD creation_disposition, DWORD flags_and_attributes);
+	bool open_nt(string_view file_path, DWORD desired_access, DWORD share_mode, DWORD creation_disposition, DWORD flags_and_attributes) noexcept;
 	void close() noexcept;
 
 	bool is_open() const noexcept
@@ -97,7 +97,7 @@ public:
 		return h_file;
 	}
 
-	const std::wstring& path() const noexcept
+	const string& path() const noexcept
 	{
 		return m_file_path;
 	}
@@ -110,7 +110,7 @@ public:
 	bool write_nt(const void* data, size_t size, size_t& size_written) const noexcept;
 	void set_time(const FILETIME& ctime, const FILETIME& atime, const FILETIME& mtime, const FILETIME& chtime) const;
 	bool set_time_nt(const FILETIME& ctime, const FILETIME& atime, const FILETIME& mtime, const FILETIME& chtime) const noexcept;
-	bool copy_ctime_from(std::wstring_view source_file) const noexcept;
+	bool copy_ctime_from(string_view source_file) const noexcept;
 	uint64_t set_pos(int64_t offset, DWORD method = FILE_BEGIN) const;
 	bool set_pos_nt(int64_t offset, DWORD method = FILE_BEGIN, uint64_t* new_pos = {}) const noexcept;
 	void set_end() const;
@@ -123,25 +123,25 @@ public:
 		return DeviceIoControl(h_file, code, {}, 0, &data, sizeof(Type), &size_ret, {}) != 0;
 	}
 
-	static DWORD attributes(std::wstring_view file_path) noexcept;
-	static bool attributes_ex(std::wstring_view file_path, WIN32_FILE_ATTRIBUTE_DATA* ex_attrs) noexcept;
-	static bool exists(std::wstring_view file_path) noexcept;
-	static void set_attr(std::wstring_view file_path, DWORD attr);
-	static bool set_attr_nt(std::wstring_view file_path, DWORD attr) noexcept;
-	static void delete_file(std::wstring_view file_path);
-	static bool delete_file_nt(std::wstring_view file_path) noexcept;
-	static void create_dir(std::wstring_view dir_path);
-	static bool create_dir_nt(std::wstring_view dir_path) noexcept;
-	static void remove_dir(std::wstring_view dir_path);
-	static bool remove_dir_nt(std::wstring_view dir_path) noexcept;
-	static void move_file(std::wstring_view file_path, std::wstring_view new_path, DWORD flags);
-	static bool move_file_nt(std::wstring_view file_path, std::wstring_view new_path, DWORD flags) noexcept;
-	static FindData get_find_data(std::wstring_view file_path);
-	static bool get_find_data_nt(std::wstring_view file_path, FindData& find_data) noexcept;
+	static DWORD attributes(string_view file_path) noexcept;
+	static bool attributes_ex(string_view file_path, WIN32_FILE_ATTRIBUTE_DATA* ex_attrs) noexcept;
+	static bool exists(string_view file_path) noexcept;
+	static void set_attr(string_view file_path, DWORD attr);
+	static bool set_attr_nt(string_view file_path, DWORD attr) noexcept;
+	static void delete_file(string_view file_path);
+	static bool delete_file_nt(string_view file_path) noexcept;
+	static void create_dir(string_view dir_path);
+	static bool create_dir_nt(string_view dir_path) noexcept;
+	static void remove_dir(string_view dir_path);
+	static bool remove_dir_nt(string_view dir_path) noexcept;
+	static void move_file(string_view file_path, string_view new_path, DWORD flags);
+	static bool move_file_nt(string_view file_path, string_view new_path, DWORD flags) noexcept;
+	static FindData get_find_data(string_view file_path);
+	static bool get_find_data_nt(string_view file_path, FindData& find_data) noexcept;
 
 protected:
 	HANDLE h_file;
-	std::wstring m_file_path;
+	string m_file_path;
 };
 
 class Key: NonCopyable
@@ -157,22 +157,22 @@ public:
 	bool query_bool_nt(bool& value, const wchar_t* name) const noexcept;
 	unsigned query_int(const wchar_t* name) const;
 	bool query_int_nt(unsigned& value, const wchar_t* name) const noexcept;
-	std::wstring query_str(const wchar_t* name) const;
-	bool query_str_nt(std::wstring& value, const wchar_t* name) const noexcept;
+	string query_str(const wchar_t* name) const;
+	bool query_str_nt(string& value, const wchar_t* name) const noexcept;
 	ByteVector query_binary(const wchar_t* name) const;
 	bool query_binary_nt(ByteVector& value, const wchar_t* name) const noexcept;
 	void set_bool(const wchar_t* name, bool value) const;
 	bool set_bool_nt(const wchar_t* name, bool value) const noexcept;
 	void set_int(const wchar_t* name, unsigned value) const;
 	bool set_int_nt(const wchar_t* name, unsigned value) const noexcept;
-	void set_str(const wchar_t* name, const std::wstring& value) const;
-	bool set_str_nt(const wchar_t* name, const std::wstring& value) const noexcept;
+	void set_str(const wchar_t* name, const string& value) const;
+	bool set_str_nt(const wchar_t* name, const string& value) const noexcept;
 	void set_binary(const wchar_t* name, const unsigned char* value, unsigned size) const;
 	bool set_binary_nt(const wchar_t* name, const unsigned char* value, unsigned size) const noexcept;
 	void delete_value(const wchar_t* name) const;
 	bool delete_value_nt(const wchar_t* name) const noexcept;
-	std::vector<std::wstring> enum_sub_keys() const;
-	bool enum_sub_keys_nt(std::vector<std::wstring>& names) const noexcept;
+	std::vector<string> enum_sub_keys() const;
+	bool enum_sub_keys_nt(std::vector<string>& names) const noexcept;
 	void delete_sub_key(const wchar_t* name) const;
 	bool delete_sub_key_nt(const wchar_t* name) const noexcept;
 
@@ -183,7 +183,7 @@ protected:
 class FileEnum: NonCopyable
 {
 public:
-	explicit FileEnum(std::wstring_view file_mask) noexcept;
+	explicit FileEnum(string_view file_mask) noexcept;
 	~FileEnum();
 
 	bool next();
@@ -197,7 +197,7 @@ public:
 	int far_enum_cb(const PluginPanelItem& item);
 
 protected:
-	std::wstring file_mask;
+	string file_mask;
 	HANDLE h_find{ INVALID_HANDLE_VALUE };
 	FindData find_data{};
 	int n_far_items{-1};
@@ -207,10 +207,10 @@ protected:
 class DirList: public FileEnum
 {
 public:
-	explicit DirList(std::wstring_view dir_path) noexcept;
+	explicit DirList(string_view dir_path) noexcept;
 };
 
-std::wstring get_temp_path();
+string get_temp_path();
 
 class TempFile: NonCopyable
 {
@@ -218,20 +218,20 @@ public:
 	TempFile();
 	~TempFile();
 
-	std::wstring get_path() const
+	string get_path() const
 	{
 		return path;
 	}
 
 private:
-	std::wstring path;
+	string path;
 };
 
-std::wstring format_file_time(const FILETIME& file_time);
-std::wstring upcase(std::wstring_view str);
-std::wstring create_guid();
+string format_file_time(const FILETIME& file_time);
+string upcase(string_view str);
+string create_guid();
 void enable_lfh();
-std::wstring search_path(const std::wstring& file_name);
+string search_path(const string& file_name);
 
 class DisableSleepMode
 {

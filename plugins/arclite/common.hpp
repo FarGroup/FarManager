@@ -51,7 +51,7 @@ class ProgressMonitor: NonCopyable
 {
 public:
 	friend class ProgressSuspend;
-	explicit ProgressMonitor(std::wstring_view progress_title, bool progress_known = true, bool lazy = true);
+	explicit ProgressMonitor(string_view progress_title, bool progress_known = true, bool lazy = true);
 	virtual ~ProgressMonitor();
 	void update_ui(bool force = false);
 	void clean();
@@ -62,8 +62,8 @@ protected:
 	bool is_single_key(const KEY_EVENT_RECORD& key_event);
 	void handle_esc();
 
-	std::wstring progress_title;
-	std::wstring progress_text;
+	string progress_title;
+	string progress_text;
 	bool progress_known;
 	unsigned percent_done{};
 
@@ -73,7 +73,7 @@ private:
 	void display();
 
 	HANDLE h_scr{};
-	std::wstring con_title;
+	string con_title;
 	std::chrono::steady_clock::time_point time_cnt;
 	std::chrono::steady_clock::duration time_total{}, time_update;
 	bool paused{};
@@ -105,10 +105,10 @@ enum OverwriteAction { oaAsk, oaOverwrite, oaSkip, oaRename, oaAppend, oaOverwri
 
 struct OpenOptions
 {
-	std::wstring arc_path;
+	string arc_path;
 	bool detect{};
 	ArcTypes arc_types;
-	std::wstring password;
+	string password;
 	int* open_password_len{};
 	bool recursive_panel{};
 	char delete_on_close{};
@@ -116,11 +116,11 @@ struct OpenOptions
 
 struct ExtractOptions
 {
-	std::wstring dst_dir;
+	string dst_dir;
 	bool ignore_errors;
 	OverwriteAction overwrite;
 	TriState move_files;
-	std::wstring password;
+	string password;
 	TriState separate_dir;
 	bool delete_archive;
 	bool disable_delete_archive;
@@ -130,30 +130,30 @@ struct ExtractOptions
 
 struct SfxVersionInfo
 {
-	std::wstring version;
-	std::wstring comments;
-	std::wstring company_name;
-	std::wstring file_description;
-	std::wstring legal_copyright;
-	std::wstring product_name;
+	string version;
+	string comments;
+	string company_name;
+	string file_description;
+	string legal_copyright;
+	string product_name;
 };
 
 struct SfxInstallConfig
 {
-	std::wstring title;
-	std::wstring begin_prompt;
-	std::wstring progress;
-	std::wstring run_program;
-	std::wstring directory;
-	std::wstring execute_file;
-	std::wstring execute_parameters;
+	string title;
+	string begin_prompt;
+	string progress;
+	string run_program;
+	string directory;
+	string execute_file;
+	string execute_parameters;
 };
 
 struct SfxOptions
 {
-	std::wstring name;
+	string name;
 	bool replace_icon{};
-	std::wstring icon_path;
+	string icon_path;
 	bool replace_version{};
 	SfxVersionInfo ver_info;
 	bool append_install_config{};
@@ -166,24 +166,24 @@ struct ProfileOptions
 
 	ArcType arc_type;
 	unsigned level{5};
-	std::wstring levels; // format=level;...
-	std::wstring method;
+	string levels; // format=level;...
+	string method;
 	bool solid{true};
-	std::wstring password;
+	string password;
 	bool encrypt{};
 	TriState encrypt_header{ triUndef };
 	bool create_sfx{};
 	SfxOptions sfx_options;
 	bool enable_volumes{};
-	std::wstring volume_size;
+	string volume_size;
 	bool move_files{};
 	bool ignore_errors{};
-	std::wstring advanced;
+	string advanced;
 };
 
 struct UpdateOptions: ProfileOptions
 {
-	std::wstring arc_path;
+	string arc_path;
 	bool show_password{};
 	bool open_shared{};
 	OverwriteAction overwrite{oaAsk};
@@ -196,7 +196,7 @@ bool operator==(const SfxOptions& o1, const SfxOptions& o2);
 
 struct UpdateProfile
 {
-	std::wstring name;
+	string name;
 	ProfileOptions options;
 };
 
@@ -204,7 +204,7 @@ struct UpdateProfiles: std::vector<UpdateProfile>
 {
 	void load();
 	void save() const;
-	unsigned find_by_name(std::wstring_view name) const;
+	unsigned find_by_name(string_view name) const;
 	unsigned find_by_options(const UpdateOptions& options) const;
 	void sort_by_name();
 	void update(std::wstring_view name, const UpdateOptions& options);
@@ -212,17 +212,17 @@ struct UpdateProfiles: std::vector<UpdateProfile>
 
 struct Attr
 {
-	std::wstring name;
-	std::wstring value;
+	string name;
+	string value;
 	bool ignore_value_length{};
 };
 
 using AttrList = std::list<Attr>;
 
 unsigned calc_percent(UInt64 completed, UInt64 total);
-UInt64 get_module_version(const std::wstring& file_path);
-UInt64 parse_size_string(std::wstring_view str);
+UInt64 get_module_version(const string& file_path);
+UInt64 parse_size_string(string_view str);
 DWORD translate_seek_method(UInt32 seek_origin);
-std::wstring expand_macros(std::wstring_view text);
-std::wstring load_file(std::wstring_view file_path, unsigned* code_page = {});
-std::wstring auto_rename(std::wstring_view file_path);
+string expand_macros(string_view text);
+string load_file(string_view file_path, unsigned* code_page = {});
+string auto_rename(string_view file_path);

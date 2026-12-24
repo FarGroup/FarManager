@@ -20,25 +20,25 @@ struct Error
 	{
 	}
 
-	Error(HRESULT code, const std::wstring_view message, const char* file, int line):
+	Error(HRESULT code, const string_view message, const char* file, int line):
 		code(code),
-		messages{ std::wstring(message) },
+		messages{ string(message) },
 		file(file),
 		line(line)
 	{
 	}
 
-	Error(const std::wstring_view message, const char* file, int line):
+	Error(const string_view message, const char* file, int line):
 		code(E_MESSAGE),
-		messages{ std::wstring(message) },
+		messages{ string(message) },
 		file(file),
 		line(line)
 	{
 	}
 
-	Error(const std::wstring_view message1, const std::wstring_view message2, const char* file, int line):
+	Error(const string_view message1, const string_view message2, const char* file, int line):
 		code(E_MESSAGE),
-		messages{ std::wstring(message1), std::wstring(message2) },
+		messages{ string(message1), string(message2) },
 		file(file),
 		line(line)
 	{
@@ -53,7 +53,7 @@ struct Error
 		messages.emplace_back(message.begin(), message.end());
 	}
 
-	void SetResults(std::list<std::wstring>&& errs, std::list<std::wstring>&& wrns)
+	void SetResults(std::list<string>&& errs, std::list<string>&& wrns)
 	{
 		messages = errs; warnings = wrns;
 		code = messages.empty()? (warnings.empty()? NO_ERROR : S_FALSE) : E_MESSAGE;
@@ -77,9 +77,9 @@ struct Error
 	}
 
 	HRESULT code;
-	std::list<std::wstring> objects;
-	std::list<std::wstring> messages;
-	std::list<std::wstring> warnings;
+	std::list<string> objects;
+	std::list<string> messages;
+	std::list<string> warnings;
 	const char* file;
 	int line;
 };

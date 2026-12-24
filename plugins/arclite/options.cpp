@@ -27,13 +27,13 @@ static const auto
 	adv_v = "adv"sv,
 	true_v = "true"sv;
 
-static std::wstring utf8_to_wstring(const std::string_view view)
+static string utf8_to_wstring(const std::string_view view)
 {
 	auto nw = MultiByteToWideChar(CP_UTF8, 0, view.data(), static_cast<int>(view.size()), {}, 0);
 	if (nw <= 0)
 		return {};
 
-	std::wstring ret(static_cast<size_t>(nw), L'\0');
+	string ret(static_cast<size_t>(nw), L'\0');
 	MultiByteToWideChar(CP_UTF8, 0, view.data(), static_cast<int>(view.size()), &ret.front(), nw);
 	return ret;
 }
@@ -134,7 +134,7 @@ public:
 		return Rt::Continue;
 	}
 
-	bool parse(const std::wstring_view xml_name) const
+	bool parse(const string_view xml_name) const
 	{
 		File file;
 		if (!file.open_nt(xml_name, FILE_READ_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, OPEN_EXISTING, 0))
@@ -194,13 +194,13 @@ public:
 			return def_value;
 	}
 
-	std::wstring get_str(const wchar_t* name, const std::wstring_view def_value) const
+	string get_str(const wchar_t* name, const string_view def_value) const
 	{
-		std::wstring value;
+		string value;
 		if (get(name, value))
 			return value;
 		else
-			return std::wstring{ def_value };
+			return string{ def_value };
 	}
 
 	ByteVector get_binary(const wchar_t* name, const ByteVector& def_value) const
@@ -228,7 +228,7 @@ public:
 			set(name, value? 1 : 0);
 	}
 
-	void set_str(const wchar_t* name, const std::wstring& value, const std::wstring_view def_value) const
+	void set_str(const wchar_t* name, const string& value, const string_view def_value) const
 	{
 		if (value == def_value)
 			del(name);
@@ -418,10 +418,10 @@ void Options::save() const
 
 UpdateProfiles g_profiles;
 
-const std::wstring_view
+const string_view
 	c_profiles_key_name = L"profiles"sv;
 
-static std::wstring get_profile_key_name(const std::wstring_view name)
+static string get_profile_key_name(const string_view name)
 {
 	return add_trailing_slash(c_profiles_key_name) + name;
 }
@@ -437,7 +437,7 @@ void UpdateProfiles::load()
 	OptionsKey key;
 	key.create();
 	key.set_dir(c_profiles_key_name);
-	std::vector<std::wstring> profile_names;
+	std::vector<string> profile_names;
 	key.list_dir(profile_names);
 	ProfileOptions def_profile_options;
 
@@ -472,7 +472,7 @@ void UpdateProfiles::save() const
 	OptionsKey key;
 	key.create();
 	key.set_dir(c_profiles_key_name);
-	std::vector<std::wstring> profile_names;
+	std::vector<string> profile_names;
 	key.list_dir(profile_names);
 
 	for (const auto& name: profile_names)
@@ -502,7 +502,7 @@ void UpdateProfiles::save() const
 	}
 }
 
-unsigned UpdateProfiles::find_by_name(const std::wstring_view name) const
+unsigned UpdateProfiles::find_by_name(const string_view name) const
 {
 	unsigned idx;
 	for (idx = 0; idx < size() && !equal_icase(at(idx).name, name); ++idx) {}

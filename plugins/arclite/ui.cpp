@@ -14,12 +14,12 @@ static const auto
 	first_delay = 500ms,
 	update_delay = 500ms;
 
-std::wstring get_error_dlg_title()
+string get_error_dlg_title()
 {
 	return Far::get_msg(MSG_PLUGIN_NAME);
 }
 
-ProgressMonitor::ProgressMonitor(const std::wstring_view progress_title, bool progress_known, bool lazy):
+ProgressMonitor::ProgressMonitor(const string_view progress_title, bool progress_known, bool lazy):
 	progress_title(progress_title),
 	progress_known(progress_known),
 	time_cnt{ std::chrono::steady_clock::now() },
@@ -37,7 +37,7 @@ ProgressMonitor::~ProgressMonitor()
 void ProgressMonitor::display()
 {
 	do_update_ui();
-	std::wstring title;
+	string title;
 
 	if (progress_known)
 	{
@@ -174,7 +174,7 @@ std::chrono::steady_clock::duration ProgressMonitor::time_elapsed()
 	return time_total;
 }
 
-static std::span<const std::wstring> get_suffixes(int start)
+static std::span<const string> get_suffixes(int start)
 {
 	static const int msg_ids[]
 	{
@@ -193,28 +193,28 @@ static std::span<const std::wstring> get_suffixes(int start)
 		MSG_SUFFIX_SPEED_TB,
 	};
 
-	static std::wstring msg_texts[std::size(msg_ids)];
-	static std::wstring suffixes[std::size(msg_ids)];
+	static string msg_texts[std::size(msg_ids)];
+	static string suffixes[std::size(msg_ids)];
 
 	if (Far::get_msg(msg_ids[0]) != msg_texts[0])
 	{
 		for (size_t i = 0; i != std::size(msg_ids); ++i)
 		{
 			auto msg_id = msg_ids[i];
-			suffixes[i] = (msg_texts[i] = msg_id >= 0? Far::get_msg(msg_id) : std::wstring{}).c_str();
+			suffixes[i] = (msg_texts[i] = msg_id >= 0? Far::get_msg(msg_id) : string{}).c_str();
 		}
 	}
 
 	return { suffixes + start, std::size(suffixes) - start };
 }
 
-std::span<const std::wstring> get_size_suffixes() { return get_suffixes(1 + 0); }
-std::span<const std::wstring> get_speed_suffixes() { return get_suffixes(1 + 5); }
+std::span<const string> get_size_suffixes() { return get_suffixes(1 + 0); }
+std::span<const string> get_speed_suffixes() { return get_suffixes(1 + 5); }
 
 class PasswordDialog: public Far::Dialog
 {
 public:
-	PasswordDialog(std::wstring& password, const std::wstring_view arc_path):
+	PasswordDialog(string& password, const string_view arc_path):
 		Dialog(Far::get_msg(MSG_PASSWORD_TITLE), &c_password_dialog_guid, c_client_xs),
 		arc_path(arc_path),
 		password(password)
@@ -255,15 +255,15 @@ private:
 		c_client_xs = 60
 	};
 
-	std::wstring arc_path;
-	std::wstring& password;
+	string arc_path;
+	string& password;
 
 	size_t password_ctrl_id{};
 	size_t ok_ctrl_id{};
 	size_t cancel_ctrl_id{};
 };
 
-bool password_dialog(std::wstring& password, const std::wstring_view arc_path)
+bool password_dialog(string& password, const string_view arc_path)
 {
 	return PasswordDialog(password, arc_path).show();
 }
@@ -273,7 +273,7 @@ bool password_dialog(std::wstring& password, const std::wstring_view arc_path)
 class OverwriteDialog: public Far::Dialog
 {
 public:
-	OverwriteDialog(const std::wstring_view file_path, const OverwriteFileInfo& src_file_info, const OverwriteFileInfo& dst_file_info, OverwriteDialogKind kind, OverwriteOptions& options):
+	OverwriteDialog(const string_view file_path, const OverwriteFileInfo& src_file_info, const OverwriteFileInfo& dst_file_info, OverwriteDialogKind kind, OverwriteOptions& options):
 		Dialog(Far::get_msg(MSG_OVERWRITE_DLG_TITLE), &c_overwrite_dialog_guid, c_client_xs, {}, FDLG_WARNING),
 		file_path(file_path),
 		src_file_info(src_file_info),
@@ -379,7 +379,7 @@ private:
 		c_client_xs = 60
 	};
 
-	std::wstring file_path;
+	string file_path;
 	OverwriteFileInfo src_file_info;
 	OverwriteFileInfo dst_file_info;
 	OverwriteDialogKind kind;
@@ -393,7 +393,7 @@ private:
 	size_t cancel_ctrl_id{};
 };
 
-bool overwrite_dialog(const std::wstring_view file_path, const OverwriteFileInfo& src_file_info, const OverwriteFileInfo& dst_file_info, OverwriteDialogKind kind, OverwriteOptions& options)
+bool overwrite_dialog(const string_view file_path, const OverwriteFileInfo& src_file_info, const OverwriteFileInfo& dst_file_info, OverwriteDialogKind kind, OverwriteOptions& options)
 {
 	return OverwriteDialog(file_path, src_file_info, dst_file_info, kind, options).show();
 }
@@ -611,7 +611,7 @@ void show_error_log(const ErrorLog& error_log)
 
 	const wchar_t sig = 0xFEFF;
 	file.write(&sig, sizeof(sig));
-	std::wstring line;
+	string line;
 	for (const auto& error: error_log)
 	{
 		line.clear();
@@ -623,7 +623,7 @@ void show_error_log(const ErrorLog& error_log)
 		}
 		for (const auto& o: error.objects)
 			line.append(o).append(1, L'\n');
-		std::wstring indent;
+		string indent;
 		if (!error.messages.empty() && (!error.objects.empty() || !error.warnings.empty()))
 		{
 			line.append(Far::get_msg(MSG_KPID_ERRORFLAGS)).append(L":\n"sv);
@@ -767,7 +767,7 @@ const CompressionLevel c_levels[]
 struct CompressionMethod
 {
 	unsigned name_id;
-	std::wstring_view value;
+	string_view value;
 };
 
 const CompressionMethod c_methods[]
@@ -779,7 +779,7 @@ const CompressionMethod c_methods[]
 	{ MSG_COMPRESSION_METHOD_DEFLATE64, c_method_deflate64 },
 };
 
-static bool is_SWFu(const std::wstring& fname)
+static bool is_SWFu(const string& fname)
 {
 	bool unpacked_swf = false;
 	File file;
@@ -818,7 +818,7 @@ public:
 			if (ArcAPI::formats().contains(m_options.arc_type))
 				old_ext = ArcAPI::formats().at(m_options.arc_type).default_extension();
 
-			std::vector<std::wstring> profile_names;
+			std::vector<string> profile_names;
 			profile_names.reserve(profiles.size() + 1);
 			auto profile_idx = static_cast<unsigned>(profiles.size());
 
@@ -892,7 +892,7 @@ public:
 
 				return less_icase(a_format.name, b_format.name);
 			});
-			std::vector<std::wstring> other_format_names;
+			std::vector<string> other_format_names;
 			other_format_names.reserve(other_formats.size());
 			unsigned other_format_index = 0;
 			bool found = false;
@@ -917,7 +917,7 @@ public:
 		}
 
 		label(Far::get_msg(MSG_UPDATE_DLG_LEVEL));
-		std::vector<std::wstring> level_names;
+		std::vector<string> level_names;
 		size_t level_sel = 0;
 		for (size_t i = 0; i != std::size(c_levels); ++i)
 		{
@@ -930,14 +930,14 @@ public:
 
 		label(Far::get_msg(MSG_UPDATE_DLG_METHOD));
 		const auto method = m_options.method.empty() && m_options.arc_type == c_7z? c_methods[1].value : m_options.method;
-		std::vector<std::wstring> method_names;
+		std::vector<string> method_names;
 		const auto sizeMethods = std::size(c_methods) + ArcAPI::Count7zCodecs();
 		method_names.reserve(sizeMethods);
 		const auto& codecs = ArcAPI::codecs();
 		unsigned method_sel = 0;
 		for (unsigned i = 0; i < sizeMethods; ++i)
 		{
-			std::wstring method_name{ i < std::size(c_methods)? c_methods[i].value : codecs[i - std::size(c_methods)].Name };
+			string method_name{ i < std::size(c_methods)? c_methods[i].value : codecs[i - std::size(c_methods)].Name };
 			if (method == method_name)
 				method_sel = i;
 			if (i < std::size(c_methods))
@@ -1029,9 +1029,9 @@ public:
 	}
 
 private:
-	std::wstring get_default_ext() const
+	string get_default_ext() const
 	{
-		std::wstring ext;
+		string ext;
 		bool create_sfx = get_check(create_sfx_ctrl_id);
 		bool enable_volumes = get_check(enable_volumes_ctrl_id);
 		if (ArcAPI::formats().contains(arc_type))
@@ -1198,7 +1198,7 @@ private:
 		enable(move_files_ctrl_id, !get_check(enable_filter_ctrl_id));
 	}
 
-	std::wstring eval_arc_path() const
+	string eval_arc_path() const
 	{
 		auto arc_path = expand_env_vars(search_and_replace(expand_macros(strip(get_text(arc_path_ctrl_id))), L"\""sv, {}));
 		if (arc_path.empty() || arc_path.back() == L'\\')
@@ -1531,7 +1531,7 @@ private:
 		}
 		else if (new_arc && msg == DN_BTNCLICK && static_cast<size_t>(param1) == save_profile_ctrl_id)
 		{
-			std::wstring name;
+			string name;
 			UpdateOptions options;
 			read_controls(options);
 			unsigned profile_idx = profiles.find_by_options(options);
@@ -1666,7 +1666,7 @@ private:
 
 	bool new_arc;
 	bool multifile;
-	std::wstring default_arc_name;
+	string default_arc_name;
 	std::vector<ArcType> main_formats;
 	std::vector<ArcType> other_formats;
 	UpdateOptions& m_options;
@@ -1705,7 +1705,7 @@ private:
 	size_t cancel_ctrl_id{};
 	size_t save_params_ctrl_id{};
 
-	std::wstring old_ext;
+	string old_ext;
 	ArcType arc_type;
 	unsigned level;
 };
@@ -1719,14 +1719,14 @@ bool update_dialog(bool new_arc, bool multifile, UpdateOptions& options, UpdateP
 class MultiSelectDialog: public Far::Dialog
 {
 public:
-	MultiSelectDialog(const std::wstring_view title, const std::wstring_view items_str, std::wstring& selected_str):
+	MultiSelectDialog(const string_view title, const string_view items_str, string& selected_str):
 		Dialog(title, &c_multi_select_dialog_guid, 1),
 		items_str(items_str),
 		selected_str(selected_str)
 	{
 	}
 
-	MultiSelectDialog(const std::wstring_view title, const std::wstring_view items_str):
+	MultiSelectDialog(const string_view title, const string_view items_str):
 		Dialog(title, &c_multi_select_dialog_guid, 1),
 		read_only{ true },
 		items_str(items_str),
@@ -1738,13 +1738,13 @@ public:
 	{
 		struct ItemCompare
 		{
-			bool operator()(const std::wstring_view a, const std::wstring_view b) const
+			bool operator()(const string_view a, const string_view b) const
 			{
 				return less_icase(a, b);
 			}
 		};
 
-		std::set<std::wstring, ItemCompare> selected_items;
+		std::set<string, ItemCompare> selected_items;
 		if (!read_only)
 		{
 			const auto split_selected_str = split_to_list(selected_str, L",;"sv);
@@ -1797,7 +1797,7 @@ public:
 	}
 
 private:
-	std::vector<size_t> estimate_column_widths(const std::vector<std::wstring>& dialog_items)
+	std::vector<size_t> estimate_column_widths(const std::vector<string>& dialog_items)
 	{
 		SMALL_RECT console_rect;
 		double window_ratio;
@@ -1866,10 +1866,10 @@ private:
 	}
 
 	bool read_only{};
-	std::wstring items_str;
-	std::wstring& selected_str;
+	string items_str;
+	string& selected_str;
 
-	std::vector<std::wstring> m_items;
+	std::vector<string> m_items;
 	size_t first_item_ctrl_id{};
 
 	size_t ok_ctrl_id{};
@@ -1923,9 +1923,9 @@ public:
 	}
 
 private:
-	std::wstring get_masks(size_t lib_index)
+	string get_masks(size_t lib_index)
 	{
-		std::wstring masks;
+		string masks;
 		for (auto format_iter = ArcAPI::formats().cbegin(); format_iter != ArcAPI::formats().cend(); ++format_iter)
 		{
 			const ArcFormat& format = format_iter->second;
@@ -1940,9 +1940,9 @@ private:
 		return masks;
 	}
 
-	std::wstring get_formats(size_t lib_index)
+	string get_formats(size_t lib_index)
 	{
-		std::wstring formats;
+		string formats;
 		for (const auto& [_, format]: ArcAPI::formats())
 		{
 			if (static_cast<size_t>(format.lib_index) == lib_index)
@@ -2007,7 +2007,7 @@ private:
 	std::map<intptr_t, size_t> mask_btn_map;
 };
 
-static size_t llen(const std::wstring_view label)
+static size_t llen(const string_view label)
 {
 	auto len = label.size();
 	if (label.find(L'&') != label.npos) // BUGBUG this is wrong
@@ -2092,12 +2092,12 @@ public:
 		new_line();
 		label(cp_label_oem);
 		spacer(1);
-		const auto tmp1 = settings.oemCP? uint_to_str(settings.oemCP) : std::wstring{};
+		const auto tmp1 = settings.oemCP? uint_to_str(settings.oemCP) : string{};
 		oemCP_ctrl_id = edit_box(tmp1, 5);
 		pad(cp_label_oem_size + 1 + 5 + (width - cp_total) / 2);
 		label(cp_label_ansi);
 		spacer(1);
-		const auto tmp2 = settings.ansiCP? uint_to_str(settings.ansiCP) : std::wstring{};
+		const auto tmp2 = settings.ansiCP? uint_to_str(settings.ansiCP) : string{};
 		ansiCP_ctrl_id = edit_box(tmp2, 5);
 		pad(width - llen(cp_label_save) - checkbox_extra);
 		saveCPs_ctrl_id = check_box(cp_label_save, settings.saveCP);
@@ -2234,7 +2234,7 @@ private:
 	void generate_masks() const
 	{
 		const ArcFormats& arc_formats = ArcAPI::formats();
-		std::wstring masks;
+		string masks;
 
 		for (const auto& arc_type_format: arc_formats)
 			for (const auto& ext: arc_type_format.second.extension_list)
@@ -2250,17 +2250,17 @@ private:
 		set_text(include_masks_ctrl_id, Options().include_masks);
 	}
 
-	std::wstring get_available_formats()
+	string get_available_formats()
 	{
 		const ArcFormats& arc_formats = ArcAPI::formats();
-		std::vector<std::wstring> format_list;
+		std::vector<string> format_list;
 		format_list.reserve(arc_formats.size());
 
 		for (const auto& arc_type_format: arc_formats)
 			format_list.push_back(arc_type_format.second.name);
 
 		std::ranges::sort(format_list, {}, upcase);
-		std::wstring formats;
+		string formats;
 
 		for (const auto& format_name: format_list)
 		{
