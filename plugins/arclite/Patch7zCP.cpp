@@ -97,15 +97,22 @@ static bool patch_IAT(void** ppIAT, void* pf)
 	return true;
 }
 
-static bool patch_7z_dll()
+enum class status
+{
+	patched,
+	failed,
+	dll_not_loaded,
+};
+
+static status patch_7z_dll()
 {
 	const auto hm = GetModuleHandle(L"7z.dll");
 	if (!hm)
-		return false;
+		return status::dll_not_loaded;
 
 	auto pinh = PinhFromImageBase(hm);
 	if (pinh->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].Size <= 0)
-		return false;
+		return status::failed;
 
 	int n_patched = 0;
 	auto pid = PFromRva<PIMAGE_IMPORT_DESCRIPTOR>(hm, pinh->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT].VirtualAddress);
@@ -143,7 +150,7 @@ static bool patch_7z_dll()
 		++pid;
 	}
 
-	return n_patched > 0;
+	return n_patched? status::patched : status::failed;
 }
 
 static bool is_valid_cp(UINT cp)
@@ -171,7 +178,7 @@ void Patch7zCP::SetCP(UINT oemCP, UINT ansiCP)
 
 	if (!patched_7z_dll && (orig_oemCP != oemCP || orig_ansiCP != ansiCP))
 	{
-		patch_7z_dll();
-		patched_7z_dll = true;
+		if (patch_7z_dll() != status::dll_not_loaded)
+			patched_7z_dll = true;
 	}
 }
