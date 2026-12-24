@@ -394,7 +394,7 @@ void Options::load()
 	GET_VALUE_XML(strict_case, bool);
 #undef GET_VALUE
 #undef GET_VALUE_XML
-};
+}
 
 void Options::save() const
 {

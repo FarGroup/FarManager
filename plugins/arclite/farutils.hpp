@@ -314,4 +314,4 @@ namespace Far
 	};
 
 	const ArclitePrivateInfo* get_system_functions();
-};
+}

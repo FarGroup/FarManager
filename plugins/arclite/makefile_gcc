@@ -65,7 +65,12 @@ ifdef USEDEP
 include $(OBJDIR)/$(NAME).dep
 endif
 
-CPPFLAGS += -Wno-non-virtual-dtor -Wno-error=pedantic -Werror=old-style-cast
+# This should be the default one day
+CPPFLAGS += -Werror=old-style-cast
+# This is ok for COM
+CPPFLAGS += -Wno-non-virtual-dtor
+# BUGBUG
+CPPFLAGS += -Wno-cast-align
 
 include ../makefile_gcc_target_inc
 

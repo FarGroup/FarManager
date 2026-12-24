@@ -252,7 +252,7 @@ bool File::write_nt(const void* data, size_t size, size_t& size_written) noexcep
 void File::set_time(const FILETIME& ctime, const FILETIME& atime, const FILETIME& mtime, const FILETIME& chtime)
 {
 	CHECK_FILE(set_time_nt(ctime, atime, mtime, chtime), m_file_path);
-};
+}
 
 bool File::set_time_nt(const FILETIME& ctime, const FILETIME& atime, const FILETIME& mtime, const FILETIME& chtime) noexcept
 {
@@ -285,7 +285,7 @@ bool File::set_time_nt(const FILETIME& ctime, const FILETIME& atime, const FILET
 	}
 
 	return SetFileTime(h_file, &ctime, &atime, &mtime) != 0;
-};
+}
 
 bool File::copy_ctime_from(const std::wstring& source_file) noexcept
 {

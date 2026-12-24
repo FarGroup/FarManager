@@ -1137,4 +1137,4 @@ namespace Far
 	{
 		return static_cast<const ArclitePrivateInfo*>(g_far.Private);
 	}
-};
+}
