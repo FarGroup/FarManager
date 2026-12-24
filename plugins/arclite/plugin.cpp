@@ -190,7 +190,7 @@ public:
 		i.last_write_time = { 0, 0 }; //
 		i.alt_file_name.clear();       // not used in set_partition()
 
-		i.user_data = (void*)(uintptr_t)(index);
+		i.user_data = reinterpret_cast<void*>(static_cast<uintptr_t>(index));
 		return true;
 	}
 	//
@@ -200,7 +200,7 @@ public:
 			return false;
 		if (!i.file_size || i.file_size != i.pack_size || (i.file_attributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
 			return false;
-		const auto index = (UInt32)(size_t)i.user_data;
+		const auto index = static_cast<UInt32>(reinterpret_cast<size_t>(i.user_data));
 		const auto off = archive->get_offset(index);
 		if (off == ~0ULL)
 			return false;
@@ -337,7 +337,7 @@ public:
 		if (new_idx != part_idx)
 		{
 			Far::PanelItem p_item;
-			if (!part_index_to_item((UInt32)new_idx, p_item) || !set_partition(p_item))
+			if (!part_index_to_item(static_cast<UInt32>(new_idx), p_item) || !set_partition(p_item))
 				FAIL(E_ABORT);
 		}
 
@@ -1538,7 +1538,7 @@ HANDLE WINAPI OpenW(const OpenInfo* info)
 			unsigned extract_menu_id = menu_items.add(Far::get_msg(MSG_MENU_EXTRACT));
 			unsigned test_menu_id = menu_items.add(Far::get_msg(MSG_MENU_TEST));
 			unsigned sfx_convert_menu_id = menu_items.add(Far::get_msg(MSG_MENU_SFX_CONVERT));
-			auto item = (unsigned)Far::menu(c_main_menu_guid, Far::get_msg(MSG_PLUGIN_NAME), menu_items, L"Contents");
+			auto item = static_cast<unsigned>(Far::menu(c_main_menu_guid, Far::get_msg(MSG_PLUGIN_NAME), menu_items, L"Contents"));
 			if (item == open_menu_id || item == detect_menu_id)
 			{
 				OpenOptions options;
@@ -1872,8 +1872,8 @@ intptr_t WINAPI ConfigureW(const struct ConfigureInfo* info)
 		settings.disabled_formats = g_options.disabled_formats;
 		settings.pgdn_formats = g_options.pgdn_formats;
 		settings.saveCP = g_options.saveCP;
-		settings.oemCP = (UINT)g_options.oemCP;
-		settings.ansiCP = (UINT)g_options.ansiCP;
+		settings.oemCP = static_cast<UINT>(g_options.oemCP);
+		settings.ansiCP = static_cast<UINT>(g_options.ansiCP);
 		if (settings_dialog(settings))
 		{
 			g_options.handle_create = settings.handle_create;

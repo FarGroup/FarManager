@@ -420,11 +420,11 @@ public:
 		case VT_UI8:
 			return uhVal.QuadPart;
 		case VT_I4:
-			return (UInt64)lVal;
+			return static_cast<UInt64>(lVal);
 		case VT_INT:
-			return (UInt64)intVal;
+			return static_cast<UInt64>(intVal);
 		case VT_I8:
-			return (UInt64)hVal.QuadPart;
+			return static_cast<UInt64>(hVal.QuadPart);
 		default:
 			FAIL(E_INVALIDARG);
 		}

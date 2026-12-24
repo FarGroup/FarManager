@@ -90,7 +90,7 @@ HRESULT ArcLib::get_uint_prop(UInt32 index, PROPID prop_id, UInt32& value) const
 		return res;
 	if (!prop.is_uint())
 		return E_FAIL;
-	value = (UInt32)prop.get_uint();
+	value = static_cast<UInt32>(prop.get_uint());
 	return S_OK;
 }
 
@@ -201,14 +201,14 @@ std::wstring ArcChain::to_string() const
 static bool GetCoderInfo(Func_GetMethodProperty getMethodProperty, UInt32 index, CDllCodecInfo& info)
 {
 	info.DecoderIsAssigned = info.EncoderIsAssigned = false;
-	std::fill((char*)&info.Decoder, sizeof(info.Decoder) + (char*)&info.Decoder, 0);
+	std::fill(reinterpret_cast<char*>(&info.Decoder), sizeof(info.Decoder) + reinterpret_cast<char*>(&info.Decoder), 0);
 	info.Encoder = info.Decoder;
 	PropVariant prop1, prop2, prop3, prop4;
 	if (S_OK != getMethodProperty(index, NMethodPropID::kDecoder, prop1.ref()))
 		return false;
 	if (prop1.vt != VT_EMPTY)
 	{
-		if (prop1.vt != VT_BSTR || (size_t)SysStringByteLen(prop1.bstrVal) < sizeof(CLSID))
+		if (prop1.vt != VT_BSTR || static_cast<size_t>(SysStringByteLen(prop1.bstrVal)) < sizeof(CLSID))
 			return false;
 		info.Decoder = *reinterpret_cast<const GUID*>(prop1.bstrVal);
 		info.DecoderIsAssigned = true;
@@ -217,7 +217,7 @@ static bool GetCoderInfo(Func_GetMethodProperty getMethodProperty, UInt32 index,
 		return false;
 	if (prop2.vt != VT_EMPTY)
 	{
-		if (prop2.vt != VT_BSTR || (size_t)SysStringByteLen(prop2.bstrVal) < sizeof(CLSID))
+		if (prop2.vt != VT_BSTR || static_cast<size_t>(SysStringByteLen(prop2.bstrVal)) < sizeof(CLSID))
 			return false;
 		info.Encoder = *reinterpret_cast<const GUID*>(prop2.bstrVal);
 		info.EncoderIsAssigned = true;
@@ -324,7 +324,7 @@ public:
 		if (propID == NMethodPropID::kDecoderIsAssigned || propID == NMethodPropID::kEncoderIsAssigned)
 		{
 			PropVariant prop;
-			prop = (bool)((propID == NMethodPropID::kDecoderIsAssigned)? ci.DecoderIsAssigned : ci.EncoderIsAssigned);
+			prop = propID == NMethodPropID::kDecoderIsAssigned? ci.DecoderIsAssigned : ci.EncoderIsAssigned;
 			prop.detach(value);
 			return S_OK;
 		}
@@ -340,9 +340,9 @@ public:
 		{
 			const auto& lib = libs_[ci.LibIndex];
 			if (lib.CreateDecoder)
-				return lib.CreateDecoder(ci.CodecIndex, iid, (void**)coder);
+				return lib.CreateDecoder(ci.CodecIndex, iid, reinterpret_cast<void**>(coder));
 			else
-				return lib.CreateObject(&ci.Decoder, iid, (void**)coder);
+				return lib.CreateObject(&ci.Decoder, iid, reinterpret_cast<void**>(coder));
 		}
 
 		return S_OK;
@@ -356,9 +356,9 @@ public:
 		{
 			const auto& lib = libs_[ci.LibIndex];
 			if (lib.CreateEncoder)
-				return lib.CreateEncoder(ci.CodecIndex, iid, (void**)coder);
+				return lib.CreateEncoder(ci.CodecIndex, iid, reinterpret_cast<void**>(coder));
 			else
-				return lib.CreateObject(&ci.Encoder, iid, (void**)coder);
+				return lib.CreateObject(&ci.Encoder, iid, reinterpret_cast<void**>(coder));
 		}
 
 		return S_OK;
@@ -737,7 +737,7 @@ void ArcAPI::load()
 				}
 			}
 
-			format.lib_index = (int)i;
+			format.lib_index = static_cast<int>(i);
 			format.FormatIndex = idx;
 
 			format.NewInterface = arc_lib.get_uint_prop(idx, NArchive::NHandlerPropID::kFlags, format.Flags) == S_OK;
@@ -998,8 +998,8 @@ UInt32 Archive::find_dir(const std::wstring& path)
 			dir_info.name.assign(path.data() + begin_pos, end_pos - begin_pos);
 			FileIndexRange fi_range = std::equal_range(file_list_index.begin(), file_list_index.end(), -1, [&](UInt32 left, UInt32 right) -> bool
 			{
-				const ArcFileInfo& fi_left = left == (UInt32)-1? dir_info : file_list[left];
-				const ArcFileInfo& fi_right = right == (UInt32)-1? dir_info : file_list[right];
+				const ArcFileInfo& fi_left = left == static_cast<UInt32>(-1)? dir_info : file_list[left];
+				const ArcFileInfo& fi_right = right == static_cast<UInt32>(-1)? dir_info : file_list[right];
 				return fi_left < fi_right;
 			});
 			if (fi_range.first == fi_range.second)
@@ -1020,8 +1020,8 @@ FileIndexRange Archive::get_dir_list(UInt32 dir_index)
 	file_info.parent = dir_index;
 	FileIndexRange index_range = std::equal_range(file_list_index.begin(), file_list_index.end(), -1, [&](UInt32 left, UInt32 right) -> bool
 	{
-		const ArcFileInfo& fi_left = left == (UInt32)-1? file_info : file_list[left];
-		const ArcFileInfo& fi_right = right == (UInt32)-1? file_info : file_list[right];
+		const ArcFileInfo& fi_left = left == static_cast<UInt32>(-1)? file_info : file_list[left];
+		const ArcFileInfo& fi_right = right == static_cast<UInt32>(-1)? file_info : file_list[right];
 		return fi_left.parent < fi_right.parent;
 	});
 

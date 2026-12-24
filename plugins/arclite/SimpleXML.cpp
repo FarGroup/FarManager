@@ -298,7 +298,7 @@ namespace SimpleXML
 #if defined(_WIN32) && defined(_MSC_VER) && defined(_DEBUG)
 			char out[256];
 			wsprintfA(out, "SimpleXML parser%s failed: off=%d err=%s\n",
-				attr? "(attr)" : "", (int)(ex.ps - xml), err_text(ex.ret)
+				attr? "(attr)" : "", static_cast<int>(ex.ps - xml), err_text(ex.ret)
 			);
 			OutputDebugStringA(out);
 #endif

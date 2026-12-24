@@ -410,7 +410,7 @@ bool Archive::open(IInStream* stream, const ArcType& type, const bool allow_tail
 	if (allow_tail && ArcAPI::formats().at(type).Flags_PreArc())
 	{
 		ComObject<IArchiveAllowTail> allowTail;
-		in_arc->QueryInterface(IID_IArchiveAllowTail, (void**)&allowTail);
+		in_arc->QueryInterface(IID_IArchiveAllowTail, reinterpret_cast<void**>(&allowTail));
 		if (allowTail)
 			allowTail->AllowTail(TRUE);
 	}
@@ -473,7 +473,7 @@ static bool accepted_signature(
 			return true;
 		if (pos + check_size < size)
 			pos = size - check_size;
-		tail = { (const char*)buffer + pos, size - pos };
+		tail = { reinterpret_cast<const char*>(buffer) + pos, size - pos };
 	}
 	else
 	{
@@ -483,13 +483,13 @@ static bool accepted_signature(
 		UInt64 cur_pos;
 		if (S_OK != stream->Seek(0, STREAM_SEEK_CUR, &cur_pos))
 			return false;
-		if (S_OK == stream->Seek(-(Int64)check_size, STREAM_SEEK_END, nullptr))
+		if (S_OK == stream->Seek(-static_cast<Int64>(check_size), STREAM_SEEK_END, nullptr))
 		{
 			UInt32 nr;
 			if (S_OK == stream->Read(buf.get(), check_size, &nr) && nr == check_size)
-				tail = { (const char*)buffer, check_size - min_EOCD + zip_EOCD_sig.size() };
+				tail = { reinterpret_cast<const char*>(buffer), check_size - min_EOCD + zip_EOCD_sig.size() };
 		}
-		stream->Seek((Int64)cur_pos, STREAM_SEEK_SET, nullptr);
+		stream->Seek(static_cast<Int64>(cur_pos), STREAM_SEEK_SET, nullptr);
 	}
 	if (!tail.empty())
 	{
@@ -606,7 +606,7 @@ UInt64 Archive::get_skip_header(IInStream* stream, const ArcType& type)
 	if (ArcAPI::formats().at(type).Flags_PreArc())
 	{
 		ComObject<IArchiveAllowTail> allowTail;
-		in_arc->QueryInterface(IID_IArchiveAllowTail, (void**)&allowTail);
+		in_arc->QueryInterface(IID_IArchiveAllowTail, reinterpret_cast<void**>(&allowTail));
 		if (allowTail)
 			allowTail->AllowTail(TRUE);
 	}
@@ -635,7 +635,7 @@ void Archive::open(const OpenOptions& options, Archives& archives)
 	ArchiveOpenStream* stream_impl = nullptr;
 	ComObject<IInStream> stream;
 	FindData arc_info{};
-	if (parent_idx == (size_t)-1)
+	if (parent_idx == static_cast<size_t>(-1))
 	{
 		stream_impl = new ArchiveOpenStream(options.arc_path);
 		stream = stream_impl;
@@ -669,7 +669,7 @@ void Archive::open(const OpenOptions& options, Archives& archives)
 		archive->arc_path = options.arc_path;
 		archive->arc_info = arc_info;
 		archive->m_password = options.password;
-		if (parent_idx != (size_t)-1)
+		if (parent_idx != static_cast<size_t>(-1))
 			archive->volume_names = archives[parent_idx]->volume_names;
 
 		const auto& format = ArcAPI::formats().at(arc_entry->type);
@@ -710,7 +710,7 @@ void Archive::open(const OpenOptions& options, Archives& archives)
 		}
 		if (opened)
 		{
-			if (parent_idx != (size_t)-1)
+			if (parent_idx != static_cast<size_t>(-1))
 			{
 				archive->parent = archives[parent_idx];
 				archive->arc_chain.assign(archives[parent_idx]->arc_chain.begin(), archives[parent_idx]->arc_chain.end());

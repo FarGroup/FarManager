@@ -777,7 +777,7 @@ bool FileEnum::next()
 static int WINAPI find_cb(const struct PluginPanelItem* FData, const wchar_t* FullName, void* Param)
 {
 	(void)FullName;
-	return ((FileEnum*)Param)->far_emum_cb(*FData);
+	return (static_cast<FileEnum*>(Param))->far_emum_cb(*FData);
 }
 
 #ifndef TOOLS_TOOL

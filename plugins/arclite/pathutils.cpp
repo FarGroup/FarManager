@@ -338,7 +338,7 @@ static bool is_matched(const std::wstring& name, const wchar_t* res)
 		}
 		else
 		{
-			if (c1 != (wchar_t)(size_t)CharUpperW((LPWSTR)(size_t)c2))
+			if (c1 != static_cast<wchar_t>(reinterpret_cast<size_t>(CharUpperW(reinterpret_cast<LPWSTR>(static_cast<size_t>(c2))))))
 				return false;
 		}
 		++i;

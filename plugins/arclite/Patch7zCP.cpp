@@ -71,7 +71,7 @@ static __inline unsigned CountOfImports(PCImgThunkData pitdBase)
 static bool patch_IAT(void** ppIAT, const void* pf)
 {
 	MEMORY_BASIC_INFORMATION mbi;
-	::VirtualQuery((LPCVOID)ppIAT, &mbi, sizeof(mbi));
+	::VirtualQuery(ppIAT, &mbi, sizeof(mbi));
 	DWORD prot;
 
 	switch (mbi.Protect)

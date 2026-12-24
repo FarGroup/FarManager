@@ -105,7 +105,7 @@ namespace Far
 	void info_dlg(const GUID& id, const std::wstring& title, const std::wstring& msg);
 	bool input_dlg(const GUID& id, const std::wstring& title, const std::wstring& msg, std::wstring& text, INPUTBOXFLAGS flags = 0);
 
-#define AUTO_SIZE ((intptr_t)-1)
+#define AUTO_SIZE static_cast<intptr_t>(-1)
 	const unsigned c_x_frame = 5;
 	const unsigned c_y_frame = 2;
 

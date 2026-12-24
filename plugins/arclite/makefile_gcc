@@ -65,7 +65,7 @@ ifdef USEDEP
 include $(OBJDIR)/$(NAME).dep
 endif
 
-CPPFLAGS += -Wno-non-virtual-dtor -Wno-error=pedantic
+CPPFLAGS += -Wno-non-virtual-dtor -Wno-error=pedantic -Werror=old-style-cast
 
 include ../makefile_gcc_target_inc
 

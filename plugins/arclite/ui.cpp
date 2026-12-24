@@ -575,13 +575,13 @@ void retry_or_ignore_error(const Error& error, bool& ignore, bool& ignore_errors
 		button_cnt++;
 		ProgressSuspend ps(progress);
 		auto id = Far::message(c_retry_ignore_dialog_guid, st.str(), button_cnt, FMSG_WARNING);
-		if (can_retry && (unsigned)id == retry_id)
+		if (can_retry && static_cast<unsigned>(id) == retry_id)
 			return;
-		if (can_ignore && (unsigned)id == ignore_id)
+		if (can_ignore && static_cast<unsigned>(id) == ignore_id)
 		{
 			ignore = true;
 		}
-		else if (can_ignore && (unsigned)id == ignore_all_id)
+		else if (can_ignore && static_cast<unsigned>(id) == ignore_all_id)
 		{
 			ignore = true;
 			ignore_errors = true;
@@ -785,7 +785,7 @@ static bool is_SWFu(const std::wstring& fname)
 		char bf[8];
 		size_t nr = 0;
 		file.read_nt(bf, sizeof(bf), nr);
-		unpacked_swf = nr == sizeof(bf) && bf[2] == 'S' && bf[1] == 'W' && bf[0] == 'F' && (unsigned)bf[3] < 20;
+		unpacked_swf = nr == sizeof(bf) && bf[2] == 'S' && bf[1] == 'W' && bf[0] == 'F' && static_cast<unsigned>(bf[3]) < 20;
 	}
 	return unpacked_swf;
 }
@@ -903,7 +903,7 @@ private:
 			{
 				if (mode == 'g')
 				{
-					level = (unsigned)str_to_int(m_options.levels.substr(pos + search.size()));
+					level = static_cast<unsigned>(str_to_int(m_options.levels.substr(pos + search.size())));
 					return true;
 				}
 				auto ndel = search.size();
@@ -920,7 +920,7 @@ private:
 		}
 		if (mode == 'g')
 			return false;
-		m_options.levels = search + int_to_str((int)level) + (m_options.levels.empty()? L"" : L";") + m_options.levels;
+		m_options.levels = search + int_to_str(static_cast<int>(level)) + (m_options.levels.empty()? L"" : L";") + m_options.levels;
 		return true;
 	}
 
@@ -945,13 +945,13 @@ private:
 				flu.Item.Text = Far::msg_ptr(c_levels[i].name_id);
 				send_message(DM_LISTUPDATE, level_ctrl_id, &flu);
 			}
-			if (!skip && (def_level_sel == (unsigned)-1 || c_levels[i].value == 5)) // normal or first enabled
+			if (!skip && (def_level_sel == static_cast<unsigned>(-1) || c_levels[i].value == 5)) // normal or first enabled
 				def_level_sel = i;
 			if (c_levels[i].value == level && !skip) // if current level enabled
 				new_level_sel = i;
 		}
-		if (new_level_sel == (unsigned)-1)
-			new_level_sel = def_level_sel != (unsigned)-1? def_level_sel : level_sel;
+		if (new_level_sel == static_cast<unsigned>(-1))
+			new_level_sel = def_level_sel != static_cast<unsigned>(-1)? def_level_sel : level_sel;
 		if (new_level_sel != level_sel)
 			set_list_pos(level_ctrl_id, new_level_sel);
 		level = c_levels[new_level_sel].value;
@@ -1006,7 +1006,7 @@ private:
 			bool other_format = get_check(other_formats_ctrl_id);
 			enable(other_formats_ctrl_id + 1, other_format);
 			unsigned profile_idx = get_list_pos(profile_ctrl_id);
-			enable(delete_profile_ctrl_id, profile_idx != (unsigned)-1 && profile_idx < profiles.size());
+			enable(delete_profile_ctrl_id, profile_idx != static_cast<unsigned>(-1) && profile_idx < profiles.size());
 		}
 		enable(move_files_ctrl_id, !get_check(enable_filter_ctrl_id));
 	}
@@ -1056,11 +1056,11 @@ private:
 		bool is_7z = options.arc_type == c_7z;
 		bool is_zip = options.arc_type == c_zip;
 
-		options.level = (unsigned)-1;
+		options.level = static_cast<unsigned>(-1);
 		unsigned level_sel = get_list_pos(level_ctrl_id);
 		if (level_sel < ARRAYSIZE(c_levels))
 			options.level = c_levels[level_sel].value;
-		if (options.level == (unsigned)-1)
+		if (options.level == static_cast<unsigned>(-1))
 		{
 			FAIL_MSG(Far::get_msg(MSG_UPDATE_DLG_WRONG_LEVEL));
 		}
@@ -1264,7 +1264,7 @@ private:
 		else if (msg == DN_EDITCHANGE && param1 == profile_ctrl_id)
 		{
 			unsigned profile_idx = get_list_pos(profile_ctrl_id);
-			if (profile_idx != (unsigned)-1 && profile_idx < profiles.size())
+			if (profile_idx != static_cast<unsigned>(-1) && profile_idx < profiles.size())
 			{
 				write_controls(profiles[profile_idx].options);
 				set_control_state();
@@ -1359,7 +1359,7 @@ private:
 		else if (new_arc && msg == DN_BTNCLICK && param1 == delete_profile_ctrl_id)
 		{
 			unsigned profile_idx = get_list_pos(profile_ctrl_id);
-			if (profile_idx != (unsigned)-1 && profile_idx < profiles.size())
+			if (profile_idx != static_cast<unsigned>(-1) && profile_idx < profiles.size())
 			{
 				if (Far::message(c_delete_profile_dialog_guid, Far::get_msg(MSG_PLUGIN_NAME) + L'\n' + Far::get_msg(MSG_UPDATE_DLG_CONFIRM_PROFILE_DELETE), 0, FMSG_MB_YESNO) == 0)
 				{
@@ -1877,7 +1877,7 @@ private:
 		for (auto format_iter = ArcAPI::formats().cbegin(); format_iter != ArcAPI::formats().cend(); ++format_iter)
 		{
 			const ArcFormat& format = format_iter->second;
-			if ((size_t)format.lib_index == lib_index)
+			if (static_cast<size_t>(format.lib_index) == lib_index)
 			{
 				std::for_each(format.extension_list.cbegin(), format.extension_list.cend(), [&](const std::wstring& ext)
 				{
@@ -1896,7 +1896,7 @@ private:
 		for (auto format_iter = ArcAPI::formats().cbegin(); format_iter != ArcAPI::formats().cend(); ++format_iter)
 		{
 			const ArcFormat& format = format_iter->second;
-			if ((size_t)format.lib_index == lib_index)
+			if (static_cast<size_t>(format.lib_index) == lib_index)
 			{
 				if (!formats.empty())
 					formats += L',';
@@ -2056,8 +2056,8 @@ private:
 			settings.handle_create = get_check(handle_create_ctrl_id);
 			settings.handle_commands = get_check(handle_commands_ctrl_id);
 			settings.own_panel_view_mode = get_check(own_panel_view_mode_ctrl_id);
-			settings.oemCP = (UINT)str_to_uint(strip(get_text(oemCP_ctrl_id)));
-			settings.ansiCP = (UINT)str_to_uint(strip(get_text(ansiCP_ctrl_id)));
+			settings.oemCP = static_cast<UINT>(str_to_uint(strip(get_text(oemCP_ctrl_id))));
+			settings.ansiCP = static_cast<UINT>(str_to_uint(strip(get_text(ansiCP_ctrl_id))));
 			settings.saveCP = get_check(saveCPs_ctrl_id);
 			settings.use_include_masks = get_check(use_include_masks_ctrl_id);
 			settings.include_masks = get_text(include_masks_ctrl_id);

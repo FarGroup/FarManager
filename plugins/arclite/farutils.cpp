@@ -67,14 +67,14 @@ namespace Far
 		}
 
 		static const FarKey BreakKeys[] = { { VK_ESCAPE, 0 }, { 0, 0 } };
-		intptr_t BreakCode = (intptr_t)-1;
+		intptr_t BreakCode = -1;
 
 		auto ret = g_far.Menu(&c_plugin_guid, &id, -1, -1, 0, FMENU_WRAPMODE, title.c_str(), nullptr, help,
 			BreakKeys, &BreakCode, menu_items.data(), static_cast<int>(menu_items.size())
 		);
 
 		if (BreakCode >= 0)
-			ret = (intptr_t)-1;
+			ret = static_cast<intptr_t>(-1);
 
 		return ret;
 	}
@@ -448,7 +448,7 @@ namespace Far
 		di.type = DI_TEXT;
 		di.x1 = x;
 		di.y1 = y;
-		if ((intptr_t)boxsize == AUTO_SIZE)
+		if (static_cast<intptr_t>(boxsize) == AUTO_SIZE)
 			x += get_label_len(text, flags);
 		else
 			x += boxsize;
@@ -467,7 +467,7 @@ namespace Far
 		di.type = DI_EDIT;
 		di.x1 = x;
 		di.y1 = y;
-		if ((intptr_t)boxsize == AUTO_SIZE)
+		if (static_cast<intptr_t>(boxsize) == AUTO_SIZE)
 			x = c_x_frame + client_xs;
 		else
 			x += boxsize;
@@ -500,7 +500,7 @@ namespace Far
 		di.type = DI_FIXEDIT;
 		di.x1 = x;
 		di.y1 = y;
-		if ((intptr_t)boxsize == AUTO_SIZE)
+		if (static_cast<intptr_t>(boxsize) == AUTO_SIZE)
 			x += static_cast<unsigned>(text.size());
 		else
 			x += boxsize;
@@ -519,7 +519,7 @@ namespace Far
 		di.type = DI_PSWEDIT;
 		di.x1 = x;
 		di.y1 = y;
-		if ((intptr_t)boxsize == AUTO_SIZE)
+		if (static_cast<intptr_t>(boxsize) == AUTO_SIZE)
 			x = c_x_frame + client_xs;
 		else
 			x += boxsize;
@@ -585,7 +585,7 @@ namespace Far
 		di.type = DI_COMBOBOX;
 		di.x1 = x;
 		di.y1 = y;
-		if ((intptr_t)boxsize == AUTO_SIZE)
+		if (static_cast<intptr_t>(boxsize) == AUTO_SIZE)
 		{
 			if (flags & DIF_DROPDOWNLIST)
 			{

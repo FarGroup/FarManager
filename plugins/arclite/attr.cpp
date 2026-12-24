@@ -117,7 +117,7 @@ static std::wstring format_posix_attrib_prop(const PropVariant& prop)
 	if ((val & 0x400) != 0) attr[6] = ((val & (1 << 3))? L's' : L'S');
 	if ((val & 0x200) != 0) attr[9] = ((val & (1 << 0))? L't' : L'T');
 
-	val &= ~(unsigned)0xFFFF;
+	val &= ~static_cast<unsigned>(0xFFFF);
 	return val? std::wstring(attr, 10) + L' ' + uint_to_hex_str(val, 8) : std::wstring(attr, 10);
 }
 
@@ -186,7 +186,7 @@ static std::wstring format_attrib_prop(const PropVariant& prop)
 	{
 		if (!res.empty())
 			res += L' ';
-		PropVariant p((UInt32)posix);
+		PropVariant p(static_cast<UInt32>(posix));
 		res += format_posix_attrib_prop(p);
 	}
 
@@ -577,7 +577,7 @@ void Archive::load_update_props(const ArcType& arc_type)
 
 	m_solid = in_arc->GetArchiveProperty(kpidSolid, prop.ref()) == S_OK && prop.is_bool() && prop.get_bool();
 
-	m_level = (unsigned)-1;
+	m_level = static_cast<unsigned>(-1);
 	m_method.clear();
 	if (UInt32 NumberOfItems;
 		(in_arc->GetArchiveProperty(kpidMethod, prop.ref()) == S_OK && prop.is_str()) ||
@@ -620,7 +620,7 @@ void Archive::load_update_props(const ArcType& arc_type)
 		m_method = c_method_deflate;
 	}
 
-	if (m_level == (unsigned)-1)
+	if (m_level == static_cast<unsigned>(-1))
 		m_level = 7; // maximum
 	if (m_method.empty())
 		m_method = c_method_lzma;

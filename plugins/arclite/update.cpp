@@ -631,8 +631,8 @@ private:
 		file_info.name = src_find_data.cFileName;
 		FileIndexRange fi_range = std::equal_range(archive.file_list_index.begin(), archive.file_list_index.end(), -1, [&](UInt32 left, UInt32 right) -> bool
 		{
-			const ArcFileInfo& fi_left = left == (UInt32)-1? file_info : archive.file_list[left];
-			const ArcFileInfo& fi_right = right == (UInt32)-1? file_info : archive.file_list[right];
+			const ArcFileInfo& fi_left = left == static_cast<UInt32>(-1)? file_info : archive.file_list[left];
+			const ArcFileInfo& fi_right = right == static_cast<UInt32>(-1)? file_info : archive.file_list[right];
 			return fi_left < fi_right;
 		});
 		if (fi_range.first == fi_range.second)
@@ -1099,7 +1099,7 @@ void Archive::set_properties(IOutArchive* out_arc, const UpdateOptions& options)
 			for (const auto& n: names)
 			{
 				std::wstring v = values[i].is_str()? values[i].get_str() : std::wstring();
-				if (0 == _wcsicmp(n.c_str(), name.c_str()) || ((int)i < n_01 && is_digit(n, L'9') && is_digit(name, L'9') && !v.empty() && substr_match(upcase(value), 0, upcase(v).c_str())))
+				if (0 == _wcsicmp(n.c_str(), name.c_str()) || (static_cast<int>(i) < n_01 && is_digit(n, L'9') && is_digit(name, L'9') && !v.empty() && substr_match(upcase(value), 0, upcase(v).c_str())))
 				{
 					found = true;
 					values[i] = variant(value);
