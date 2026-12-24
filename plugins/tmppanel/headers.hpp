@@ -46,17 +46,17 @@ struct [[nodiscard]] string_comparer_icase
 	{
 		if (Str1 == Str2)
 			return true;
-		if (Str1.size() != Str2.size())
-			return false;
-		return std::equal(Str1.begin(), Str1.end(), Str2.begin(),
-			[](wchar_t c1, wchar_t c2)
-			{
-				if (c1 == c2)
-					return true;
-				FSF.LUpperBuf(&c1, 1);
-				FSF.LUpperBuf(&c2, 1);
-				return c1 == c2;
-			});
+
+		return std::ranges::equal(Str1, Str2, [](wchar_t c1, wchar_t c2)
+		{
+			if (c1 == c2)
+				return true;
+
+			wchar_t Buffer[]{ c1, c2 };
+			FSF.LUpperBuf(Buffer, std::size(Buffer));
+
+			return Buffer[0] == Buffer[1];
+		});
 	}
 };
 
