@@ -2,10 +2,11 @@
 
 #include "error.hpp"
 
-enum TriState {
-  triTrue,
-  triFalse,
-  triUndef,
+enum TriState
+{
+	triTrue,
+	triFalse,
+	triUndef,
 };
 
 typedef std::vector<unsigned char> ByteVector;
@@ -53,41 +54,55 @@ inline const T* null_to_empty(const T* Str) { static const T empty = T(); return
 
 int al_round(double d);
 
-class NonCopyable {
+class NonCopyable
+{
 protected:
-  NonCopyable() {}
-  ~NonCopyable() {}
+	NonCopyable() {}
+	~NonCopyable() {}
 private:
-  NonCopyable(const NonCopyable&);
-  NonCopyable& operator=(const NonCopyable&);
+	NonCopyable(const NonCopyable&);
+	NonCopyable& operator=(const NonCopyable&);
 };
 
-template<typename Type> class Buffer: private NonCopyable {
+template<typename Type> class Buffer: private NonCopyable
+{
 private:
-  Type* buffer;
-  size_t buf_size;
+	Type* buffer;
+	size_t buf_size;
 public:
-  Buffer(): buffer(nullptr), buf_size(0) {
-  }
-  Buffer(size_t size) {
-    buffer = new Type[size];
-    buf_size = size;
-  }
-  ~Buffer() {
-    delete[] buffer;
-  }
-  void resize(size_t size) {
-    delete[] buffer;
-    buffer = new Type[size];
-    buf_size = size;
-  }
-  Type* data() {
-    return buffer;
-  }
-  size_t size() const {
-    return buf_size;
-  }
-  void clear() {
-    memset(buffer, 0, buf_size * sizeof(Type));
-  }
+	Buffer():
+		buffer(nullptr),
+		buf_size(0)
+	{
+	}
+	Buffer(size_t size)
+	{
+		buffer = new Type[size];
+		buf_size = size;
+	}
+	~Buffer()
+	{
+		delete[] buffer;
+	}
+	void resize(size_t size)
+	{
+		delete[] buffer;
+		buffer = new Type[size];
+		buf_size = size;
+	}
+
+	Type* data()
+	{
+		return buffer;
+	}
+
+	size_t size() const
+	{
+		return buf_size;
+	}
+
+	void clear()
+	{
+		memset(buffer, 0, buf_size * sizeof(Type));
+	}
 };
