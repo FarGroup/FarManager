@@ -738,6 +738,7 @@ public:
 
 			profile_names.emplace_back();
 			label(Far::get_msg(MSG_UPDATE_DLG_PROFILE));
+			spacer(1);
 			profile_ctrl_id = combo_box(profile_names, profile_idx, 30, DIF_DROPDOWNLIST | DIF_LISTAUTOHIGHLIGHT | DIF_LISTNOAMPERSAND);
 			spacer(1);
 			save_profile_ctrl_id = button(Far::get_msg(MSG_UPDATE_DLG_SAVE_PROFILE), DIF_BTNNOCLOSE);
@@ -817,6 +818,7 @@ public:
 				if (!main_formats.empty())
 					spacer(1);
 				other_formats_ctrl_id = radio_button(Far::get_msg(MSG_UPDATE_DLG_ARC_TYPE_OTHER), found);
+				spacer(1);
 				combo_box(other_format_names, other_format_index, AUTO_SIZE, DIF_DROPDOWNLIST | DIF_LISTAUTOHIGHLIGHT | DIF_LISTNOAMPERSAND);
 			}
 
@@ -824,6 +826,7 @@ public:
 		}
 
 		label(Far::get_msg(MSG_UPDATE_DLG_LEVEL));
+		spacer(1);
 		std::vector<string> level_names;
 		size_t level_sel = 0;
 		for (size_t i = 0; i != std::size(c_levels); ++i)
@@ -836,6 +839,7 @@ public:
 		spacer(2);
 
 		label(Far::get_msg(MSG_UPDATE_DLG_METHOD));
+		spacer(1);
 		const auto method = m_options.method.empty() && m_options.arc_type == c_7z? c_methods[1].value : m_options.method;
 		std::vector<string> method_names;
 		const auto sizeMethods = std::size(c_methods) + ArcAPI::Count7zCodecs();
@@ -858,6 +862,7 @@ public:
 		new_line();
 
 		label(Far::get_msg(MSG_UPDATE_DLG_ADVANCED));
+		spacer(1);
 		advanced_ctrl_id = history_edit_box(m_options.advanced, L"arclite.advanced"sv);
 		new_line();
 		separator();
@@ -870,9 +875,11 @@ public:
 		show_password_ctrl_id = check_box(Far::get_msg(MSG_UPDATE_DLG_SHOW_PASSWORD), m_options.show_password);
 		new_line();
 		label(Far::get_msg(MSG_UPDATE_DLG_PASSWORD));
+		spacer(1);
 		password_ctrl_id = pwd_edit_box(m_options.password, 20);
 		spacer(2);
 		label(Far::get_msg(MSG_UPDATE_DLG_PASSWORD2));
+		spacer(1);
 		password_verify_ctrl_id = pwd_edit_box(m_options.password, 20);
 		reset_line();
 		label(Far::get_msg(MSG_UPDATE_DLG_PASSWORD));
@@ -893,6 +900,7 @@ public:
 			enable_volumes_ctrl_id = check_box(Far::get_msg(MSG_UPDATE_DLG_ENABLE_VOLUMES), m_options.enable_volumes);
 			spacer(2);
 			label(Far::get_msg(MSG_UPDATE_DLG_VOLUME_SIZE));
+			spacer(1);
 			volume_size_ctrl_id = history_edit_box(m_options.volume_size, L"arclite.volume_size"sv, 20);
 			new_line();
 			separator();
@@ -1446,7 +1454,7 @@ private:
 					profiles[profile_idx].options = options;
 					profiles.save();
 				}
-				else if (string name; Far::input_dlg(c_save_profile_dialog_guid, Far::get_msg(MSG_PLUGIN_NAME), Far::get_msg(MSG_UPDATE_DLG_INPUT_PROFILE_NAME), name))
+				else if (string name; Far::input_dlg(c_save_profile_dialog_guid, Far::get_msg(MSG_PLUGIN_NAME), Far::get_msg(MSG_UPDATE_DLG_INPUT_PROFILE_NAME), name, FIB_BUTTONS))
 				{
 					if (profiles.find_by_name(name) < profiles.size())
 						FAIL_MSG(Far::get_msg(MSG_UPDATE_DLG_PROFILE_EXISTS));

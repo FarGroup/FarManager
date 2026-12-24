@@ -182,6 +182,7 @@ public:
 	bool show()
 	{
 		label(Far::get_msg(MSG_SFX_OPTIONS_DLG_PROFILE));
+		spacer(1);
 		std::vector<string> profile_names;
 		profile_names.reserve(profiles.size() + 1);
 		auto profile_idx = profiles.size();
@@ -200,6 +201,7 @@ public:
 		new_line();
 
 		label(Far::get_msg(MSG_SFX_OPTIONS_DLG_MODULE));
+		spacer(1);
 		std::vector<string> module_names;
 		const SfxModules& sfx_modules = ArcAPI::sfx();
 		module_names.reserve(sfx_modules.size() + 1);
@@ -220,6 +222,7 @@ public:
 		new_line();
 		spacer(2);
 		label(Far::get_msg(MSG_SFX_OPTIONS_DLG_ICON_PATH));
+		spacer(1);
 		icon_path_ctrl_id = history_edit_box(m_options.icon_path, L"arclite.icon_path"sv, AUTO_SIZE, DIF_EDITPATH | DIF_SELECTONENTRY);
 		new_line();
 

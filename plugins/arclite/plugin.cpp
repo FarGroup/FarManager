@@ -1303,7 +1303,7 @@ public:
 		created_dir = *name;
 		if ([[maybe_unused]] const auto show_dialog = !(op_mode & (OPM_SILENT | OPM_FIND | OPM_VIEW | OPM_EDIT | OPM_QUICKVIEW)))
 		{
-			if (!Far::input_dlg(c_create_dir_dialog_guid, Far::get_msg(MSG_PLUGIN_NAME), Far::get_msg(MSG_CREATE_DIR_DLG_NAME), created_dir))
+			if (!Far::input_dlg(c_create_dir_dialog_guid, Far::get_msg(MSG_PLUGIN_NAME), Far::get_msg(MSG_CREATE_DIR_DLG_NAME), created_dir, FIB_BUTTONS))
 				FAIL(E_ABORT);
 			*name = created_dir.c_str();
 		}
