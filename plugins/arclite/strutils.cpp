@@ -1,25 +1,15 @@
 ﻿#include "utils.hpp"
 
-bool substr_match(const std::wstring& str, std::wstring::size_type pos, std::wstring::const_pointer mstr)
-{
-	size_t mstr_len = std::wcslen(mstr);
-	if ((pos > str.length()) || (pos + mstr_len > str.length()))
-	{
-		return false;
-	}
-	return wmemcmp(str.c_str() + pos, mstr, mstr_len) == 0;
-}
-
-std::wstring word_wrap(const std::wstring& str, std::wstring::size_type wrap_bound)
+std::wstring word_wrap(const std::wstring_view str, size_t wrap_bound)
 {
 	std::wstring result;
-	std::wstring::size_type begin_pos = 0;
+	size_t begin_pos = 0;
 	while (begin_pos < str.size())
 	{
-		std::wstring::size_type end_pos = begin_pos + wrap_bound;
+		auto end_pos = begin_pos + wrap_bound;
 		if (end_pos < str.size())
 		{
-			for (std::wstring::size_type i = end_pos; i > begin_pos; i--)
+			for (auto i = end_pos; i > begin_pos; i--)
 			{
 				if (str[i - 1] == L' ')
 				{
@@ -32,8 +22,8 @@ std::wstring word_wrap(const std::wstring& str, std::wstring::size_type wrap_bou
 		{
 			end_pos = str.size();
 		}
-		std::wstring::size_type trim_pos = end_pos;
-		while (trim_pos > begin_pos && str[trim_pos - 1] == L' ') trim_pos--;
+		auto trim_pos = end_pos;
+		while (trim_pos > begin_pos && str[trim_pos - 1] == L' ') --trim_pos;
 		if (trim_pos > begin_pos)
 		{
 			if (!result.empty())
@@ -45,20 +35,20 @@ std::wstring word_wrap(const std::wstring& str, std::wstring::size_type wrap_bou
 	return result;
 }
 
-std::wstring fit_str(const std::wstring& str, std::wstring::size_type size)
+std::wstring fit_str(const std::wstring_view str, size_t size)
 {
 	if (str.size() <= size)
-		return str;
+		return std::wstring{ str };
 	if (size <= 3)
-		return str.substr(0, size);
+		return std::wstring{ str.substr(0, size) };
 	size -= 3; // place for ...
-	return std::wstring(str).replace(size / 2, str.size() - size, L"...");
+	return std::wstring(str).replace(size / 2, str.size() - size, L"..."sv);
 }
 
-std::wstring center(const std::wstring& str, unsigned width)
+std::wstring center(const std::wstring_view str, unsigned width)
 {
 	if (str.size() >= width)
-		return str;
+		return std::wstring{ str };
 	size_t lpad = (width - str.size()) / 2;
 	size_t rpad = width - str.size() - lpad;
 	std::wstring result(lpad, L' ');
@@ -67,26 +57,26 @@ std::wstring center(const std::wstring& str, unsigned width)
 	return result;
 }
 
-template<class CharType> std::basic_string<CharType> strip(const std::basic_string<CharType>& str)
+template<class CharType> std::basic_string<CharType> strip(const std::basic_string_view<CharType>& str)
 {
 	size_t hp = 0;
 	size_t tp = str.size();
-	while ((hp < str.size()) && ((static_cast<unsigned>(str[hp]) <= 0x20) || (str[hp] == 0x7F)))
-		hp++;
+	while (hp < str.size() && (static_cast<unsigned>(str[hp]) <= 0x20 || str[hp] == 0x7F))
+		++hp;
 	if (hp < str.size())
-		while ((static_cast<unsigned>(str[tp - 1]) <= 0x20) || (str[tp - 1] == 0x7F))
-			tp--;
-	return str.substr(hp, tp - hp);
+		while (static_cast<unsigned>(str[tp - 1]) <= 0x20 || str[tp - 1] == 0x7F)
+			--tp;
+	return std::basic_string<CharType>{ str.substr(hp, tp - hp) };
 }
 
-std::string strip(const std::string& str)
+std::string strip(const std::string_view str)
 {
-	return strip<std::string::value_type>(str);
+	return strip<std::string_view::value_type>(str);
 }
 
-std::wstring strip(const std::wstring& str)
+std::wstring strip(const std::wstring_view str)
 {
-	return strip<std::wstring::value_type>(str);
+	return strip<std::wstring_view::value_type>(str);
 }
 
 int str_to_int(const std::string& str)
@@ -105,12 +95,15 @@ std::wstring int_to_str(int val)
 	return _itow(val, str, 10);
 }
 
-uint64_t str_to_uint(const std::wstring& str)
+uint64_t str_to_uint(const std::wstring_view str)
 {
 	uint64_t val = 0;
-	for (unsigned i = 0; i < str.size() && str[i] >= L'0' && str[i] <= L'9'; i++)
+	for (const auto& i: str)
 	{
-		val = val * 10 + (str[i] - L'0');
+		if (i < L'0' || i > L'9')
+			break;
+
+		val = val * 10 + (i - L'0');
 	}
 	return val;
 }
@@ -118,42 +111,43 @@ uint64_t str_to_uint(const std::wstring& str)
 std::wstring uint_to_str(uint64_t val)
 {
 	if (val == 0)
-		return L"0";
+		return L"0"s;
+
 	wchar_t str[32];
-	unsigned pos = ARRAYSIZE(str);
+	auto pos = std::size(str);
 	while (val)
 	{
-		pos--;
+		--pos;
 		str[pos] = val % 10 + L'0';
 		val /= 10;
 	}
-	return std::wstring(str + pos, ARRAYSIZE(str) - pos);
+	return std::wstring(str + pos, std::size(str) - pos);
 }
 
-std::wstring widen(const std::string& str)
+std::wstring widen(const std::string_view str)
 {
 	return std::wstring(str.begin(), str.end());
 }
 
-std::list<std::wstring> split(const std::wstring& str, const std::wstring_view seps)
+std::list<std::wstring> split_to_list(const std::wstring_view str, const std::wstring_view seps)
 {
 	std::list<std::wstring> result;
 	size_t begin = 0;
 	while (begin < str.size())
 	{
-		size_t end = str.find_first_of(seps, begin);
-		if (end == std::wstring::npos)
+		auto end = str.find_first_of(seps, begin);
+		if (end == str.npos)
 			end = str.size();
-		std::wstring sub_str = str.substr(begin, end - begin);
-		result.push_back(sub_str);
+		const auto sub_str = str.substr(begin, end - begin);
+		result.emplace_back(sub_str);
 		begin = end + 1;
 	}
 	return result;
 }
 
-std::list<std::wstring> split(const std::wstring& str, wchar_t sep)
+std::list<std::wstring> split_to_list(const std::wstring_view str, wchar_t sep)
 {
-	return split(str, { &sep, 1 });
+	return split_to_list(str, { &sep, 1 });
 }
 
 std::wstring combine(const std::list<std::wstring>& lst, wchar_t sep)
@@ -162,7 +156,7 @@ std::wstring combine(const std::list<std::wstring>& lst, wchar_t sep)
 	for (const auto& str: lst)
 	{
 		if (size)
-			size++;
+			++size;
 		size += str.size();
 	}
 	std::wstring result;
@@ -176,13 +170,13 @@ std::wstring combine(const std::list<std::wstring>& lst, wchar_t sep)
 	return result;
 }
 
-std::wstring format_data_size(uint64_t value, const wchar_t* suffixes[5])
+std::wstring format_data_size(uint64_t value, std::span<const std::wstring> suffixes)
 {
 	unsigned f = 0;
 	uint64_t div = 1;
 	while ((value / div >= 1000) && (f < 4))
 	{
-		f++;
+		++f;
 		div *= 1024;
 	}
 	uint64_t v1 = value / div;
@@ -222,7 +216,7 @@ std::wstring format_data_size(uint64_t value, const wchar_t* suffixes[5])
 		_ui64tow(v2, buf, 10);
 		result += buf;
 	}
-	if (*suffixes[f])
+	if (!suffixes[f].empty())
 	{
 		result += L' ';
 		result += suffixes[f];
@@ -235,26 +229,29 @@ bool is_slash(wchar_t c)
 	return c == L'\\' || c == L'/';
 }
 
-std::wstring unquote(const std::wstring& str)
+std::wstring remove_outer_quotes(std::wstring_view str)
 {
-	if (str.size() >= 2 && str[0] == L'"' && str[str.size() - 1] == L'"')
-		return str.substr(1, str.size() - 2);
-	else
-		return str;
+	if (str.size() >= 2 && str.front() == L'"' && str.back() == L'"')
+	{
+		str.remove_prefix(1);
+		str.remove_suffix(1);
+	}
+
+	return std::wstring{ str };
 }
 
-std::wstring search_and_replace(const std::wstring& str, const std::wstring& search_str, const std::wstring& replace_str)
+std::wstring search_and_replace(const std::wstring_view str, const std::wstring_view search_str, const std::wstring_view replace_str)
 {
 	assert(!search_str.empty());
 	if (search_str.empty())
-		return str;
+		return std::wstring{ str };
 	std::wstring result;
 	result.reserve(str.size());
 	size_t pos1 = 0;
 	while (true)
 	{
-		size_t pos2 = str.find(search_str, pos1);
-		if (pos2 != std::wstring::npos)
+		auto pos2 = str.find(search_str, pos1);
+		if (pos2 != str.npos)
 		{
 			result.append(str, pos1, pos2 - pos1);
 			result.append(replace_str);
@@ -270,19 +267,50 @@ std::wstring search_and_replace(const std::wstring& str, const std::wstring& sea
 	return result;
 }
 
-bool str_start_with(const std::wstring& str, const wchar_t* prefix, const bool ignore_case)
+bool start_with_icase(const std::wstring_view str, const std::wstring_view prefix)
 {
-	auto pref_len = wcslen(prefix);
-	if (pref_len > str.size())
-		return false;
-	return (ignore_case? _wcsnicmp(str.c_str(), prefix, pref_len) : wcsncmp(str.c_str(), prefix, pref_len)) == 0;
+	return str.size() >= prefix.size() && equal_icase(str.substr(0, prefix.size()), prefix);
 }
 
-bool str_end_with(const std::wstring& str, const wchar_t* suffix, const bool ignore_case)
+bool end_with_icase(const std::wstring_view str, const std::wstring_view suffix)
 {
-	auto suff_len = wcslen(suffix);
-	if (suff_len > str.size())
+	return str.size() >= suffix.size() && equal_icase(str.substr(str.size() - suffix.size()), suffix);
+}
+
+static auto three_way_compare(wchar_t const char1, wchar_t const char2)
+{
+	if (char1 == char2)
+		return std::strong_ordering::equal;
+
+	wchar_t buffer[]{ char1, char2 };
+	CharUpperBuff(buffer, std::size(buffer));
+
+	return buffer[0] <=> buffer[1];
+}
+
+bool equal_icase(const std::wstring_view str1, const std::wstring_view str2)
+{
+	if (str1 == str2)
+		return true;
+
+	return std::ranges::equal(str1, str2, [](const wchar_t char1, const wchar_t char2)
+	{
+		return three_way_compare(char1, char2) == 0;
+	});
+}
+
+bool less_icase(const std::wstring_view str1, const std::wstring_view str2)
+{
+	if (str1 == str2)
 		return false;
-	size_t off = str.size() - suff_len;
-	return (ignore_case? _wcsicmp(str.c_str() + off, suffix) : wcscmp(str.c_str() + off, suffix)) == 0;
+
+	return std::ranges::lexicographical_compare(str1, str2, [](const wchar_t char1, const wchar_t char2)
+	{
+		return three_way_compare(char1, char2) < 0;
+	});
+}
+
+void copy_to_fixed_null_terminated_buffer(std::wstring_view str, std::span<wchar_t> buffer)
+{
+	*std::ranges::copy(str.substr(0, std::min(str.size(), buffer.size() - 1)), buffer.data()).out = {};
 }

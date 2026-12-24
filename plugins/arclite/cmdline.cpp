@@ -6,20 +6,19 @@
 #include "options.hpp"
 #include "cmdline.hpp"
 
+#include <string_utils.hpp>
+
 #define CHECK_FMT(code) do { if (!(code)) FAIL(E_BAD_FORMAT); } while(false)
 
-static std::wstring lc(const std::wstring& str)
+static std::wstring lc(const std::wstring_view str)
 {
 	std::wstring res;
 	res.reserve(str.size());
-	for (unsigned i = 0; i < str.size(); i++)
-	{
-		res += tolower(str[i]);
-	}
+	std::ranges::transform(str, std::back_inserter(res), &tolower);
 	return res;
 }
 
-CommandArgs parse_command(const std::wstring& cmd_text)
+CommandArgs parse_command(const std::wstring_view cmd_text)
 {
 	CommandArgs cmd_args;
 	cmd_args.cmd = cmdOpen;
@@ -27,30 +26,30 @@ CommandArgs parse_command(const std::wstring& cmd_text)
 	bool is_quote = false;
 	std::wstring token;
 
-	for (unsigned i = 0; i < cmd_text.size(); i++)
+	for (const auto& i: cmd_text)
 	{
 		if (is_token)
 		{
-			if (cmd_text[i] == L'"')
+			if (i == L'"')
 			{
 				is_quote = !is_quote;
-				token += cmd_text[i];
+				token += i;
 			}
-			else if (!is_quote && cmd_text[i] == L' ')
+			else if (!is_quote && i == L' ')
 			{
 				is_token = false;
 				cmd_args.args.push_back(token);
 				token.clear();
 			}
 			else
-				token += cmd_text[i];
+				token += i;
 		}
-		else if (cmd_text[i] != L' ')
+		else if (i != L' ')
 		{
 			is_token = true;
-			if (cmd_text[i] == L'"')
+			if (i == L'"')
 				is_quote = true;
-			token += cmd_text[i];
+			token += i;
 		}
 	}
 
@@ -59,18 +58,18 @@ CommandArgs parse_command(const std::wstring& cmd_text)
 
 	if (!cmd_args.args.empty())
 	{
-		std::wstring cmd = lc(cmd_args.args.front());
-		if (cmd == L"c")
+		const auto cmd = lc(cmd_args.args.front());
+		if (cmd == L"c"sv)
 			cmd_args.cmd = cmdCreate;
-		else if (cmd == L"u")
+		else if (cmd == L"u"sv)
 			cmd_args.cmd = cmdUpdate;
-		else if (cmd == L"x")
+		else if (cmd == L"x"sv)
 			cmd_args.cmd = cmdExtract;
-		else if (cmd == L"e")
+		else if (cmd == L"e"sv)
 			cmd_args.cmd = cmdExtractItems;
-		else if (cmd == L"d")
+		else if (cmd == L"d"sv)
 			cmd_args.cmd = cmdDeleteItems;
-		else if (cmd == L"t")
+		else if (cmd == L"t"sv)
 			cmd_args.cmd = cmdTest;
 		if (cmd_args.cmd != cmdOpen)
 			cmd_args.args.erase(cmd_args.args.begin());
@@ -87,17 +86,17 @@ CommandArgs parse_plugin_call(const OpenMacroInfo* omi)
 	{
 		const auto& v = omi->Values[i];
 		CHECK_FMT(v.Type == FMVT_STRING);
-		std::wstring s = v.String;
+		const std::wstring_view s = v.String;
 		if (i == 0)
 		{
-			if (s == L"c" || s == L"C") { cmd_args.cmd = cmdCreate; continue; }
-			if (s == L"u" || s == L"U") { cmd_args.cmd = cmdUpdate; continue; }
-			if (s == L"x" || s == L"X") { cmd_args.cmd = cmdExtract; continue; }
-			if (s == L"e" || s == L"E") { cmd_args.cmd = cmdExtractItems; continue; }
-			if (s == L"d" || s == L"D") { cmd_args.cmd = cmdDeleteItems; continue; }
-			if (s == L"t" || s == L"T") { cmd_args.cmd = cmdTest; continue; }
+			if (s == L"c"sv || s == L"C"sv) { cmd_args.cmd = cmdCreate; continue; }
+			if (s == L"u"sv || s == L"U"sv) { cmd_args.cmd = cmdUpdate; continue; }
+			if (s == L"x"sv || s == L"X"sv) { cmd_args.cmd = cmdExtract; continue; }
+			if (s == L"e"sv || s == L"E"sv) { cmd_args.cmd = cmdExtractItems; continue; }
+			if (s == L"d"sv || s == L"D"sv) { cmd_args.cmd = cmdDeleteItems; continue; }
+			if (s == L"t"sv || s == L"T"sv) { cmd_args.cmd = cmdTest; continue; }
 		}
-		cmd_args.args.push_back(s);
+		cmd_args.args.emplace_back(s);
 	}
 	return cmd_args;
 }
@@ -108,60 +107,68 @@ struct Param
 	std::wstring value;
 };
 
-static bool is_param(const std::wstring& param_str)
+static bool is_param(const std::wstring_view param_str)
 {
 	return !param_str.empty() && (param_str[0] == L'-' || param_str[0] == L'/');
 }
 
-static Param parse_param(const std::wstring& param_str)
+static Param parse_param(const std::wstring_view param_str)
 {
 	Param param;
 	size_t p = param_str.find(L':');
-	if (p == std::wstring::npos)
+	if (p == param_str.npos)
 	{
 		param.name = lc(param_str.substr(1));
 	}
 	else
 	{
 		param.name = lc(param_str.substr(1, p - 1));
-		param.value = unquote(param_str.substr(p + 1));
+		// param can be a password with " in random places
+		param.value = remove_outer_quotes(param_str.substr(p + 1));
 	}
 	return param;
 }
 
-static bool parse_bool_value(const std::wstring& value)
+static bool parse_bool_value(const std::wstring_view value)
 {
 	if (value.empty())
 		return true;
-	std::wstring lcvalue = lc(value);
-	if (lcvalue == L"y")
+
+	const auto lcvalue = lc(value);
+
+	if (lcvalue == L"y"sv)
 		return true;
-	else if (lcvalue == L"n")
+
+	if (lcvalue == L"n"sv)
 		return false;
-	else
-		FAIL(E_BAD_FORMAT);
+
+	FAIL(E_BAD_FORMAT);
 }
 
-static TriState parse_tri_state_value(const std::wstring& value)
+static TriState parse_tri_state_value(const std::wstring_view value)
 {
 	if (value.empty())
 		return triTrue;
-	std::wstring lcvalue = lc(value);
-	if (lcvalue == L"y")
+
+	const auto lcvalue = lc(value);
+
+	if (lcvalue == L"y"sv)
 		return triTrue;
-	else if (lcvalue == L"n")
+
+	if (lcvalue == L"n"sv)
 		return triFalse;
-	else if (lcvalue == L"a")
+
+	if (lcvalue == L"a"sv)
 		return triUndef;
-	else
-		FAIL(E_BAD_FORMAT);
+
+	FAIL(E_BAD_FORMAT);
 }
 
-std::list<std::wstring> parse_listfile(const std::wstring& str)
+std::list<std::wstring> parse_listfile(const std::wstring_view str)
 {
 	std::list<std::wstring> files;
-	unsigned pos = 0;
-	for (unsigned i = 0; i < str.size(); i++)
+	size_t pos = 0;
+	for (size_t i = 0; i != str.size(); ++i)
 	{
 		if (str[i] == L'\r' || str[i] == L'\n')
 		{
@@ -184,32 +191,32 @@ OpenCommand parse_open_command(const CommandArgs& ca)
 	const std::vector<std::wstring>& args = ca.args;
 	CHECK_FMT(!args.empty());
 	bool arc_type_spec = false;
-	for (unsigned i = 0; i + 1 < args.size(); i++)
+	for (size_t i = 0; i + 1 < args.size(); ++i)
 	{
 		CHECK_FMT(is_param(args[i]));
 		Param param = parse_param(args[i]);
-		if (param.name == L"d")
+		if (param.name == L"d"sv)
 			command.options.detect = true;
-		else if (param.name == L"t")
+		else if (param.name == L"t"sv)
 		{
 			arc_type_spec = true;
 			command.options.arc_types = ArcAPI::formats().find_by_name(param.value);
 			CHECK_FMT(!command.options.arc_types.empty());
 		}
-		else if (param.name == L"p")
+		else if (param.name == L"p"sv)
 		{
 			CHECK_FMT(!param.value.empty());
 			command.options.password = param.value;
 		}
-		else if (param.name == L"r")
+		else if (param.name == L"r"sv)
 		{
 			command.options.recursive_panel = true;
 		}
-		else if (param.name == L"x" || param.name == L"xf")
+		else if (param.name == L"x"sv || param.name == L"xf"sv)
 		{
 			command.options.delete_on_close = 'f'; // (f)ile
 		}
-		else if (param.name == L"xd")
+		else if (param.name == L"xd"sv)
 		{
 			command.options.delete_on_close = 'd'; // (d)ir
 		}
@@ -234,19 +241,35 @@ OpenCommand parse_open_command(const CommandArgs& ca)
 //   <level> = 0|1|3|5|7|9
 //   <method> = lzma|lzma2|ppmd|deflate|deflate64
 
-static const unsigned c_levels[] = { 0, 1, 3, 5, 7, 9 };
-static const wchar_t* c_methods[] = { L"lzma", L"lzma2", L"ppmd", L"deflate", L"deflate64" };
+static const unsigned c_levels[]
+{
+	0,
+	1,
+	3,
+	5,
+	7,
+	9,
+};
+
+static const string_view c_methods[]
+{
+	L"lzma"sv,
+	L"lzma2"sv,
+	L"ppmd"sv,
+	L"deflate"sv,
+	L"deflate64"sv
+};
 
 UpdateCommand parse_update_command(const CommandArgs& ca)
 {
 	bool create = ca.cmd == cmdCreate;
 	if (!create)
 	{
-		for (unsigned i = 0; i < ca.args.size(); i++)
+		for (const auto& arg: ca.args)
 		{
-			if (!is_param(ca.args[i]))
+			if (!is_param(arg))
 			{
-				create = !File::exists(Far::get_absolute_path(unquote(ca.args[i])));
+				create = !File::exists(Far::get_absolute_path(unquote(arg)));
 				break;
 			}
 		}
@@ -259,10 +282,14 @@ UpdateCommand parse_update_command(const CommandArgs& ca)
 	command.solid_defined = false;
 	command.encrypt_defined = false;
 	bool arc_type_spec = false;
-	for (unsigned i = 0; i < args.size() && is_param(args[i]); i++)
+
+	for (const auto& arg: args)
 	{
-		Param param = parse_param(args[i]);
-		if (param.name == L"pr")
+		if (!is_param(arg))
+			break;
+
+		Param param = parse_param(arg);
+		if (param.name == L"pr"sv)
 		{
 			CHECK_FMT(create);
 			unsigned prof_idx = g_profiles.find_by_name(param.value);
@@ -276,14 +303,14 @@ UpdateCommand parse_update_command(const CommandArgs& ca)
 			break;
 		}
 	}
-	unsigned i = 0;
-	for (; i < args.size() && is_param(args[i]); i++)
+	size_t i = 0;
+	for (; i != args.size() && is_param(args[i]); ++i)
 	{
 		Param param = parse_param(args[i]);
-		if (param.name == L"pr")
+		if (param.name == L"pr"sv)
 		{
 		}
-		else if (param.name == L"t")
+		else if (param.name == L"t"sv)
 		{
 			CHECK_FMT(create);
 			arc_type_spec = true;
@@ -291,69 +318,69 @@ UpdateCommand parse_update_command(const CommandArgs& ca)
 			CHECK_FMT(!arc_types.empty());
 			command.options.arc_type = arc_types.front();
 		}
-		else if (param.name == L"l")
+		else if (param.name == L"l"sv)
 		{
 			command.level_defined = true;
 			command.options.level = str_to_int(param.value);
-			CHECK_FMT(std::find(c_levels, c_levels + ARRAYSIZE(c_levels), command.options.level) != c_levels + ARRAYSIZE(c_levels));
+			CHECK_FMT(std::ranges::find(c_levels, command.options.level) != std::ranges::end(c_levels));
 		}
-		else if (param.name == L"m")
+		else if (param.name == L"m"sv)
 		{
 			command.method_defined = true;
 			command.options.method = param.value;
 			auto method = lc(command.options.method);
 			const auto& codecs = ArcAPI::codecs();
-			bool is_external = std::any_of(codecs.cbegin(), codecs.cend(), [method](const CDllCodecInfo& c) { return method == lc(c.Name); });
-			CHECK_FMT(is_external || find(c_methods, c_methods + ARRAYSIZE(c_methods), method) != c_methods + ARRAYSIZE(c_methods));
+			bool is_external = std::ranges::any_of(codecs, [method](const CDllCodecInfo& c){ return method == lc(c.Name); });
+			CHECK_FMT(is_external || std::ranges::find(c_methods, method) != std::ranges::end(c_methods));
 		}
-		else if (param.name == L"s")
+		else if (param.name == L"s"sv)
 		{
 			command.solid_defined = true;
 			command.options.solid = parse_bool_value(param.value);
 		}
-		else if (param.name == L"p")
+		else if (param.name == L"p"sv)
 		{
 			CHECK_FMT(!param.value.empty());
 			command.encrypt_defined = true;
 			command.options.password = param.value;
 			command.options.encrypt = true;
 		}
-		else if (param.name == L"eh")
+		else if (param.name == L"eh"sv)
 			command.options.encrypt_header = parse_tri_state_value(param.value);
-		else if (param.name == L"sfx")
+		else if (param.name == L"sfx"sv)
 		{
 			CHECK_FMT(create);
 			command.options.create_sfx = true;
 			if (param.value.empty())
-				command.options.sfx_options.name = L"7z.sfx";
+				command.options.sfx_options.name = L"7z.sfx"sv;
 			else
 				command.options.sfx_options.name = param.value;
 		}
-		else if (param.name == L"v")
+		else if (param.name == L"v"sv)
 		{
 			CHECK_FMT(create);
 			CHECK_FMT(!param.value.empty());
 			command.options.enable_volumes = true;
 			command.options.volume_size = param.value;
 		}
-		else if (param.name == L"mf")
+		else if (param.name == L"mf"sv)
 			command.options.move_files = parse_bool_value(param.value);
-		else if (param.name == L"ie")
+		else if (param.name == L"ie"sv)
 			command.options.ignore_errors = parse_bool_value(param.value);
-		else if (param.name == L"o")
+		else if (param.name == L"o"sv)
 		{
 			CHECK_FMT(!create);
-			std::wstring lcvalue = lc(param.value);
+			const auto lcvalue = lc(param.value);
 			if (lcvalue.empty())
 				command.options.overwrite = oaOverwrite;
-			else if (lcvalue == L"o")
+			else if (lcvalue == L"o"sv)
 				command.options.overwrite = oaOverwrite;
-			else if (lcvalue == L"s")
+			else if (lcvalue == L"s"sv)
 				command.options.overwrite = oaSkip;
 			else
 				FAIL(E_BAD_FORMAT);
 		}
-		else if (param.name == L"adv")
+		else if (param.name == L"adv"sv)
 		{
 			CHECK_FMT(!param.value.empty());
 			command.options.advanced = param.value;
@@ -364,14 +391,14 @@ UpdateCommand parse_update_command(const CommandArgs& ca)
 	CHECK_FMT(i + 1 < args.size());
 	CHECK_FMT(!is_param(args[i]));
 	command.options.arc_path = unquote(args[i]);
-	i++;
+	++i;
 	if (create && !arc_type_spec)
 	{
 		ArcTypes arc_types = ArcAPI::formats().find_by_ext(extract_file_ext(command.options.arc_path));
 		if (!arc_types.empty())
 			command.options.arc_type = arc_types.front();
 	}
-	for (; i < args.size(); i++)
+	for (; i != args.size(); ++i)
 	{
 		CHECK_FMT(!is_param(args[i]));
 		if (args[i][0] == L'@')
@@ -398,39 +425,39 @@ static void parse_extract_params(const CommandArgs& ca, ExtractOptions& o, std::
 	bool options_enabled = true;
 	for (const auto& a: ca.args)
 	{
-		if (options_enabled && a == L"--")
+		if (options_enabled && a == L"--"sv)
 			options_enabled = false;
 		else if (options_enabled && is_param(a))
 		{
 			auto param = parse_param(a);
-			if (param.name == L"ie")
+			if (param.name == L"ie"sv)
 				o.ignore_errors = parse_bool_value(param.value);
-			else if (ca.cmd != cmdDeleteItems && param.name == L"o")
+			else if (ca.cmd != cmdDeleteItems && param.name == L"o"sv)
 			{
 				auto lcvalue = lc(param.value);
-				if (lcvalue.empty() || lcvalue == L"o")
+				if (lcvalue.empty() || lcvalue == L"o"sv)
 					o.overwrite = oaOverwrite;
-				else if (lcvalue == L"s")
+				else if (lcvalue == L"s"sv)
 					o.overwrite = oaSkip;
-				else if (lcvalue == L"r")
+				else if (lcvalue == L"r"sv)
 					o.overwrite = oaRename;
-				else if (lcvalue == L"a")
+				else if (lcvalue == L"a"sv)
 					o.overwrite = oaAppend;
 				else
 					FAIL(E_BAD_FORMAT);
 			}
-			else if (ca.cmd != cmdDeleteItems && param.name == L"mf")
+			else if (ca.cmd != cmdDeleteItems && param.name == L"mf"sv)
 				o.move_files = parse_tri_state_value(param.value);
-			else if (param.name == L"p")
+			else if (param.name == L"p"sv)
 			{
 				CHECK_FMT(!param.value.empty());
 				o.password = param.value;
 			}
-			else if (ca.cmd == cmdExtract && param.name == L"sd")
+			else if (ca.cmd == cmdExtract && param.name == L"sd"sv)
 				o.separate_dir = parse_tri_state_value(param.value);
-			else if (ca.cmd == cmdExtract && param.name == L"da")
+			else if (ca.cmd == cmdExtract && param.name == L"da"sv)
 				o.delete_archive = parse_bool_value(param.value);
-			else if (ca.cmd == cmdExtractItems && param.name == L"out" && !param.value.empty())
+			else if (ca.cmd == cmdExtractItems && param.name == L"out"sv && !param.value.empty())
 				o.dst_dir = unquote(param.value);
 			else
 				FAIL(E_BAD_FORMAT);
@@ -468,11 +495,10 @@ TestCommand parse_test_command(const CommandArgs& ca)
 {
 	TestCommand command;
 
-	const std::vector<std::wstring>& args = ca.args;
-	for (unsigned i = 0; i < args.size(); i++)
+	for (const auto& arg: ca.args)
 	{
-		CHECK_FMT(!is_param(args.back()));
-		command.arc_list.emplace_back(unquote(args[i]));
+		CHECK_FMT(!is_param(ca.args.back()));
+		command.arc_list.emplace_back(unquote(arg));
 	}
 
 	return command;

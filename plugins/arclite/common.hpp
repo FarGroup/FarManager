@@ -1,9 +1,12 @@
 ﻿#pragma once
 
-typedef ByteVector ArcType;
-typedef std::list<ArcType> ArcTypes;
+#include "error.hpp"
+#include "farutils.hpp"
 
-typedef std::list<Error> ErrorLog;
+using ArcType = ByteVector;
+using ArcTypes = std::list<ArcType>;
+
+using ErrorLog = std::list<Error>;
 
 #define RETRY_OR_IGNORE_BEGIN \
 	bool error_ignored = false; \
@@ -44,49 +47,45 @@ typedef std::list<Error> ErrorLog;
 		} \
 	}
 
-class ProgressMonitor: private NonCopyable
+class ProgressMonitor: NonCopyable
 {
-private:
-	HANDLE h_scr;
-	std::wstring con_title;
-	static const unsigned c_first_delay_div = 2;
-	static const unsigned c_update_delay_div = 2;
-	UInt64 time_cnt;
-	UInt64 time_freq;
-	UInt64 time_total;
-	UInt64 time_update;
-	bool paused;
-	bool low_priority;
-	DWORD initial_priority;
-	bool confirm_esc;
-	void update_time();
-	void discard_time();
-	void display();
-protected:
-	std::wstring progress_title;
-	std::wstring progress_text;
-	bool progress_known;
-	unsigned percent_done;
-	virtual void do_update_ui() = 0;
-protected:
-	bool is_single_key(const KEY_EVENT_RECORD& key_event);
-	void handle_esc();
 public:
-	ProgressMonitor(const std::wstring& progress_title, bool progress_known = true, bool lazy = true);
+	friend class ProgressSuspend;
+	explicit ProgressMonitor(std::wstring_view progress_title, bool progress_known = true, bool lazy = true);
 	virtual ~ProgressMonitor();
 	void update_ui(bool force = false);
 	void clean();
-	UInt64 time_elapsed();
-	UInt64 ticks_per_sec();
-	friend class ProgressSuspend;
+	std::chrono::steady_clock::duration time_elapsed();
+
+protected:
+	virtual void do_update_ui() = 0;
+	bool is_single_key(const KEY_EVENT_RECORD& key_event);
+	void handle_esc();
+
+	std::wstring progress_title;
+	std::wstring progress_text;
+	bool progress_known;
+	unsigned percent_done{};
+
+private:
+	void update_time();
+	void discard_time();
+	void display();
+
+	HANDLE h_scr{};
+	std::wstring con_title;
+	std::chrono::steady_clock::time_point time_cnt;
+	std::chrono::steady_clock::duration time_total{}, time_update;
+	bool paused{};
+	bool low_priority{};
+	DWORD initial_priority{};
+	bool confirm_esc{};
 };
 
-class ProgressSuspend: private NonCopyable
+class ProgressSuspend: NonCopyable
 {
-private:
-	ProgressMonitor& progress;
 public:
-	ProgressSuspend(ProgressMonitor& progress):
+	explicit ProgressSuspend(ProgressMonitor& progress):
 		progress(progress)
 	{
 		progress.update_time();
@@ -95,6 +94,9 @@ public:
 	{
 		progress.discard_time();
 	}
+
+private:
+	ProgressMonitor& progress;
 };
 
 void retry_or_ignore_error(const Error& error, bool& ignore, bool& ignore_errors, ErrorLog& error_log, ProgressMonitor& progress, bool can_retry, bool can_ignore);
@@ -104,13 +106,12 @@ enum OverwriteAction { oaAsk, oaOverwrite, oaSkip, oaRename, oaAppend, oaOverwri
 struct OpenOptions
 {
 	std::wstring arc_path;
-	bool detect;
+	bool detect{};
 	ArcTypes arc_types;
 	std::wstring password;
-	int* open_password_len;
-	bool recursive_panel;
-	char delete_on_close;
-	OpenOptions();
+	int* open_password_len{};
+	bool recursive_panel{};
+	char delete_on_close{};
 };
 
 struct ExtractOptions
@@ -151,44 +152,43 @@ struct SfxInstallConfig
 struct SfxOptions
 {
 	std::wstring name;
-	bool replace_icon;
+	bool replace_icon{};
 	std::wstring icon_path;
-	bool replace_version;
+	bool replace_version{};
 	SfxVersionInfo ver_info;
-	bool append_install_config;
+	bool append_install_config{};
 	SfxInstallConfig install_config;
-	SfxOptions();
 };
 
 struct ProfileOptions
 {
+	ProfileOptions();
+
 	ArcType arc_type;
-	unsigned level;
+	unsigned level{5};
 	std::wstring levels; // format=level;...
 	std::wstring method;
-	bool solid;
+	bool solid{true};
 	std::wstring password;
-	bool encrypt;
-	TriState encrypt_header;
-	bool create_sfx;
+	bool encrypt{};
+	TriState encrypt_header{ triUndef };
+	bool create_sfx{};
 	SfxOptions sfx_options;
-	bool enable_volumes;
+	bool enable_volumes{};
 	std::wstring volume_size;
-	bool move_files;
-	bool ignore_errors;
+	bool move_files{};
+	bool ignore_errors{};
 	std::wstring advanced;
-	ProfileOptions();
 };
 
-struct UpdateOptions: public ProfileOptions
+struct UpdateOptions: ProfileOptions
 {
 	std::wstring arc_path;
-	bool show_password;
-	bool open_shared;
-	OverwriteAction overwrite;
+	bool show_password{};
+	bool open_shared{};
+	OverwriteAction overwrite{oaAsk};
 	std::shared_ptr<Far::FileFilter> filter;
-	bool append_ext;
-	UpdateOptions();
+	bool append_ext{};
 };
 
 bool operator==(const ProfileOptions& o1, const ProfileOptions& o2);
@@ -199,14 +199,15 @@ struct UpdateProfile
 	std::wstring name;
 	ProfileOptions options;
 };
-struct UpdateProfiles: public std::vector<UpdateProfile>
+
+struct UpdateProfiles: std::vector<UpdateProfile>
 {
 	void load();
 	void save() const;
-	unsigned find_by_name(const std::wstring& name);
-	unsigned find_by_options(const UpdateOptions& options);
+	unsigned find_by_name(std::wstring_view name) const;
+	unsigned find_by_options(const UpdateOptions& options) const;
 	void sort_by_name();
-	void update(const std::wstring& name, const UpdateOptions& options);
+	void update(std::wstring_view name, const UpdateOptions& options);
 };
 
 struct Attr
@@ -216,12 +217,12 @@ struct Attr
 	bool ignore_value_length{};
 };
 
-typedef std::list<Attr> AttrList;
+using AttrList = std::list<Attr>;
 
 unsigned calc_percent(UInt64 completed, UInt64 total);
 UInt64 get_module_version(const std::wstring& file_path);
-UInt64 parse_size_string(const std::wstring& str);
+UInt64 parse_size_string(std::wstring_view str);
 DWORD translate_seek_method(UInt32 seek_origin);
-std::wstring expand_macros(const std::wstring& text);
-std::wstring load_file(const std::wstring& file_name, unsigned* code_page = nullptr);
-std::wstring auto_rename(const std::wstring& file_path);
+std::wstring expand_macros(std::wstring_view text);
+std::wstring load_file(std::wstring_view file_path, unsigned* code_page = {});
+std::wstring auto_rename(std::wstring_view file_path);

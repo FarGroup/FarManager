@@ -2,32 +2,36 @@
 
 #include <compiler.hpp>
 
+#include <algorithm>
+#include <chrono>
+#include <functional>
+#include <iomanip>
+#include <iterator>
+#include <limits>
+#include <list>
+#include <numeric>
+#include <map>
+#include <memory>
+#include <optional>
+#include <ranges>
+#include <set>
+#include <span>
+#include <sstream>
+#include <stack>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include <cassert>
+#include <cmath>
+#include <cstring>
+#include <ctime>
+
 #include <windows.h>
 #include <shobjidl.h>
 #include <winioctl.h>
 
-#include <assert.h>
 #include <process.h>
-#include <time.h>
-
-#include <memory>
-#include <string>
-#include <string_view>
-#include <list>
-#include <vector>
-#include <set>
-#include <map>
-#include <stack>
-#include <sstream>
-#include <iomanip>
-#include <algorithm>
-#include <functional>
-#include <iterator>
-#include <limits>
-#include <numeric>
-#include <optional>
-#include <cmath>
-#include <cstring>
 
 WARNING_PUSH()
 WARNING_DISABLE_MSC(5204) // 'type-name': class has virtual functions, but its trivial destructor is not virtual; instances of objects derived from this class may not be destructed correctly

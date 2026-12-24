@@ -6,13 +6,6 @@
 
 struct Error
 {
-	HRESULT code;
-	std::list<std::wstring> objects;
-	std::list<std::wstring> messages;
-	std::list<std::wstring> warnings;
-	const char* file;
-	int line;
-
 	Error():
 		code(NO_ERROR),
 		file(__FILE__),
@@ -27,25 +20,25 @@ struct Error
 	{
 	}
 
-	Error(HRESULT code, const std::wstring& message, const char* file, int line):
+	Error(HRESULT code, const std::wstring_view message, const char* file, int line):
 		code(code),
-		messages{ message },
+		messages{ std::wstring(message) },
 		file(file),
 		line(line)
 	{
 	}
 
-	Error(const std::wstring& message, const char* file, int line):
+	Error(const std::wstring_view message, const char* file, int line):
 		code(E_MESSAGE),
-		messages{ message },
+		messages{ std::wstring(message) },
 		file(file),
 		line(line)
 	{
 	}
 
-	Error(const std::wstring& message1, const std::wstring& message2, const char* file, int line):
+	Error(const std::wstring_view message1, const std::wstring_view message2, const char* file, int line):
 		code(E_MESSAGE),
-		messages{ message1, message2 },
+		messages{ std::wstring(message1), std::wstring(message2) },
 		file(file),
 		line(line)
 	{
@@ -78,10 +71,17 @@ struct Error
 		}
 	}
 
-	operator bool() const
+	explicit operator bool() const
 	{
 		return code != NO_ERROR;
 	}
+
+	HRESULT code;
+	std::list<std::wstring> objects;
+	std::list<std::wstring> messages;
+	std::list<std::wstring> warnings;
+	const char* file;
+	int line;
 };
 
 #define FAIL(code) throw Error(code, __FILE__, __LINE__)
@@ -97,4 +97,4 @@ struct Error
 #define CONCAT1(a, b) a##b
 #define CONCAT(a, b) CONCAT1(a, b)
 #define MAKE_UNIQUE(name) CONCAT(name, __COUNTER__)
-#define GUARD(code) std::shared_ptr<void> MAKE_UNIQUE(guard)(nullptr, [&](void*) { code; })
+#define GUARD(code) std::shared_ptr<void> MAKE_UNIQUE(guard)({}, [&](void*){ code; })

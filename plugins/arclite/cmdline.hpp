@@ -19,17 +19,17 @@ struct CommandArgs
 	std::vector<std::wstring> args;
 };
 
-CommandArgs parse_command(const std::wstring& cmd_text);
+CommandArgs parse_command(std::wstring_view cmd_text);
 CommandArgs parse_plugin_call(const OpenMacroInfo* omi);
 
-std::list<std::wstring> parse_listfile(const std::wstring& str);
+std::list<std::wstring> parse_listfile(std::wstring_view str);
 
 struct OpenCommand
 {
 	OpenOptions options;
 };
 
-OpenCommand parse_open_command(const CommandArgs& args);
+OpenCommand parse_open_command(const CommandArgs& ca);
 
 struct UpdateCommand
 {
@@ -43,7 +43,7 @@ struct UpdateCommand
 	std::vector<std::wstring> listfiles;
 };
 
-UpdateCommand parse_update_command(const CommandArgs& args);
+UpdateCommand parse_update_command(const CommandArgs& ca);
 
 struct ExtractCommand
 {
@@ -51,7 +51,7 @@ struct ExtractCommand
 	std::vector<std::wstring> arc_list;
 };
 
-ExtractCommand parse_extract_command(const CommandArgs& args);
+ExtractCommand parse_extract_command(const CommandArgs& ca);
 
 struct ExtractItemsCommand
 {
@@ -60,11 +60,11 @@ struct ExtractItemsCommand
 	std::vector<std::wstring> items;
 };
 
-ExtractItemsCommand parse_extractitems_command(const CommandArgs& args);
+ExtractItemsCommand parse_extractitems_command(const CommandArgs& ca);
 
 struct TestCommand
 {
 	std::vector<std::wstring> arc_list;
 };
 
-TestCommand parse_test_command(const CommandArgs& args);
+TestCommand parse_test_command(const CommandArgs& ca);

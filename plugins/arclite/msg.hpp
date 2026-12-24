@@ -1,4 +1,6 @@
-﻿enum
+﻿#pragma once
+
+enum
 {
 	MSG_LANG,
 	MSG_PLUGIN_NAME,

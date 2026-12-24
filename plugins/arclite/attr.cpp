@@ -9,6 +9,8 @@
 #include "archive.hpp"
 #include "options.hpp"
 
+#include <string_utils.hpp>
+
 #include <sddl.h>
 
 static std::wstring uint_to_hex_str(UInt64 val, unsigned num_digits = 0)
@@ -17,8 +19,8 @@ static std::wstring uint_to_hex_str(UInt64 val, unsigned num_digits = 0)
 	unsigned pos = 16;
 	do
 	{
-		unsigned d = static_cast<unsigned>(val % 16);
-		pos--;
+		const auto d = static_cast<unsigned>(val % 16);
+		--pos;
 		str[pos] = d < 10? d + L'0' : d - 10 + L'A';
 		val /= 16;
 	}
@@ -27,7 +29,7 @@ static std::wstring uint_to_hex_str(UInt64 val, unsigned num_digits = 0)
 	{
 		while (pos + num_digits > 16)
 		{
-			pos--;
+			--pos;
 			str[pos] = L'0';
 		}
 	}
@@ -36,10 +38,12 @@ static std::wstring uint_to_hex_str(UInt64 val, unsigned num_digits = 0)
 
 static std::wstring format_str_prop(const PropVariant& prop)
 {
-	std::wstring str = prop.get_str();
-	for (unsigned i = 0; i < str.size(); i++)
-		if (str[i] == L'\r' || str[i] == L'\n')
-			str[i] = L' ';
+	auto str = prop.get_str();
+
+	for (auto& i: str)
+		if (i == L'\r' || i == L'\n')
+			i = L' ';
+
 	return str;
 }
 
@@ -58,40 +62,47 @@ static std::wstring format_uint_prop(const PropVariant& prop)
 static std::wstring format_size_prop(const PropVariant& prop)
 {
 	if (!prop.is_uint())
-		return std::wstring();
-	std::wstring short_size = format_data_size(prop.get_uint(), get_size_suffixes());
-	std::wstring long_size = format_uint_prop(prop);
+		return {};
+
+	const auto short_size = format_data_size(prop.get_uint(), get_size_suffixes());
+	const auto long_size = format_uint_prop(prop);
 	if (short_size == long_size)
 		return short_size;
-	else
-		return short_size + L" = " + long_size;
+
+	return short_size + L" = "sv + long_size;
 }
 
 static std::wstring format_filetime_prop(const PropVariant& prop)
 {
 	if (!prop.is_filetime())
-		return std::wstring();
+		return {};
+
 	FILETIME prop_file_time = prop.get_filetime();
 	FILETIME local_file_time;
 	if (!FileTimeToLocalFileTime(&prop_file_time, &local_file_time))
-		return std::wstring();
+		return {};
+
 	SYSTEMTIME sys_time;
 	if (!FileTimeToSystemTime(&local_file_time, &sys_time))
-		return std::wstring();
+		return {};
+
 	wchar_t buf[64];
-	if (GetDateFormatW(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &sys_time, nullptr, buf, ARRAYSIZE(buf)) == 0)
-		return std::wstring();
+	if (GetDateFormat(LOCALE_USER_DEFAULT, DATE_SHORTDATE, &sys_time, {}, buf, std::size(buf)) == 0)
+		return {};
+
 	std::wstring date_time(buf);
-	if (GetTimeFormatW(LOCALE_USER_DEFAULT, 0, &sys_time, nullptr, buf, ARRAYSIZE(buf)) == 0)
-		return std::wstring();
-	date_time = date_time + L" " + buf;
+	if (GetTimeFormat(LOCALE_USER_DEFAULT, 0, &sys_time, {}, buf, std::size(buf)) == 0)
+		return {};
+
+	date_time = date_time + L" "sv + buf;
 	return date_time;
 }
 
 static std::wstring format_crc_prop(const PropVariant& prop)
 {
 	if (!prop.is_uint())
-		return std::wstring();
+		return {};
+
 	return uint_to_hex_str(prop.get_uint(), prop.get_int_size() * 2);
 }
 
@@ -101,9 +112,9 @@ static const wchar_t kPosixTypes[16 + 1] = L"0pc3d5b7-9lBsDEF";
 static std::wstring format_posix_attrib_prop(const PropVariant& prop)
 {
 	if (!prop.is_uint())
-		return std::wstring();
+		return {};
 
-	unsigned val = static_cast<unsigned>(prop.get_uint());
+	auto val = static_cast<unsigned>(prop.get_uint());
 	wchar_t attr[10];
 
 	attr[0] = kPosixTypes[(val >> 12) & 0xF];
@@ -153,13 +164,13 @@ static const wchar_t g_WinAttribChars[kNumWinAtrribFlags + 1] = L"RHS8DAdNTsLCOI
 static std::wstring format_attrib_prop(const PropVariant& prop)
 {
 	if (!prop.is_uint())
-		return std::wstring();
+		return {};
 
 	auto [posix, val] = get_posix_and_nt_attributes(static_cast<DWORD>(prop.get_uint()));
 
 	wchar_t attr[kNumWinAtrribFlags];
 	size_t na = 0;
-	for (unsigned i = 0; i < kNumWinAtrribFlags; i++)
+	for (unsigned i = 0; i != kNumWinAtrribFlags; ++i)
 	{
 		unsigned flag = (1U << i);
 		if ((val & flag) != 0)
@@ -193,7 +204,7 @@ static std::wstring format_attrib_prop(const PropVariant& prop)
 	return res;
 }
 
-typedef std::wstring(*PropToString)(const PropVariant& var);
+using PropToString = std::wstring(*)(const PropVariant& var);
 
 struct PropInfo
 {
@@ -202,119 +213,119 @@ struct PropInfo
 	PropToString prop_to_string;
 };
 
-static PropInfo c_prop_info[] =
+static PropInfo c_prop_info[]
 {
-	{ kpidPath, MSG_KPID_PATH, nullptr },
-	{ kpidName, MSG_KPID_NAME, nullptr },
-	{ kpidExtension, MSG_KPID_EXTENSION, nullptr },
-	{ kpidIsDir, MSG_KPID_ISDIR, nullptr },
+	{ kpidPath, MSG_KPID_PATH },
+	{ kpidName, MSG_KPID_NAME },
+	{ kpidExtension, MSG_KPID_EXTENSION },
+	{ kpidIsDir, MSG_KPID_ISDIR },
 	{ kpidSize, MSG_KPID_SIZE, format_size_prop },
 	{ kpidPackSize, MSG_KPID_PACKSIZE, format_size_prop },
 	{ kpidAttrib, MSG_KPID_ATTRIB, format_attrib_prop },
 	{ kpidCTime, MSG_KPID_CTIME, format_filetime_prop },
 	{ kpidATime, MSG_KPID_ATIME, format_filetime_prop },
 	{ kpidMTime, MSG_KPID_MTIME, format_filetime_prop },
-	{ kpidSolid, MSG_KPID_SOLID, nullptr },
-	{ kpidCommented, MSG_KPID_COMMENTED, nullptr },
-	{ kpidEncrypted, MSG_KPID_ENCRYPTED, nullptr },
-	{ kpidSplitBefore, MSG_KPID_SPLITBEFORE, nullptr },
-	{ kpidSplitAfter, MSG_KPID_SPLITAFTER, nullptr },
+	{ kpidSolid, MSG_KPID_SOLID },
+	{ kpidCommented, MSG_KPID_COMMENTED },
+	{ kpidEncrypted, MSG_KPID_ENCRYPTED },
+	{ kpidSplitBefore, MSG_KPID_SPLITBEFORE },
+	{ kpidSplitAfter, MSG_KPID_SPLITAFTER },
 	{ kpidDictionarySize, MSG_KPID_DICTIONARYSIZE, format_size_prop },
 	{ kpidCRC, MSG_KPID_CRC, format_crc_prop },
-	{ kpidType, MSG_KPID_TYPE, nullptr },
-	{ kpidIsAnti, MSG_KPID_ISANTI, nullptr },
-	{ kpidMethod, MSG_KPID_METHOD, nullptr },
-	{ kpidHostOS, MSG_KPID_HOSTOS, nullptr },
-	{ kpidFileSystem, MSG_KPID_FILESYSTEM, nullptr },
-	{ kpidUser, MSG_KPID_USER, nullptr },
-	{ kpidGroup, MSG_KPID_GROUP, nullptr },
-	{ kpidBlock, MSG_KPID_BLOCK, nullptr },
-	{ kpidComment, MSG_KPID_COMMENT, nullptr },
-	{ kpidPosition, MSG_KPID_POSITION, nullptr },
-	{ kpidPrefix, MSG_KPID_PREFIX, nullptr },
-	{ kpidNumSubDirs, MSG_KPID_NUMSUBDIRS, nullptr },
-	{ kpidNumSubFiles, MSG_KPID_NUMSUBFILES, nullptr },
-	{ kpidUnpackVer, MSG_KPID_UNPACKVER, nullptr },
-	{ kpidVolume, MSG_KPID_VOLUME, nullptr },
-	{ kpidIsVolume, MSG_KPID_ISVOLUME, nullptr },
-	{ kpidOffset, MSG_KPID_OFFSET, nullptr },
-	{ kpidLinks, MSG_KPID_LINKS, nullptr },
-	{ kpidNumBlocks, MSG_KPID_NUMBLOCKS, nullptr },
-	{ kpidNumVolumes, MSG_KPID_NUMVOLUMES, nullptr },
-	{ kpidTimeType, MSG_KPID_TIMETYPE, nullptr },
-	{ kpidBit64, MSG_KPID_BIT64, nullptr },
-	{ kpidBigEndian, MSG_KPID_BIGENDIAN, nullptr },
-	{ kpidCpu, MSG_KPID_CPU, nullptr },
+	{ kpidType, MSG_KPID_TYPE },
+	{ kpidIsAnti, MSG_KPID_ISANTI },
+	{ kpidMethod, MSG_KPID_METHOD },
+	{ kpidHostOS, MSG_KPID_HOSTOS },
+	{ kpidFileSystem, MSG_KPID_FILESYSTEM },
+	{ kpidUser, MSG_KPID_USER },
+	{ kpidGroup, MSG_KPID_GROUP },
+	{ kpidBlock, MSG_KPID_BLOCK },
+	{ kpidComment, MSG_KPID_COMMENT },
+	{ kpidPosition, MSG_KPID_POSITION },
+	{ kpidPrefix, MSG_KPID_PREFIX },
+	{ kpidNumSubDirs, MSG_KPID_NUMSUBDIRS },
+	{ kpidNumSubFiles, MSG_KPID_NUMSUBFILES },
+	{ kpidUnpackVer, MSG_KPID_UNPACKVER },
+	{ kpidVolume, MSG_KPID_VOLUME },
+	{ kpidIsVolume, MSG_KPID_ISVOLUME },
+	{ kpidOffset, MSG_KPID_OFFSET },
+	{ kpidLinks, MSG_KPID_LINKS },
+	{ kpidNumBlocks, MSG_KPID_NUMBLOCKS },
+	{ kpidNumVolumes, MSG_KPID_NUMVOLUMES },
+	{ kpidTimeType, MSG_KPID_TIMETYPE },
+	{ kpidBit64, MSG_KPID_BIT64 },
+	{ kpidBigEndian, MSG_KPID_BIGENDIAN },
+	{ kpidCpu, MSG_KPID_CPU },
 	{ kpidPhySize, MSG_KPID_PHYSIZE, format_size_prop },
 	{ kpidHeadersSize, MSG_KPID_HEADERSSIZE, format_size_prop },
-	{ kpidChecksum, MSG_KPID_CHECKSUM, nullptr },
-	{ kpidCharacts, MSG_KPID_CHARACTS, nullptr },
-	{ kpidVa, MSG_KPID_VA, nullptr },
-	{ kpidId, MSG_KPID_ID, nullptr },
-	{ kpidShortName, MSG_KPID_SHORTNAME, nullptr },
-	{ kpidCreatorApp, MSG_KPID_CREATORAPP, nullptr },
+	{ kpidChecksum, MSG_KPID_CHECKSUM },
+	{ kpidCharacts, MSG_KPID_CHARACTS },
+	{ kpidVa, MSG_KPID_VA },
+	{ kpidId, MSG_KPID_ID },
+	{ kpidShortName, MSG_KPID_SHORTNAME },
+	{ kpidCreatorApp, MSG_KPID_CREATORAPP },
 	{ kpidSectorSize, MSG_KPID_SECTORSIZE, format_size_prop },
 	{ kpidPosixAttrib, MSG_KPID_POSIXATTRIB, format_posix_attrib_prop },
-	{ kpidSymLink, MSG_KPID_LINK, nullptr },
-	{ kpidError, MSG_KPID_ERROR, nullptr },
+	{ kpidSymLink, MSG_KPID_LINK },
+	{ kpidError, MSG_KPID_ERROR },
 	{ kpidTotalSize, MSG_KPID_TOTALSIZE, format_size_prop },
 	{ kpidFreeSpace, MSG_KPID_FREESPACE, format_size_prop },
 	{ kpidClusterSize, MSG_KPID_CLUSTERSIZE, format_size_prop },
-	{ kpidVolumeName, MSG_KPID_VOLUMENAME, nullptr },
-	{ kpidLocalName, MSG_KPID_LOCALNAME, nullptr },
-	{ kpidProvider, MSG_KPID_PROVIDER, nullptr },
-	{ kpidNtSecure, MSG_KPID_NTSECURE, nullptr },
-	{ kpidIsAltStream, MSG_KPID_ISALTSTREAM, nullptr },
-	{ kpidIsAux, MSG_KPID_ISAUX, nullptr },
-	{ kpidIsDeleted, MSG_KPID_ISDELETED, nullptr },
-	{ kpidIsTree, MSG_KPID_ISTREE, nullptr },
-	{ kpidSha1, MSG_KPID_SHA1, nullptr },
-	{ kpidSha256, MSG_KPID_SHA256, nullptr },
-	{ kpidErrorType, MSG_KPID_ERRORTYPE, nullptr },
-	{ kpidNumErrors, MSG_KPID_NUMERRORS, nullptr },
-	{ kpidErrorFlags, MSG_KPID_ERRORFLAGS, nullptr },
-	{ kpidWarningFlags, MSG_KPID_WARNINGFLAGS, nullptr },
-	{ kpidWarning, MSG_KPID_WARNING, nullptr },
-	{ kpidNumStreams, MSG_KPID_NUMSTREAMS, nullptr },
-	{ kpidNumAltStreams, MSG_KPID_NUMALTSTREAMS, nullptr },
+	{ kpidVolumeName, MSG_KPID_VOLUMENAME },
+	{ kpidLocalName, MSG_KPID_LOCALNAME },
+	{ kpidProvider, MSG_KPID_PROVIDER },
+	{ kpidNtSecure, MSG_KPID_NTSECURE },
+	{ kpidIsAltStream, MSG_KPID_ISALTSTREAM },
+	{ kpidIsAux, MSG_KPID_ISAUX },
+	{ kpidIsDeleted, MSG_KPID_ISDELETED },
+	{ kpidIsTree, MSG_KPID_ISTREE },
+	{ kpidSha1, MSG_KPID_SHA1 },
+	{ kpidSha256, MSG_KPID_SHA256 },
+	{ kpidErrorType, MSG_KPID_ERRORTYPE },
+	{ kpidNumErrors, MSG_KPID_NUMERRORS },
+	{ kpidErrorFlags, MSG_KPID_ERRORFLAGS },
+	{ kpidWarningFlags, MSG_KPID_WARNINGFLAGS },
+	{ kpidWarning, MSG_KPID_WARNING },
+	{ kpidNumStreams, MSG_KPID_NUMSTREAMS },
+	{ kpidNumAltStreams, MSG_KPID_NUMALTSTREAMS },
 	{ kpidAltStreamsSize, MSG_KPID_ALTSTREAMSSIZE, format_size_prop },
 	{ kpidVirtualSize, MSG_KPID_VIRTUALSIZE, format_size_prop },
 	{ kpidUnpackSize, MSG_KPID_UNPACKSIZE, format_size_prop },
 	{ kpidTotalPhySize, MSG_KPID_TOTALPHYSIZE, format_size_prop },
-	{ kpidVolumeIndex, MSG_KPID_VOLUMEINDEX, nullptr },
-	{ kpidSubType, MSG_KPID_SUBTYPE, nullptr },
-	{ kpidShortComment, MSG_KPID_SHORTCOMMENT, nullptr },
-	{ kpidCodePage, MSG_KPID_CODEPAGE, nullptr },
-	{ kpidIsNotArcType, MSG_KPID_ISNOTARCTYPE, nullptr },
-	{ kpidPhySizeCantBeDetected, MSG_KPID_PHYSIZECANTBEDETECTED, nullptr },
-	{ kpidZerosTailIsAllowed, MSG_KPID_ZEROSTAILISALLOWED, nullptr },
+	{ kpidVolumeIndex, MSG_KPID_VOLUMEINDEX },
+	{ kpidSubType, MSG_KPID_SUBTYPE },
+	{ kpidShortComment, MSG_KPID_SHORTCOMMENT },
+	{ kpidCodePage, MSG_KPID_CODEPAGE },
+	{ kpidIsNotArcType, MSG_KPID_ISNOTARCTYPE },
+	{ kpidPhySizeCantBeDetected, MSG_KPID_PHYSIZECANTBEDETECTED },
+	{ kpidZerosTailIsAllowed, MSG_KPID_ZEROSTAILISALLOWED },
 	{ kpidTailSize, MSG_KPID_TAILSIZE, format_size_prop },
 	{ kpidEmbeddedStubSize, MSG_KPID_EMBEDDEDSTUBSIZE, format_size_prop },
-	{ kpidNtReparse, MSG_KPID_NTREPARSE, nullptr },
-	{ kpidHardLink, MSG_KPID_HARDLINK, nullptr },
-	{ kpidINode, MSG_KPID_INODE, nullptr },
-	{ kpidStreamId, MSG_KPID_STREAMID, nullptr },
-	{ kpidReadOnly, MSG_KPID_READONLY, nullptr },
-	{ kpidOutName, MSG_KPID_OUTNAME, nullptr },
-	{ kpidCopyLink, MSG_KPID_COPYLINK, nullptr },
-	{ kpidArcFileName, MSG_KPID_ARCFILENAME, nullptr },
-	{ kpidIsHash, MSG_KPID_ISHASH, nullptr },
-	{ kpidChangeTime, MSG_KPID_METADATA_CHANGED, nullptr },
-	{ kpidUserId, MSG_KPID_USER_ID, nullptr },
-	{ kpidGroupId, MSG_KPID_GROUP_ID, nullptr },
-	{ kpidDeviceMajor, MSG_KPID_DEVICE_MAJOR, nullptr },
-	{ kpidDeviceMinor, MSG_KPID_DEVICE_MINOR, nullptr },
-	{ kpidDevMajor, MSG_KPID_DEV_MAJOR, nullptr },
-	{ kpidDevMinor, MSG_KPID_DEV_MINOR, nullptr }
+	{ kpidNtReparse, MSG_KPID_NTREPARSE },
+	{ kpidHardLink, MSG_KPID_HARDLINK },
+	{ kpidINode, MSG_KPID_INODE },
+	{ kpidStreamId, MSG_KPID_STREAMID },
+	{ kpidReadOnly, MSG_KPID_READONLY },
+	{ kpidOutName, MSG_KPID_OUTNAME },
+	{ kpidCopyLink, MSG_KPID_COPYLINK },
+	{ kpidArcFileName, MSG_KPID_ARCFILENAME },
+	{ kpidIsHash, MSG_KPID_ISHASH },
+	{ kpidChangeTime, MSG_KPID_METADATA_CHANGED },
+	{ kpidUserId, MSG_KPID_USER_ID },
+	{ kpidGroupId, MSG_KPID_GROUP_ID },
+	{ kpidDeviceMajor, MSG_KPID_DEVICE_MAJOR },
+	{ kpidDeviceMinor, MSG_KPID_DEVICE_MINOR },
+	{ kpidDevMajor, MSG_KPID_DEV_MAJOR },
+	{ kpidDevMinor, MSG_KPID_DEV_MINOR }
 };
 
 static const PropInfo* find_prop_info(PROPID prop_id)
 {
-	static_assert(_countof(c_prop_info) == kpid_NUM_DEFINED - kpidPath, "Missed items in c_prop_info");
+	static_assert(std::size(c_prop_info) == kpid_NUM_DEFINED - kpidPath, "Missed items in c_prop_info");
 	if (prop_id < kpidPath || prop_id >= kpid_NUM_DEFINED)
-		return nullptr;
-	else
-		return c_prop_info + (prop_id - kpidPath);
+		return {};
+
+	return c_prop_info + (prop_id - kpidPath);
 }
 
 static std::wstring decode_nt_security_decriptor(const void* data)
@@ -350,7 +361,7 @@ static std::wstring decode_nt_reparse_buffer(const void* data)
 	return uint_to_hex_str(Buffer->ReparseTag, sizeof(Buffer->ReparseTag) * 2);
 }
 
-AttrList Archive::get_attr_list(UInt32 item_index)
+AttrList Archive::get_attr_list(UInt32 item_index) const
 {
 	AttrList attr_list;
 	if (item_index >= m_num_indices) // fake index
@@ -361,8 +372,8 @@ AttrList Archive::get_attr_list(UInt32 item_index)
 		const auto prop_info = find_prop_info(prop_id);
 		if (prop_info)
 			attr.name = Far::get_msg(prop_info->name_id);
-		else if (name)
-			attr.name.assign(name, name.size());
+		else if (!name.empty())
+			attr.name = name;
 		else
 			attr.name = int_to_str(prop_id);
 		return prop_info;
@@ -370,7 +381,7 @@ AttrList Archive::get_attr_list(UInt32 item_index)
 
 	UInt32 num_props;
 	CHECK_COM(in_arc->GetNumberOfProperties(&num_props));
-	for (unsigned i = 0; i < num_props; i++)
+	for (unsigned i = 0; i != num_props; ++i)
 	{
 		Attr attr;
 		BStr name;
@@ -383,7 +394,7 @@ AttrList Archive::get_attr_list(UInt32 item_index)
 		PropVariant prop;
 		CHECK_COM(in_arc->GetProperty(item_index, prop_id, prop.ref()));
 
-		if (prop_info != nullptr && prop_info->prop_to_string)
+		if (prop_info && prop_info->prop_to_string)
 		{
 			attr.value = prop_info->prop_to_string(prop);
 		}
@@ -437,7 +448,7 @@ AttrList Archive::get_attr_list(UInt32 item_index)
 			break;
 
 		default:
-			attr.value.append(std::to_wstring(data_size).append(L" "s).append(Far::get_msg(MSG_SUFFIX_SIZE_B)));
+			attr.value.append(std::to_wstring(data_size).append(L" "sv).append(Far::get_msg(MSG_SUFFIX_SIZE_B)));
 			break;
 		}
 
@@ -458,7 +469,7 @@ void Archive::load_arc_attr()
 
 	UInt32 num_props;
 	CHECK_COM(in_arc->GetNumberOfArchiveProperties(&num_props));
-	for (unsigned i = 0; i < num_props; i++)
+	for (unsigned i = 0; i != num_props; ++i)
 	{
 		BStr name;
 		PROPID prop_id;
@@ -467,8 +478,8 @@ void Archive::load_arc_attr()
 		const PropInfo* prop_info = find_prop_info(prop_id);
 		if (prop_info)
 			attr.name = Far::get_msg(prop_info->name_id);
-		else if (name)
-			attr.name.assign(name, name.size());
+		else if (!name.empty())
+			attr.name = name;
 		else
 			attr.name = int_to_str(prop_id);
 
@@ -476,7 +487,7 @@ void Archive::load_arc_attr()
 		CHECK_COM(in_arc->GetArchiveProperty(prop_id, prop.ref()));
 
 		attr.value.clear();
-		if (prop_info != nullptr && prop_info->prop_to_string)
+		if (prop_info && prop_info->prop_to_string)
 		{
 			attr.value = prop_info->prop_to_string(prop);
 		}
@@ -505,7 +516,7 @@ void Archive::load_arc_attr()
 	UInt64 total_packed_size = 0;
 	unsigned file_count = 0;
 	PropVariant prop;
-	for (UInt32 file_id = 0; file_id < m_num_indices && total_size_defined; file_id++)
+	for (UInt32 file_id = 0; file_id < m_num_indices && total_size_defined; ++file_id)
 	{
 		if (!file_list[file_id].is_dir)
 		{
@@ -550,7 +561,7 @@ void Archive::load_arc_attr()
 
 	// archive files have CRC?
 	m_has_crc = true;
-	for (UInt32 file_id = 0; file_id < m_num_indices && m_has_crc; file_id++)
+	for (UInt32 file_id = 0; file_id < m_num_indices && m_has_crc; ++file_id)
 	{
 		if (!file_list[file_id].is_dir)
 		{
@@ -566,7 +577,7 @@ void Archive::load_update_props(const ArcType& arc_type)
 
 	m_encrypted = false;
 	PropVariant prop;
-	for (UInt32 i = 0; i < m_num_indices; i++)
+	for (UInt32 i = 0; i != m_num_indices; ++i)
 	{
 		if (in_arc->GetProperty(i, kpidEncrypted, prop.ref()) == S_OK && prop.is_bool() && prop.get_bool())
 		{
@@ -584,14 +595,21 @@ void Archive::load_update_props(const ArcType& arc_type)
 		(in_arc->GetNumberOfItems(&NumberOfItems) == S_OK && NumberOfItems && in_arc->GetProperty(0, kpidMethod, prop.ref()) == S_OK && prop.is_str())
 		)
 	{
-		std::list<std::wstring> m_list = split(prop.get_str(), L' ');
+		const auto m_list = split_to_list(prop.get_str(), L' ');
 
-		static const wchar_t* known_methods[] = { c_method_lzma, c_method_lzma2, c_method_ppmd, c_method_deflate, c_method_deflate64 };
+		static const std::wstring_view known_methods[]
+		{
+			c_method_lzma,
+			c_method_lzma2,
+			c_method_ppmd,
+			c_method_deflate,
+			c_method_deflate64
+		};
 
 		for (const auto& m_full_str: m_list)
 		{
 			const auto m_str = m_full_str.substr(0, m_full_str.find(L':'));
-			if (_wcsicmp(m_str.c_str(), c_method_copy) == 0)
+			if (equal_icase(m_str, c_method_copy))
 			{
 				m_level = 0;
 				m_method = c_method_lzma;
@@ -599,14 +617,14 @@ void Archive::load_update_props(const ArcType& arc_type)
 			}
 			for (const auto known: known_methods)
 			{
-				if (_wcsicmp(m_str.c_str(), known) == 0)
+				if (equal_icase(m_str, known))
 				{
 					m_method = known; break;
 				}
 			}
 			for (const auto& known: g_options.codecs)
 			{
-				if (_wcsicmp(m_str.c_str(), known.name.c_str()) == 0)
+				if (equal_icase(m_str, known.name))
 				{
 					m_method = known.name; break;
 				}

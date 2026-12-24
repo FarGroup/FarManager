@@ -1,71 +1,60 @@
 ﻿#include "utils.hpp"
 
-std::wstring long_path(const std::wstring& path)
+#include <string_utils.hpp>
+
+std::wstring long_path(const std::wstring_view path)
 {
-	if (substr_match(path, 0, L"\\\\"))
+	if (path.starts_with(L"\\\\"sv))
 	{
-		if (substr_match(path, 2, L"?\\") || substr_match(path, 2, L".\\"))
-		{
-			return path;
-		}
-		else
-		{
-			return std::wstring(path).replace(0, 1, L"\\\\?\\UNC");
-		}
+		if (path.substr(2).starts_with(L"?\\"sv) || path.substr(2).starts_with(L".\\"sv))
+			return std::wstring(path);
+
+		return L"\\\\?\\UNC"sv + path.substr(1);
 	}
-	else
-	{
-		return std::wstring(path).insert(0, L"\\\\?\\");
-	}
+
+	return L"\\\\?\\"sv + path;
 }
 
-std::wstring long_path_norm(const std::wstring& path)
+std::wstring long_path_norm(const std::wstring_view path)
 {
 	auto nt_path = long_path(path);
 	auto p = nt_path.find(L'/');
-	while (p != std::wstring::npos)
+	while (p != nt_path.npos)
 	{
-		nt_path[p] = L'\\'; p = nt_path.find(L'/', p + 1);
+		nt_path[p] = L'\\';
+		p = nt_path.find(L'/', p + 1);
 	}
 	return nt_path;
 }
 
-std::wstring add_trailing_slash(const std::wstring& path)
+std::wstring add_trailing_slash(const std::wstring_view path)
 {
-	if ((path.size() == 0) || (path[path.size() - 1] == L'\\'))
-	{
-		return path;
-	}
-	else
-	{
-		return path + L'\\';
-	}
+	if (path.empty() || path[path.size() - 1] == L'\\')
+		return std::wstring(path);
+
+	return path + L'\\';
 }
 
-std::wstring del_trailing_slash(const std::wstring& path)
+std::wstring del_trailing_slash(const std::wstring_view path)
 {
-	if ((path.size() < 2) || (path[path.size() - 1] != L'\\'))
-	{
-		return path;
-	}
-	else
-	{
-		return path.substr(0, path.size() - 1);
-	}
+	if (path.size() < 2 || path[path.size() - 1] != L'\\')
+		return std::wstring(path);
+
+	return std::wstring(path.substr(0, path.size() - 1));
 }
 
-static void locate_path_root(const std::wstring& path, size_t& path_root_len, bool& is_unc_path)
+static void locate_path_root(const std::wstring_view path, size_t& path_root_len, bool& is_unc_path)
 {
 	unsigned prefix_len = 0;
 	is_unc_path = false;
-	if (substr_match(path, 0, L"\\\\"))
+	if (path.starts_with(L"\\\\"sv))
 	{
-		if (substr_match(path, 2, L"?\\UNC\\"))
+		if (path.substr(2).starts_with(L"?\\UNC\\"sv))
 		{
 			prefix_len = 8;
 			is_unc_path = true;
 		}
-		else if (substr_match(path, 2, L"?\\") || substr_match(path, 2, L".\\"))
+		else if (path.substr(2).starts_with(L"?\\"sv) || path.substr(2).starts_with(L".\\"sv))
 		{
 			prefix_len = 4;
 		}
@@ -75,21 +64,21 @@ static void locate_path_root(const std::wstring& path, size_t& path_root_len, bo
 			is_unc_path = true;
 		}
 	}
-	if ((prefix_len == 0) && !substr_match(path, 1, L":\\"))
+	if (!prefix_len && (path.empty() || !path.substr(1).starts_with(L":\\"sv)))
 	{
 		path_root_len = 0;
 	}
 	else
 	{
-		std::wstring::size_type p = path.find(L'\\', prefix_len);
-		if (p == std::wstring::npos)
+		auto p = path.find(L'\\', prefix_len);
+		if (p == path.npos)
 		{
 			p = path.size();
 		}
 		if (is_unc_path)
 		{
 			p = path.find(L'\\', p + 1);
-			if (p == std::wstring::npos)
+			if (p == path.npos)
 			{
 				p = path.size();
 			}
@@ -98,81 +87,63 @@ static void locate_path_root(const std::wstring& path, size_t& path_root_len, bo
 	}
 }
 
-std::wstring extract_path_root(const std::wstring& path)
+std::wstring extract_path_root(const std::wstring_view path)
 {
 	size_t path_root_len;
 	bool is_unc_path;
 	locate_path_root(path, path_root_len, is_unc_path);
 	if (path_root_len)
-		return path.substr(0, path_root_len).append(1, L'\\');
-	else
-		return std::wstring();
+		return path.substr(0, path_root_len) + L'\\';
+
+	return {};
 }
 
-std::wstring extract_file_name(const std::wstring& path)
+std::wstring extract_file_name(const std::wstring_view path)
 {
-	size_t pos = path.rfind(L'\\');
-	if (pos == std::wstring::npos)
-	{
-		pos = 0;
-	}
-	else
-	{
-		pos++;
-	}
+	const auto pos = path.rfind(L'\\') + 1;
 	size_t path_root_len;
 	bool is_unc_path;
 	locate_path_root(path, path_root_len, is_unc_path);
-	if ((pos <= path_root_len) && (path_root_len != 0))
-		return std::wstring();
-	else
-		return path.substr(pos);
+	if (path_root_len && pos <= path_root_len)
+		return {};
+
+	return std::wstring{ path.substr(pos) };
 }
 
-std::wstring extract_file_path(const std::wstring& path)
+std::wstring extract_file_path(const std::wstring_view path)
 {
-	size_t pos = path.rfind(L'\\');
-	if (pos == std::wstring::npos)
-	{
+	auto pos = path.rfind(L'\\');
+	if (pos == path.npos)
 		pos = 0;
-	}
 	size_t path_root_len;
 	bool is_unc_path;
 	locate_path_root(path, path_root_len, is_unc_path);
-	if ((pos <= path_root_len) && (path_root_len != 0))
-		return path.substr(0, path_root_len).append(1, L'\\');
-	else
-		return path.substr(0, pos);
+	if (path_root_len && pos <= path_root_len)
+		return path.substr(0, path_root_len) + L'\\';
+
+	return std::wstring{ path.substr(0, pos) };
 }
 
-std::wstring extract_file_ext(const std::wstring& path)
+std::wstring extract_file_ext(const std::wstring_view path)
 {
-	size_t ext_pos = path.rfind(L'.');
-	if (ext_pos == std::wstring::npos)
-	{
-		return std::wstring();
-	}
-	size_t name_pos = path.rfind(L'\\');
-	if (name_pos == std::wstring::npos)
-	{
-		name_pos = 0;
-	}
-	else
-	{
-		name_pos++;
-	}
+	const auto ext_pos = path.rfind(L'.');
+	if (ext_pos == path.npos)
+		return {};
+
+	const auto name_pos = path.rfind(L'\\') + 1;
 	if (ext_pos <= name_pos)
-		return std::wstring();
+		return {};
+
 	size_t path_root_len;
 	bool is_unc_path;
 	locate_path_root(path, path_root_len, is_unc_path);
-	if ((ext_pos <= path_root_len) && (path_root_len != 0))
-		return std::wstring();
-	else
-		return path.substr(ext_pos);
+	if (path_root_len && ext_pos <= path_root_len)
+		return {};
+
+	return std::wstring{ path.substr(ext_pos) };
 }
 
-bool is_root_path(const std::wstring& path)
+bool is_root_path(const std::wstring_view path)
 {
 	size_t path_root_len;
 	bool is_unc_path;
@@ -180,7 +151,7 @@ bool is_root_path(const std::wstring& path)
 	return (path.size() == path_root_len) || ((path.size() == path_root_len + 1) && (path[path.size() - 1] == L'\\'));
 }
 
-bool is_unc_path(const std::wstring& path)
+bool is_unc_path(const std::wstring_view path)
 {
 	size_t path_root_len;
 	bool is_unc_path;
@@ -188,21 +159,21 @@ bool is_unc_path(const std::wstring& path)
 	return is_unc_path;
 }
 
-bool is_absolute_path(const std::wstring& path)
+bool is_absolute_path(const std::wstring_view path)
 {
 	size_t path_root_len;
 	bool is_unc_path;
 	locate_path_root(path, path_root_len, is_unc_path);
 	if (path_root_len == 0)
 		return false;
-	std::wstring::size_type p1 = path_root_len;
+	auto p1 = path_root_len;
 	while (p1 != path.size())
 	{
 		p1 += 1;
-		std::wstring::size_type p2 = path.find(L'\\', p1);
-		if (p2 == std::wstring::npos)
+		auto p2 = path.find(L'\\', p1);
+		if (p2 == path.npos)
 			p2 = path.size();
-		std::wstring::size_type sz = p2 - p1;
+		auto sz = p2 - p1;
 		if (sz == 1 && path[p1] == L'.')
 			return false;
 		if (sz == 2 && path[p1] == L'.' && path[p1 + 1] == L'.')
@@ -212,138 +183,133 @@ bool is_absolute_path(const std::wstring& path)
 	return true;
 }
 
-std::wstring remove_path_root(const std::wstring& path)
+std::wstring remove_path_root(const std::wstring_view path)
 {
 	size_t path_root_len;
 	bool is_unc_path;
 	locate_path_root(path, path_root_len, is_unc_path);
-	if ((path_root_len < path.size()) && (path[path_root_len] == L'\\'))
-		path_root_len++;
-	return path.substr(path_root_len);
+	if (path_root_len < path.size() && path[path_root_len] == L'\\')
+		++path_root_len;
+	return std::wstring{ path.substr(path_root_len) };
 }
 
 //-----------------------------------------------------------------------------
-//-----------------------------------------------------------------------------
-#ifndef TOOLS_TOOL
 
 static const wchar_t simple_replace_char = L'_';
-static const wchar_t simple_replace_str[] = L"_";
+static const std::wstring_view simple_replace_str = L"_"sv;
 
 // '<'
-static const wchar_t LeftPointing_Double_Angle_Quotation_Mark = L'\u00AB'; // '«'
-//static const wchar_t Single_LeftPointing_Angle_Quotation_Mark  = L'\u2039'; // '‹'
+static const wchar_t LeftPointing_Double_Angle_Quotation_Mark = L'«';
+//static const wchar_t Single_LeftPointing_Angle_Quotation_Mark  = L'‹';
 
 // '>'
-static const wchar_t RightPointing_Double_Angle_Quotation_Mark = L'\u00BB'; // '»'
-//static const wchar_t Single_RightPointing_Angle_Quotation_Mark = L'\u203A'; // '›'
+static const wchar_t RightPointing_Double_Angle_Quotation_Mark = L'»';
+//static const wchar_t Single_RightPointing_Angle_Quotation_Mark = L'›';
 
 static wchar_t quotes2[2] = { LeftPointing_Double_Angle_Quotation_Mark, RightPointing_Double_Angle_Quotation_Mark };
 //static wchar_t quotes1[2] = { Single_LeftPointing_Angle_Quotation_Mark, Single_RightPointing_Angle_Quotation_Mark };
 
 // ':'
-//static const wchar_t Division_Sign                             = L'\u00F7'; // '÷'
-//static const wchar_t Identical_To                              = L'\u2216'; // '≡'
-static const wchar_t Horizontal_Ellipsis = L'\u2026'; // '…'
-static const wchar_t American_Full_Stop = L'\u0589'; // '։' --missed in Lucida Console font
-//static const wchar_t Raised Colon                              = L'\u02F8'; // '˸' --missed in Lucida Console font
-static wchar_t colons[2] = { Horizontal_Ellipsis, American_Full_Stop };
+//static const wchar_t Division_Sign = L'÷';
+//static const wchar_t Identical_To = L'≡';
+static const wchar_t Horizontal_Ellipsis = L'…';
+static const wchar_t Armenian_Full_Stop = L'։'; // --missed in Lucida Console font
+//static const wchar_t Raised Colon = L'˸'; // --missed in Lucida Console font
+static wchar_t colons[2] = { Horizontal_Ellipsis, Armenian_Full_Stop };
 
 // '*'
-static const wchar_t Currency_Sign = L'\u00A4'; // '¤'
-static const wchar_t Six_Pointed_Black_Star = L'\u0589'; // '✶' --missed in Lucida Console font
+static const wchar_t Currency_Sign = L'¤';
+static const wchar_t Six_Pointed_Black_Star = L'✶'; // --missed in Lucida Console font
 static wchar_t asterisks[2] = { Currency_Sign, Six_Pointed_Black_Star };
 
 // '?'
-static const wchar_t Inverted_Question_Mark = L'\u00BF'; // '¿'
-//static const wchar_t Interrobang                               = L'\u203D'; // '‽' --missed in Lucida Console font
+static const wchar_t Inverted_Question_Mark = L'¿';
+//static const wchar_t Interrobang = L'‽'; // --missed in Lucida Console font
 
 // '|'
-static const wchar_t Broken_Bar = L'\u00A6'; // '¦'
-//static const wchar_t Dental_Click                              = L'\u01C0'; // 'ǀ' --missed in Lucida Console font
+static const wchar_t Broken_Bar = L'¦';
+//static const wchar_t Dental_Click = L'ǀ'; // --missed in Lucida Console font
 
 // '"'
-static const wchar_t Left_Double_Quotation_Mark = L'\u201C'; // '“'
-static const wchar_t Right_Double_Quotation_Mark = L'\u201D'; // '”'
+static const wchar_t Left_Double_Quotation_Mark = L'“';
+static const wchar_t Right_Double_Quotation_Mark = L'”';
 static wchar_t quotes3[2] = { Left_Double_Quotation_Mark, Right_Double_Quotation_Mark };
 
 // '/'
-static const wchar_t Fraction_Slash = L'\u2044'; // '⁄'
+static const wchar_t Fraction_Slash = L'⁄';
 
 // '\'
-static const wchar_t Not_Sign = L'\u00AC'; // '¬'
+static const wchar_t Not_Sign = L'¬';
 
-//static const wchar_t Middle_Dot                              = L'\u00B7'; // '·'
+//static const wchar_t Middle_Dot = L'·';
 
-static const wchar_t control_chars[32 - 1] =
-{ L'\u263A' // \x01  '☺'  (White Smiling Face)
-, L'\u263B' // \x02  '☻'  (Black Smiling Face)
-, L'\u2665' // \x03  '♥'  (Black Heart Suit)
-, L'\u2666' // \x04  '♦'  (Black Diamond Suit)
-, L'\u2663' // \x05  '♣'  (Black Club Suit)
-, L'\u2660' // \x06  '♠'  (Black Spade Suit)
-, L'\u2022' // \x07  '•'  (Bullet)
-, L'\u25D8' // \x08  '◘'  (Inverse Bullet)
-, L'\u25CB' // \x09  '○'  (White Circle)
-, L'\u25D9' // \x0A  '◙'  (Inverse White Circle)
-, L'\u2642' // \x0B  '♂'  (Male Sign)
-, L'\u2640' // \x0C  '♀'  (Female Sign)
-, L'\u266A' // \x0D  '♪'  (Eight Note)
-, L'\u266B' // \x0E  '♫'  (Beamed Eight Note)
-, L'\u263C' // \x0F  '☼'  (White Sun With Rays)
-, L'\u25BA' // \x10  '►'  (Black Right-Pointing Pointer)
-, L'\u25C4' // \x11  '◄'  (Black Left-Pointing Pointer)
-, L'\u2195' // \x12  '↕'  (Up Down Arrow)
-, L'\u203C' // \x13  '‼'  (Double Exclamation Mark)
-, L'\u00B6' // \x14  '¶'  (Pilcrow Sign)
-, L'\u00A7' // \x15  '§'  (Section Sign)
-, L'\u25AC' // \x16  '▬'  (Black Rectangle)
-, L'\u21A8' // \x17  '↨'  (Up Down Arrow With Base)
-, L'\u2191' // \x18  '↑'  (Upwards Arrow)
-, L'\u2193' // \x19  '↓'  (Downwards Arrow)
-, L'\u2192' // \x1A  '→'  (Rightwards Arrow)
-, L'\u2190' // \x1B  '←'  (Leftwards Arrow)
-, L'\u221F' // \x1C  '∟'  (Right Angle)
-, L'\u2194' // \x1D  '↔'  (Left Right Arrow)
-, L'\u25B2' // \x1E  '▲'  (Black Up-Pointing Triangle)
-, L'\u25BC' // \x1F  '▼'  (Black Down-Pointing Triangle)
+static const wchar_t control_chars[]
+{
+	L'☺', // \x01 (White Smiling Face)
+	L'☻', // \x02 (Black Smiling Face)
+	L'♥', // \x03 (Black Heart Suit)
+	L'♦', // \x04 (Black Diamond Suit)
+	L'♣', // \x05 (Black Club Suit)
+	L'♠', // \x06 (Black Spade Suit)
+	L'•', // \x07 (Bullet)
+	L'◘', // \x08 (Inverse Bullet)
+	L'○', // \x09 (White Circle)
+	L'◙', // \x0A (Inverse White Circle)
+	L'♂', // \x0B (Male Sign)
+	L'♀', // \x0C (Female Sign)
+	L'♪', // \x0D (Eight Note)
+	L'♫', // \x0E (Beamed Eight Note)
+	L'☼', // \x0F (White Sun With Rays)
+	L'►', // \x10 (Black Right-Pointing Pointer)
+	L'◄', // \x11 (Black Left-Pointing Pointer)
+	L'↕', // \x12 (Up Down Arrow)
+	L'‼', // \x13 (Double Exclamation Mark)
+	L'¶', // \x14 (Pilcrow Sign)
+	L'§', // \x15 (Section Sign)
+	L'▬', // \x16 (Black Rectangle)
+	L'↨', // \x17 (Up Down Arrow With Base)
+	L'↑', // \x18 (Upwards Arrow)
+	L'↓', // \x19 (Downwards Arrow)
+	L'→', // \x1A (Rightwards Arrow)
+	L'←', // \x1B (Leftwards Arrow)
+	L'∟', // \x1C (Right Angle)
+	L'↔', // \x1D (Left Right Arrow)
+	L'▲', // \x1E (Black Up-Pointing Triangle)
+	L'▼', // \x1F (Black Down-Pointing Triangle)
 };
 
 //-----------------------------------------------------------------------------
 
-static const wchar_t* reserved_names[] =
+static const std::wstring_view reserved_names[]
 {
-	L"CON",
-	L"PRN",
-	L"AUX",
-	L"NUL",
-	L"COM9",
-	L"LPT9"
+	L"CON"sv,
+	L"PRN"sv,
+	L"AUX"sv,
+	L"NUL"sv,
+	L"COM9"sv,
+	L"LPT9"sv,
 };
 
-static bool is_matched(const std::wstring& name, const wchar_t* res)
+static bool is_matched(const std::wstring_view name, const std::wstring_view res)
 {
 	size_t i = 0, len = name.size();
-	while (i < len)
+	while (i < len && i < res.size())
 	{
 		auto c1 = res[i];
 		auto c2 = name[i];
-		if (!c1)
-		{
-			break;
-		}
-		else if (c1 == L'9')
+		if (c1 == L'9')
 		{
 			if (c2 < '0' || c2 > L'9')
 				return false;
 		}
 		else
 		{
-			if (c1 != static_cast<wchar_t>(reinterpret_cast<size_t>(CharUpperW(reinterpret_cast<LPWSTR>(static_cast<size_t>(c2))))))
+			if (c1 != static_cast<wchar_t>(reinterpret_cast<size_t>(CharUpper(reinterpret_cast<LPWSTR>(static_cast<size_t>(c2))))))
 				return false;
 		}
 		++i;
 	}
-	if (res[i])
+	if (i != res.size())
 		return false;
 
 	while (i < len)
@@ -357,7 +323,7 @@ static bool is_matched(const std::wstring& name, const wchar_t* res)
 	return true;
 }
 
-static bool is_reserved_name(const std::wstring& name)
+static bool is_reserved_name(const std::wstring_view name)
 {
 	for (const auto& res: reserved_names)
 	{
@@ -369,14 +335,14 @@ static bool is_reserved_name(const std::wstring& name)
 
 //-----------------------------------------------------------------------------
 
-std::wstring correct_filename(const std::wstring& orig_name, int mode, bool alt_stream)
+std::wstring correct_filename(const std::wstring_view orig_name, int mode, bool alt_stream)
 {
 	bool correct_empty = (mode & 0x10) != 0;
 	bool remove_final_dotsp = (mode & 0x20) != 0;
 	bool correct_reserved = (mode & 0x40) != 0;
 	int m = std::min(mode & 0x0f, 3);
 
-	auto name(orig_name);
+	std::wstring name{ orig_name };
 	if (m > 0)
 	{
 		int i = 0, q = 0;
@@ -438,6 +404,3 @@ std::wstring correct_filename(const std::wstring& orig_name, int mode, bool alt_
 
 	return name;
 }
-#endif
-//-----------------------------------------------------------------------------
-//-----------------------------------------------------------------------------

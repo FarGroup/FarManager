@@ -1,11 +1,8 @@
 ﻿#include "utils.hpp"
-#include "sysutils.hpp"
-#include "farutils.hpp"
-#include "common.hpp"
 #include "archive.hpp"
 #include "msearch.hpp"
 
-typedef unsigned short State;
+using State = unsigned short;
 
 #pragma pack (push, 1)
 struct StateElement
@@ -19,43 +16,40 @@ const unsigned c_alphabet_size = 256;
 
 class StateMatrix
 {
-private:
-	StateElement* data;
 public:
-	StateMatrix(size_t max_states)
+	explicit StateMatrix(size_t max_states)
 	{
 		assert(max_states <= std::numeric_limits<State>::max());
-		data = new StateElement[max_states * c_alphabet_size];
-		memset(data, 0, max_states * c_alphabet_size * sizeof(StateElement));
+		data.resize(max_states * c_alphabet_size);
 	}
-	~StateMatrix()
-	{
-		delete[] data;
-	}
+
 	StateElement& at(State state, unsigned char value)
 	{
 		return data[state * c_alphabet_size + value];
 	}
+
 	const StateElement& at(State state, unsigned char value) const
 	{
 		return data[state * c_alphabet_size + value];
 	}
+
+private:
+	std::vector<StateElement> data;
 };
 
 static std::unique_ptr<StateMatrix> create_state_matrix(const std::vector<SigData>& str_list)
 {
 	size_t max_states = 0;
-	for (unsigned i = 0; i < str_list.size(); i++)
-	{
-		max_states += str_list[i].signature.size();
-	}
+	for (const auto& i: str_list)
+		max_states += i.signature.size();
+
 	auto matrix = std::make_unique<StateMatrix>(max_states);
 	State current_state = 0;
-	for (StrIndex i = 0; i < str_list.size(); i++)
+	for (StrIndex i = 0; i != str_list.size(); ++i)
 	{
 		const ByteVector& str = str_list[i].signature;
 		State state = 0;
-		for (unsigned j = 0; j + 1 < str.size(); j++)
+		for (size_t j = 0; j + 1 < str.size(); ++j)
 		{
 			StateElement& st_elem = matrix->at(state, str[j]);
 			if (st_elem.next_state)
@@ -64,7 +58,7 @@ static std::unique_ptr<StateMatrix> create_state_matrix(const std::vector<SigDat
 			}
 			else
 			{
-				current_state++;
+				++current_state;
 				state = current_state;
 				st_elem.next_state = state;
 			}
@@ -77,7 +71,7 @@ static std::unique_ptr<StateMatrix> create_state_matrix(const std::vector<SigDat
 	return matrix;
 }
 
-std::vector<StrPos> msearch(unsigned char* data, size_t size, const std::vector<SigData>& str_list, bool eof)
+std::vector<StrPos> msearch(std::span<const unsigned char> data, const std::vector<SigData>& str_list, bool eof)
 {
 	static bool uniq_by_type = false;
 	std::vector<StrPos> result;
@@ -85,11 +79,11 @@ std::vector<StrPos> msearch(unsigned char* data, size_t size, const std::vector<
 		return result;
 	result.reserve(str_list.size());
 	const auto matrix = create_state_matrix(str_list);
-	std::vector<bool> found(str_list.size(), false);
-	for (size_t i = 0; i < size; i++)
+	std::vector found(str_list.size(), false);
+	for (size_t i = 0; i != data.size(); ++i)
 	{
 		State state = 0;
-		for (size_t j = i; j < size; j++)
+		for (size_t j = i; j != data.size(); ++j)
 		{
 			const StateElement& st_elem = matrix->at(state, data[j]);
 			if (st_elem.str_index)
@@ -98,7 +92,8 @@ std::vector<StrPos> msearch(unsigned char* data, size_t size, const std::vector<
 				auto format = str_list[str_index].format;
 				if (i >= format.SignatureOffset && (!uniq_by_type || !found[str_index]))
 				{ // more detailed check
-					UInt32 is_arc = format.IsArc? format.IsArc(data + i - format.SignatureOffset, size - i + format.SignatureOffset) : k_IsArc_Res_YES;
+					const auto subspan = data.subspan(i - format.SignatureOffset);
+					UInt32 is_arc = format.IsArc? format.IsArc(subspan.data(), subspan.size()) : k_IsArc_Res_YES;
 					if (is_arc == k_IsArc_Res_YES || (is_arc == k_IsArc_Res_NEED_MORE && !eof))
 					{
 						found[str_index] = true;
@@ -114,7 +109,7 @@ std::vector<StrPos> msearch(unsigned char* data, size_t size, const std::vector<
 				break;
 		}
 	}
-	std::sort(result.begin(), result.end());
+	std::ranges::sort(result, {}, &StrPos::pos);
 	result.shrink_to_fit();
 	return result;
 }

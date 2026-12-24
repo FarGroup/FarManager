@@ -6,39 +6,42 @@
 #include "options.hpp"
 #include "SimpleXML.hpp"
 
+#include <string_utils.hpp>
+
 using Rt = SimpleXML::cbRet;
-using Sv = SimpleXML::str_view;
-using SimpleXML::operator ""_v;
 
-static const auto codecs_v = "Codecs.7z"_v;
-static const auto default_v = "Options"_v;
+static const auto
+	codecs_v = "Codecs.7z"sv,
+	default_v = "Options"sv;
 
-static const auto max_check_size_v = "max_check_size"_v;
-static const auto correct_name_mode_v = "correct_name_mode"_v;
-static const auto qs_by_default_v = "qs_by_default"_v;
-static const auto strict_case_v = "strict_case"_v;
+static const auto
+	max_check_size_v = "max_check_size"sv,
+	correct_name_mode_v = "correct_name_mode"sv,
+	qs_by_default_v = "qs_by_default"sv,
+	strict_case_v = "strict_case"sv;
 
-static const auto range_v = "range"_v;
-static const auto std_v = "std"_v;
-static const auto bcj_v = "bcj"_v;
-static const auto adv_v = "adv"_v;
-static const auto true_v = "true"_v;
+static const auto
+	range_v = "range"sv,
+	std_v = "std"sv,
+	bcj_v = "bcj"sv,
+	adv_v = "adv"sv,
+	true_v = "true"sv;
 
-static std::wstring utf8_to_wstring(const Sv view)
+static std::wstring utf8_to_wstring(const std::string_view view)
 {
-	auto nw = MultiByteToWideChar(CP_UTF8, 0, view.data(), static_cast<int>(view.size()), nullptr, 0);
+	auto nw = MultiByteToWideChar(CP_UTF8, 0, view.data(), static_cast<int>(view.size()), {}, 0);
 	if (nw <= 0)
-		return std::wstring();
-	std::wstring ret;
-	ret.resize(static_cast<size_t>(nw));
+		return {};
+
+	std::wstring ret(static_cast<size_t>(nw), L'\0');
 	MultiByteToWideChar(CP_UTF8, 0, view.data(), static_cast<int>(view.size()), &ret.front(), nw);
 	return ret;
 }
 
-static void parse_uints(const Sv& view, unsigned* p1, unsigned* p2 = nullptr, unsigned* p3 = nullptr, unsigned* p4 = nullptr, unsigned* p5 = nullptr)
+static void parse_uints(const std::string_view view, unsigned* p1, unsigned* p2 = {}, unsigned* p3 = {}, unsigned* p4 = {}, unsigned* p5 = {})
 {
 	unsigned* pointers[] = { p1, p2, p3, p4, p5 };
-	const char* ps = view.begin(), * pe = view.end();
+	const char* ps = view.data(), * pe = view.data() + view.size();
 	for (auto pu: pointers)
 	{
 		if (!pu)
@@ -59,17 +62,13 @@ static void parse_uints(const Sv& view, unsigned* p1, unsigned* p2 = nullptr, un
 
 class xml_parser: public SimpleXML::IParseCallback
 {
-private:
-	Options& options;
-	mutable ExternalCodec codec;
-
 public:
-	xml_parser(Options& opt):
+	explicit xml_parser(Options& opt):
 		options(opt)
 	{
 	}
 
-	Rt OnTag(int top, const Sv* path, const Sv& /*attrs*/) const override
+	Rt OnTag(int top, const std::string_view* path, const std::string_view /*attrs*/) const override
 	{
 		if (top == 2 && path[1] == codecs_v)
 		{
@@ -78,11 +77,11 @@ public:
 		return Rt::Continue;
 	}
 
-	Rt OnBody(int top, const Sv* path, const Sv& /*body*/) const override
+	Rt OnBody(int top, const std::string_view* path, const std::string_view /*body*/) const override
 	{
 		if (top == 2 && path[1] == codecs_v && !codec.name.empty())
 		{
-			int i = static_cast<int>(options.codecs.size());
+			auto i = static_cast<int>(options.codecs.size());
 			while (--i >= 0)
 			{
 				if (codec.name == options.codecs[i].name)
@@ -96,7 +95,7 @@ public:
 		return Rt::Continue;
 	}
 
-	Rt OnAttr(int top, const Sv* path, const Sv& name, const Sv& value) const override
+	Rt OnAttr(int top, const std::string_view* path, const std::string_view name, const std::string_view value) const override
 	{
 		if (top == 2 && path[1] == codecs_v)
 		{
@@ -135,34 +134,41 @@ public:
 		return Rt::Continue;
 	}
 
-	bool parse(const std::wstring& xml_name)
+	bool parse(const std::wstring_view xml_name) const
 	{
 		File file;
 		if (!file.open_nt(xml_name, FILE_READ_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, OPEN_EXISTING, 0))
 			return false;
+
 		UInt64 fsize = 0;
 		if (!file.size_nt(fsize) || fsize <= 0 || fsize > 100ull * 1024 * 1024)
 			return false;
-		size_t nr = static_cast<size_t>(fsize);
-		char* buffer = new char[nr];
-		bool ok = file.read_nt(buffer, nr, nr) && nr == static_cast<size_t>(fsize);
+
+		auto nr = static_cast<size_t>(fsize);
+		auto buffer = std::make_unique<char[]>(nr);
+
+		if (!file.read_nt(buffer.get(), nr, nr) || nr != static_cast<size_t>(fsize))
+			return false;
+
 		file.close();
-		if (ok)
-			ok = SimpleXML::parse(buffer, nr, this) == SimpleXML::parseRet::Ok;
-		delete[] buffer;
-		return ok;
+
+		return SimpleXML::parse(buffer.get(), nr, this) == SimpleXML::parseRet::Ok;
 	}
+
+private:
+	Options& options;
+	mutable ExternalCodec codec;
 };
 
 static bool load_arclite_xml(Options& options)
 {
 	xml_parser xml(options);
 	auto plugin_path = add_trailing_slash(Far::get_plugin_module_path());
-	auto r1 = xml.parse(plugin_path + L"arclite.xml");
-	xml.parse(plugin_path + L"arclite.xml.custom");
-	auto profile_path = expand_env_vars(L"%FARPROFILE%");
+	auto r1 = xml.parse(plugin_path + L"arclite.xml"sv);
+	xml.parse(plugin_path + L"arclite.xml.custom"sv);
+	auto profile_path = expand_env_vars(L"%FARPROFILE%"s);
 	if (!profile_path.empty())
-		xml.parse(add_trailing_slash(profile_path) + L"arclite.xml.custom");
+		xml.parse(add_trailing_slash(profile_path) + L"arclite.xml.custom"sv);
 	return r1;
 }
 
@@ -179,7 +185,7 @@ public:
 			return def_value;
 	}
 
-	bool get_bool(const wchar_t* name, bool def_value)
+	bool get_bool(const wchar_t* name, bool def_value) const
 	{
 		UInt64 value;
 		if (get(name, value))
@@ -188,16 +194,16 @@ public:
 			return def_value;
 	}
 
-	std::wstring get_str(const wchar_t* name, const std::wstring& def_value)
+	std::wstring get_str(const wchar_t* name, const std::wstring_view def_value) const
 	{
 		std::wstring value;
 		if (get(name, value))
 			return value;
 		else
-			return def_value;
+			return std::wstring{ def_value };
 	}
 
-	ByteVector get_binary(const wchar_t* name, const ByteVector& def_value)
+	ByteVector get_binary(const wchar_t* name, const ByteVector& def_value) const
 	{
 		ByteVector value;
 		if (get(name, value))
@@ -206,7 +212,7 @@ public:
 			return def_value;
 	}
 
-	void set_int(const wchar_t* name, uintptr_t value, uintptr_t def_value)
+	void set_int(const wchar_t* name, uintptr_t value, uintptr_t def_value) const
 	{
 		if (value == def_value)
 			del(name);
@@ -214,7 +220,7 @@ public:
 			set(name, value);
 	}
 
-	void set_bool(const wchar_t* name, bool value, bool def_value)
+	void set_bool(const wchar_t* name, bool value, bool def_value) const
 	{
 		if (value == def_value)
 			del(name);
@@ -222,7 +228,7 @@ public:
 			set(name, value? 1 : 0);
 	}
 
-	void set_str(const wchar_t* name, const std::wstring& value, const std::wstring& def_value)
+	void set_str(const wchar_t* name, const std::wstring& value, const std::wstring_view def_value) const
 	{
 		if (value == def_value)
 			del(name);
@@ -230,7 +236,7 @@ public:
 			set(name, value);
 	}
 
-	void set_binary(const wchar_t* name, const ByteVector& value, const ByteVector& def_value)
+	void set_binary(const wchar_t* name, const ByteVector& value, const ByteVector& def_value) const
 	{
 		if (value == def_value)
 			del(name);
@@ -241,54 +247,7 @@ public:
 
 Options g_options;
 
-Options::Options():
-	handle_create(true),
-	handle_commands(true),
-	plugin_prefix(L"arc"),
-	max_check_size(1 << 20),
-	extract_ignore_errors(false),
-	extract_overwrite(oaAsk),
-	extract_separate_dir(triUndef),
-	extract_open_dir(false),
-	update_arc_format_name(L"7z"),
-	update_level(5),
-	update_method(),
-	update_solid(true),
-	update_encrypt(false),
-	update_show_password(false),
-	update_encrypt_header(triUndef),
-	update_create_sfx(false),
-	update_sfx_options(),
-	update_enable_volumes(false),
-	update_volume_size(),
-	update_move_files(false),
-	update_ignore_errors(false),
-	update_overwrite(oaAsk),
-	update_append_ext(false),
-	own_panel_view_mode(true),
-	panel_view_mode(2),
-	panel_sort_mode(SM_NAME),
-	panel_reverse_sort(false),
-	use_include_masks(true),
-	include_masks(L"*.zip,*.rar,*.[7bgxl]z,*.[bg]zip,*.tar,*.t[agbxl]z,*.z,*.ar[cj],*.r[0-9][0-9],*.a[0-9][0-9],*.bz2,*.cab,*.jar,*.lha,*.lzh,*.ha,*.ac[bei],*.pa[ck],*.rk,*.cpio,*.rpm,*.zoo,*.hqx,*.sit,*.ice,*.uc2,*.ain,*.imp,*.777,*.ufa,*.boa,*.bs[2a],*.sea,*.[ah]pk,*.ddi,*.x2,*.rkv,*.[lw]sz,*.h[ay]p,*.lim,*.sqz,*.chz,*.aa[br],*.zst"),
-	use_exclude_masks(false),
-	exclude_masks(),
-	pgdn_masks(false),
-	use_enabled_formats(false),
-	enabled_formats(),
-	use_disabled_formats(false),
-	disabled_formats(),
-	pgdn_formats(false),
-	saveCP(false),
-	oemCP(0),
-	ansiCP(0),
-	correct_name_mode(0x12),
-	qs_by_default(false),
-	strict_case(true)
-{
-}
-
-static void load_sfx_options(OptionsKey& key, SfxOptions& sfx_options)
+static void load_sfx_options(const OptionsKey& key, SfxOptions& sfx_options)
 {
 	SfxOptions def_sfx_options;
 #define GET_VALUE(name, type) sfx_options.name = key.get_##type(L"sfx." L###name, def_sfx_options.name)
@@ -313,7 +272,7 @@ static void load_sfx_options(OptionsKey& key, SfxOptions& sfx_options)
 #undef GET_VALUE
 }
 
-static void save_sfx_options(OptionsKey& key, const SfxOptions& sfx_options)
+static void save_sfx_options(const OptionsKey& key, const SfxOptions& sfx_options)
 {
 	SfxOptions def_sfx_options;
 #define SET_VALUE(name, type) key.set_##type(L"sfx." L###name, sfx_options.name, def_sfx_options.name)
@@ -459,43 +418,16 @@ void Options::save() const
 
 UpdateProfiles g_profiles;
 
-const wchar_t c_profiles_key_name[] = L"profiles";
+const std::wstring_view
+	c_profiles_key_name = L"profiles"sv;
 
-static std::wstring get_profile_key_name(const std::wstring& name)
+static std::wstring get_profile_key_name(const std::wstring_view name)
 {
 	return add_trailing_slash(c_profiles_key_name) + name;
 }
 
 ProfileOptions::ProfileOptions():
-	arc_type(c_7z),
-	level(5),
-	method(),
-	solid(true),
-	password(),
-	encrypt(false),
-	encrypt_header(triUndef),
-	create_sfx(false),
-	enable_volumes(false),
-	volume_size(),
-	move_files(false),
-	ignore_errors(false),
-	advanced()
-{
-}
-
-UpdateOptions::UpdateOptions():
-	arc_path(),
-	show_password(false),
-	open_shared(false),
-	overwrite(oaAsk),
-	append_ext(false)
-{
-}
-
-SfxOptions::SfxOptions():
-	replace_icon(false),
-	replace_version(false),
-	append_install_config(false)
+	arc_type(c_7z)
 {
 }
 
@@ -508,10 +440,11 @@ void UpdateProfiles::load()
 	std::vector<std::wstring> profile_names;
 	key.list_dir(profile_names);
 	ProfileOptions def_profile_options;
-	for (unsigned i = 0; i < profile_names.size(); i++)
+
+	for (const auto& i: profile_names)
 	{
 		UpdateProfile profile;
-		profile.name = profile_names[i];
+		profile.name = i;
 		key.set_dir(get_profile_key_name(profile.name));
 #define GET_VALUE(name, type) profile.options.name = key.get_##type(L###name, def_profile_options.name)
 		GET_VALUE(arc_type, binary);
@@ -541,12 +474,13 @@ void UpdateProfiles::save() const
 	key.set_dir(c_profiles_key_name);
 	std::vector<std::wstring> profile_names;
 	key.list_dir(profile_names);
-	for (unsigned i = 0; i < profile_names.size(); i++)
-	{
-		key.del_dir(profile_names[i].c_str());
-	}
+
+	for (const auto& name: profile_names)
+		key.del_dir(name.c_str());
+
 	ProfileOptions def_profile_options;
-	std::for_each(cbegin(), cend(), [&](const UpdateProfile& profile)
+
+	for (const auto& profile: *this)
 	{
 		key.set_dir(get_profile_key_name(profile.name));
 #define SET_VALUE(name, type) key.set_##type(L###name, profile.options.name, def_profile_options.name)
@@ -565,57 +499,57 @@ void UpdateProfiles::save() const
 		SET_VALUE(ignore_errors, bool);
 		SET_VALUE(advanced, str);
 #undef SET_VALUE
-	});
+	}
 }
 
-unsigned UpdateProfiles::find_by_name(const std::wstring& name)
+unsigned UpdateProfiles::find_by_name(const std::wstring_view name) const
 {
-	unsigned idx = 0;
-	for (idx = 0; idx < size() && upcase(at(idx).name) != upcase(name); idx++);
+	unsigned idx;
+	for (idx = 0; idx < size() && !equal_icase(at(idx).name, name); ++idx) {}
 	return idx;
 }
 
-unsigned UpdateProfiles::find_by_options(const UpdateOptions& options)
+unsigned UpdateProfiles::find_by_options(const UpdateOptions& options) const
 {
 	unsigned idx;
-	for (idx = 0; idx < size() && !(at(idx).options == options); idx++);
+	for (idx = 0; idx < size() && at(idx).options != options; ++idx) {}
 	return idx;
 }
 
 void UpdateProfiles::sort_by_name()
 {
-	sort(begin(), end(), [](const UpdateProfile& p1, const UpdateProfile& p2) -> bool
+	std::ranges::sort(*this, [](const UpdateProfile& p1, const UpdateProfile& p2)
 	{
-		return upcase(p1.name) < upcase(p2.name);
+		return less_icase(p1.name, p2.name);
 	});
 }
 
-void UpdateProfiles::update(const std::wstring& name, const UpdateOptions& options)
+void UpdateProfiles::update(const std::wstring_view name, const UpdateOptions& options)
 {
 	unsigned name_idx = find_by_name(name);
 	unsigned options_idx = find_by_options(options);
 	if (name_idx < size() && options_idx < size())
 	{
 		at(name_idx).name = name;
-		at(name_idx).options = options;
+		at(name_idx).options = static_cast<ProfileOptions>(options);
 		if (options_idx != name_idx)
 			erase(begin() + options_idx);
 	}
 	else if (name_idx < size())
 	{
 		at(name_idx).name = name;
-		at(name_idx).options = options;
+		at(name_idx).options = static_cast<ProfileOptions>(options);
 	}
 	else if (options_idx < size())
 	{
 		at(options_idx).name = name;
-		at(options_idx).options = options;
+		at(options_idx).options = static_cast<ProfileOptions>(options);
 	}
 	else
 	{
 		UpdateProfile new_profile;
 		new_profile.name = name;
-		new_profile.options = options;
+		new_profile.options = static_cast<ProfileOptions>(options);
 		push_back(new_profile);
 	}
 	sort_by_name();

@@ -43,83 +43,37 @@ static std::wstring get_progress_bar_str(unsigned width, unsigned percent1, unsi
 
 class ExtractProgress: public ProgressMonitor
 {
-private:
-	std::wstring arc_path;
-	UInt64 extract_completed;
-	UInt64 extract_total;
-	std::wstring extract_file_path;
-	UInt64 cache_stored;
-	UInt64 cache_written;
-	UInt64 cache_total;
-	std::wstring cache_file_path;
-
-	void do_update_ui() override
-	{
-		const unsigned c_width = 60;
-
-		percent_done = calc_percent(extract_completed, extract_total);
-
-		UInt64 extract_speed;
-		if (time_elapsed() == 0)
-			extract_speed = 0;
-		else
-			extract_speed = al_round(static_cast<double>(extract_completed) / static_cast<double>(time_elapsed()) * static_cast<double>(ticks_per_sec()));
-
-		if (extract_total && cache_total > extract_total)
-			cache_total = extract_total;
-
-		unsigned cache_stored_percent = calc_percent(cache_stored, cache_total);
-		unsigned cache_written_percent = calc_percent(cache_written, cache_total);
-
-		std::wostringstream st;
-		st << fit_str(arc_path, c_width) << L'\n';
-		st << L"\x1\n";
-		st << fit_str(extract_file_path, c_width) << L'\n';
-		st << std::setw(7) << format_data_size(extract_completed, get_size_suffixes()) << L" / " << format_data_size(extract_total, get_size_suffixes()) << L" @ " << std::setw(9) << format_data_size(extract_speed, get_speed_suffixes()) << L'\n';
-		st << Far::get_progress_bar_str(c_width, percent_done, 100) << L'\n';
-		st << L"\x1\n";
-		st << fit_str(cache_file_path, c_width) << L'\n';
-		st << L"(" << format_data_size(cache_stored, get_size_suffixes()) << L" - " << format_data_size(cache_written, get_size_suffixes()) << L") / " << format_data_size(cache_total, get_size_suffixes()) << L'\n';
-		st << get_progress_bar_str(c_width, cache_written_percent, cache_stored_percent) << L'\n';
-		progress_text = st.str();
-	}
-
 public:
-	ExtractProgress(const std::wstring& arc_path):
+	explicit ExtractProgress(const std::wstring_view arc_path):
 		ProgressMonitor(Far::get_msg(MSG_PROGRESS_EXTRACT)),
-		arc_path(arc_path),
-		extract_completed(0),
-		extract_total(0),
-		cache_stored(0),
-		cache_written(0),
-		cache_total(0)
+		arc_path(arc_path)
 	{
 	}
 
-	void update_extract_file(const std::wstring& file_path)
+	void update_extract_file(const std::wstring_view file_path_value)
 	{
 		CriticalSectionLock lock(GetSync());
-		extract_file_path = file_path;
+		file_path = file_path_value;
 		update_ui();
 	}
 
 	void set_extract_total(UInt64 size)
 	{
 		CriticalSectionLock lock(GetSync());
-		extract_total = size;
+		total = size;
 	}
 
 	void update_extract_completed(UInt64 size)
 	{
 		CriticalSectionLock lock(GetSync());
-		extract_completed = size;
+		completed = size;
 		update_ui();
 	}
 
-	void update_cache_file(const std::wstring& file_path)
+	void update_cache_file(const std::wstring_view file_path_value)
 	{
 		CriticalSectionLock lock(GetSync());
-		cache_file_path = file_path;
+		cache_file_path = file_path_value;
 		update_ui();
 	}
 
@@ -148,11 +102,98 @@ public:
 		cache_stored = 0;
 		cache_written = 0;
 	}
+
+private:
+	void do_update_ui() override
+	{
+		const unsigned c_width = 60;
+
+		percent_done = calc_percent(completed, total);
+
+		UInt64 speed;
+		if (time_elapsed() == 0s)
+			speed = 0;
+		else
+			speed = al_round(static_cast<double>(completed) / std::chrono::duration<double>(time_elapsed()).count());
+
+		if (total && cache_total > total)
+			cache_total = total;
+
+		unsigned cache_stored_percent = calc_percent(cache_stored, cache_total);
+		unsigned cache_written_percent = calc_percent(cache_written, cache_total);
+
+		std::wostringstream st;
+		st << fit_str(arc_path, c_width) << L'\n';
+		st << L"\x1\n"sv;
+		st << fit_str(file_path, c_width) << L'\n';
+		st << std::setw(7) << format_data_size(completed, get_size_suffixes()) << L" / "sv << format_data_size(total, get_size_suffixes()) << L" @ "sv << std::setw(9) << format_data_size(speed, get_speed_suffixes()) << L'\n';
+		st << Far::get_progress_bar_str(c_width, percent_done, 100) << L'\n';
+		st << L"\x1\n"sv;
+		st << fit_str(cache_file_path, c_width) << L'\n';
+		st << L"("sv << format_data_size(cache_stored, get_size_suffixes()) << L" - "sv << format_data_size(cache_written, get_size_suffixes()) << L") / "sv << format_data_size(cache_total, get_size_suffixes()) << L'\n';
+		st << get_progress_bar_str(c_width, cache_written_percent, cache_stored_percent) << L'\n';
+		progress_text = st.str();
+	}
+
+	std::wstring arc_path;
+	UInt64 completed{};
+	UInt64 total{};
+	std::wstring file_path;
+	UInt64 cache_stored{};
+	UInt64 cache_written{};
+	UInt64 cache_total{};
+	std::wstring cache_file_path;
 };
 
 
 class FileWriteCache
 {
+public:
+	FileWriteCache(const std::shared_ptr<Archive>& archive, const std::shared_ptr<bool>& ignore_errors, const std::shared_ptr<ErrorLog>& error_log, const std::shared_ptr<ExtractProgress>& progress):
+		archive(archive),
+		buffer_size(get_max_cache_size()),
+		ignore_errors(ignore_errors),
+		error_log(error_log),
+		progress(progress)
+	{
+		progress->set_cache_total(buffer_size);
+		buffer = static_cast<unsigned char*>(VirtualAlloc({}, buffer_size, MEM_RESERVE, PAGE_NOACCESS));
+		CHECK_SYS(buffer);
+	}
+	~FileWriteCache()
+	{
+		VirtualFree(buffer, 0, MEM_RELEASE);
+		if (file.is_open())
+		{
+			file.close();
+			File::delete_file_nt(current_rec.file_path);
+		}
+	}
+	void store_file(const std::wstring_view file_path, UInt32 file_id, OverwriteAction overwrite_action)
+	{
+		CacheRecord rec;
+		rec.file_path = file_path;
+		rec.file_id = file_id;
+		rec.overwrite = overwrite_action;
+		rec.buffer_pos = buffer_pos;
+		rec.buffer_size = 0;
+		cache_records.push_back(rec);
+	}
+	void store_data(const unsigned char* data, size_t size)
+	{
+		const auto full_buffer_cnt = size / buffer_size;
+		for (size_t i = 0; i != full_buffer_cnt; ++i)
+		{
+			store(data + i * buffer_size, buffer_size);
+		}
+		store(data + full_buffer_cnt * buffer_size, size % buffer_size);
+	}
+	void finalize()
+	{
+		write();
+		close_file();
+	}
+
 private:
 	static const size_t c_min_cache_size = 10 * 1024 * 1024;
 	static const size_t c_max_cache_size = 100 * 1024 * 1024;
@@ -166,25 +207,11 @@ private:
 		size_t buffer_size{};
 	};
 
-	std::shared_ptr<Archive> archive;
-	unsigned char* buffer;
-	size_t buffer_size;
-	size_t commit_size{};
-	size_t buffer_pos{};
-	std::list<CacheRecord> cache_records;
-	File file;
-	CacheRecord current_rec;
-	bool continue_file{};
-	bool error_state{};
-	std::shared_ptr<bool> ignore_errors;
-	std::shared_ptr<ErrorLog> error_log;
-	std::shared_ptr<ExtractProgress> progress;
-
 	size_t get_max_cache_size() const
 	{
 		MEMORYSTATUSEX mem_st{ sizeof(mem_st) };
 		GlobalMemoryStatusEx(&mem_st);
-		auto size = static_cast<size_t>(mem_st.ullAvailPhys);
+		auto size = mem_st.ullAvailPhys;
 		if (size < c_min_cache_size)
 			size = c_min_cache_size;
 		if (size > c_max_cache_size)
@@ -194,11 +221,10 @@ private:
 	// create new file
 	void create_file()
 	{
-		std::wstring file_path;
-		if (current_rec.overwrite == oaRename)
-			file_path = auto_rename(current_rec.file_path);
-		else
-			file_path = current_rec.file_path;
+		const auto file_path = current_rec.overwrite == oaRename?
+			auto_rename(current_rec.file_path) :
+			current_rec.file_path;
+
 		if (current_rec.overwrite == oaOverwrite || current_rec.overwrite == oaOverwriteCase || current_rec.overwrite == oaAppend)
 			File::set_attr_nt(file_path, FILE_ATTRIBUTE_NORMAL);
 		RETRY_OR_IGNORE_BEGIN
@@ -285,7 +311,7 @@ private:
 	}
 	void write()
 	{
-		std::for_each(cache_records.begin(), cache_records.end(), [&](const CacheRecord& rec)
+		for (const CacheRecord& rec: cache_records)
 		{
 			if (continue_file)
 			{
@@ -301,7 +327,7 @@ private:
 				allocate_file();
 			}
 			write_file();
-		});
+		}
 		// leave only last file record in cache
 		if (!cache_records.empty())
 		{
@@ -334,61 +360,28 @@ private:
 		buffer_pos += size;
 		progress->update_cache_stored(size);
 	}
-public:
-	FileWriteCache(std::shared_ptr<Archive> archive, std::shared_ptr<bool> ignore_errors, std::shared_ptr<ErrorLog> error_log, std::shared_ptr<ExtractProgress> progress):
-		archive(archive),
-		buffer_size(get_max_cache_size()),
-		ignore_errors(ignore_errors),
-		error_log(error_log),
-		progress(progress)
-	{
-		progress->set_cache_total(buffer_size);
-		buffer = reinterpret_cast<unsigned char*>(VirtualAlloc(nullptr, buffer_size, MEM_RESERVE, PAGE_NOACCESS));
-		CHECK_SYS(buffer);
-	}
-	~FileWriteCache()
-	{
-		VirtualFree(buffer, 0, MEM_RELEASE);
-		if (file.is_open())
-		{
-			file.close();
-			File::delete_file_nt(current_rec.file_path);
-		}
-	}
-	void store_file(const std::wstring& file_path, UInt32 file_id, OverwriteAction overwrite_action)
-	{
-		CacheRecord rec;
-		rec.file_path = file_path;
-		rec.file_id = file_id;
-		rec.overwrite = overwrite_action;
-		rec.buffer_pos = buffer_pos;
-		rec.buffer_size = 0;
-		cache_records.push_back(rec);
-	}
-	void store_data(const unsigned char* data, size_t size)
-	{
-		unsigned full_buffer_cnt = static_cast<unsigned>(size / buffer_size);
-		for (unsigned i = 0; i < full_buffer_cnt; i++)
-		{
-			store(data + i * buffer_size, buffer_size);
-		}
-		store(data + full_buffer_cnt * buffer_size, size % buffer_size);
-	}
-	void finalize()
-	{
-		write();
-		close_file();
-	}
+
+	std::shared_ptr<Archive> archive;
+	unsigned char* buffer;
+	size_t buffer_size;
+	size_t commit_size{};
+	size_t buffer_pos{};
+	std::list<CacheRecord> cache_records;
+	File file;
+	CacheRecord current_rec;
+	bool continue_file{};
+	bool error_state{};
+	std::shared_ptr<bool> ignore_errors;
+	std::shared_ptr<ErrorLog> error_log;
+	std::shared_ptr<ExtractProgress> progress;
 };
 
 
 class CachedFileExtractStream: public ISequentialOutStream, public ComBase
 {
-private:
-	std::shared_ptr<FileWriteCache> cache;
-
 public:
-	CachedFileExtractStream(std::shared_ptr<FileWriteCache> cache): cache(cache)
+	explicit CachedFileExtractStream(const std::shared_ptr<FileWriteCache>& cache):
+		cache(cache)
 	{
 	}
 
@@ -407,35 +400,26 @@ public:
 			return S_OK;
 		COM_ERROR_HANDLER_END
 	}
+
+private:
+	std::shared_ptr<FileWriteCache> cache;
 };
 
 
 class ArchiveExtractor: public IArchiveExtractCallback, public ICryptoGetTextPassword, public ComBase
 {
-private:
-	std::wstring file_path;
-	ArcFileInfo file_info;
-	UInt32 src_dir_index;
-	std::wstring dst_dir;
-	std::shared_ptr<Archive> archive;
-	std::shared_ptr<OverwriteAction> overwrite_action;
-	std::shared_ptr<bool> ignore_errors;
-	std::shared_ptr<ErrorLog> error_log;
-	std::shared_ptr<FileWriteCache> cache;
-	std::shared_ptr<ExtractProgress> progress;
-	std::shared_ptr<std::set<UInt32>> skipped_indices;
-
 public:
 	ArchiveExtractor(
 		UInt32 src_dir_index,
-		const std::wstring& dst_dir,
-		std::shared_ptr<Archive> archive,
-		std::shared_ptr<OverwriteAction> overwrite_action,
-		std::shared_ptr<bool> ignore_errors,
-		std::shared_ptr<ErrorLog> error_log,
-		std::shared_ptr<FileWriteCache> cache,
-		std::shared_ptr<ExtractProgress> progress,
-		std::shared_ptr<std::set<UInt32>> skipped_indices):
+		const std::wstring_view dst_dir,
+		const std::shared_ptr<Archive>& archive,
+		const std::shared_ptr<OverwriteAction>& overwrite_action,
+		const std::shared_ptr<bool>& ignore_errors,
+		const std::shared_ptr<ErrorLog>& error_log,
+		const std::shared_ptr<FileWriteCache>& cache,
+		const std::shared_ptr<ExtractProgress>& progress,
+		const std::shared_ptr<std::set<UInt32>>& skipped_indices
+	):
 		src_dir_index(src_dir_index),
 		dst_dir(dst_dir),
 		archive(archive),
@@ -475,7 +459,7 @@ public:
 	STDMETHODIMP GetStream(UInt32 index, ISequentialOutStream** outStream, Int32 askExtractMode) noexcept override
 	{
 		COM_ERROR_HANDLER_BEGIN
-			*outStream = nullptr;
+			*outStream = {};
 			file_info = archive->file_list[index];
 			if (file_info.is_dir)
 				return S_OK;
@@ -623,13 +607,26 @@ public:
 				if (!password_dialog(archive->m_password, archive->arc_path))
 					FAIL(E_ABORT);
 			}
-			BStr(archive->m_password).detach(password);
+			*password = BStr(archive->m_password).release();
 			return S_OK;
 		COM_ERROR_HANDLER_END
 	}
+
+private:
+	std::wstring file_path;
+	ArcFileInfo file_info;
+	UInt32 src_dir_index;
+	std::wstring dst_dir;
+	std::shared_ptr<Archive> archive;
+	std::shared_ptr<OverwriteAction> overwrite_action;
+	std::shared_ptr<bool> ignore_errors;
+	std::shared_ptr<ErrorLog> error_log;
+	std::shared_ptr<FileWriteCache> cache;
+	std::shared_ptr<ExtractProgress> progress;
+	std::shared_ptr<std::set<UInt32>> skipped_indices;
 };
 
-void Archive::prepare_dst_dir(const std::wstring& path)
+void Archive::prepare_dst_dir(const std::wstring_view path)
 {
 	if (!is_root_path(path))
 	{
@@ -640,13 +637,13 @@ void Archive::prepare_dst_dir(const std::wstring& path)
 
 class PrepareExtract: public ProgressMonitor
 {
-private:
-	Archive& archive;
-	std::list<UInt32>& indices;
-	bool& ignore_errors;
-	ErrorLog& error_log;
-	const std::wstring* file_path{};
+public:
+	PrepareExtract(const FileIndexRange& index_range, const std::wstring_view parent_dir, Archive& archive, std::list<UInt32>& indices, bool& ignore_errors, ErrorLog& error_log): ProgressMonitor(Far::get_msg(MSG_PROGRESS_CREATE_DIRS), false), archive(archive), indices(indices), ignore_errors(ignore_errors), error_log(error_log)
+	{
+		prepare_extract(index_range, parent_dir);
+	}
 
+private:
 	void do_update_ui() override
 	{
 		const unsigned c_width = 60;
@@ -662,15 +659,16 @@ private:
 		update_ui();
 	}
 
-	void prepare_extract(const FileIndexRange& index_range, const std::wstring& parent_dir)
+	void prepare_extract(const FileIndexRange& index_range, const std::wstring_view parent_dir)
 	{
 		const auto cmode = static_cast<int>(g_options.correct_name_mode);
-		std::for_each(index_range.first, index_range.second, [&](UInt32 file_index)
+
+		for (const auto& file_index: std::span(index_range.first, index_range.second))
 		{
 			const ArcFileInfo& file_info = archive.file_list[file_index];
 			if (file_info.is_dir)
 			{
-				std::wstring dir_path = add_trailing_slash(parent_dir) + correct_filename(file_info.name, cmode, file_info.is_altstream);
+				const auto dir_path = add_trailing_slash(parent_dir) + correct_filename(file_info.name, cmode, file_info.is_altstream);
 				update_progress(dir_path);
 
 				RETRY_OR_IGNORE_BEGIN
@@ -692,25 +690,30 @@ private:
 			{
 				indices.push_back(file_index);
 			}
-		});
+		}
 	}
 
-public:
-	PrepareExtract(const FileIndexRange& index_range, const std::wstring& parent_dir, Archive& archive, std::list<UInt32>& indices, bool& ignore_errors, ErrorLog& error_log): ProgressMonitor(Far::get_msg(MSG_PROGRESS_CREATE_DIRS), false), archive(archive), indices(indices), ignore_errors(ignore_errors), error_log(error_log)
-	{
-		prepare_extract(index_range, parent_dir);
-	}
+	Archive& archive;
+	std::list<UInt32>& indices;
+	bool& ignore_errors;
+	ErrorLog& error_log;
+	const std::wstring* file_path{};
 };
 
 
 class SetDirAttr: public ProgressMonitor
 {
-private:
-	Archive& archive;
-	bool& ignore_errors;
-	ErrorLog& error_log;
-	const std::wstring* m_file_path{};
+public:
+	SetDirAttr(const FileIndexRange& index_range, const std::wstring_view parent_dir, Archive& archive, bool& ignore_errors, ErrorLog& error_log):
+		ProgressMonitor(Far::get_msg(MSG_PROGRESS_SET_ATTR), false),
+		archive(archive),
+		ignore_errors(ignore_errors),
+		error_log(error_log)
+	{
+		set_dir_attr(index_range, parent_dir);
+	}
 
+private:
 	void do_update_ui() override
 	{
 		const unsigned c_width = 60;
@@ -726,13 +729,14 @@ private:
 		update_ui();
 	}
 
-	void set_dir_attr(const FileIndexRange& index_range, const std::wstring& parent_dir)
+	void set_dir_attr(const FileIndexRange& index_range, const std::wstring_view parent_dir)
 	{
 		const auto cmode = static_cast<int>(g_options.correct_name_mode);
-		for_each(index_range.first, index_range.second, [&](UInt32 file_index)
+
+		for (const auto& file_index: std::span(index_range.first, index_range.second))
 		{
 			const ArcFileInfo& file_info = archive.file_list[file_index];
-			std::wstring file_path = add_trailing_slash(parent_dir) + correct_filename(file_info.name, cmode, file_info.is_altstream);
+			const auto file_path = add_trailing_slash(parent_dir) + correct_filename(file_info.name, cmode, file_info.is_altstream);
 			update_progress(file_path);
 			if (file_info.is_dir)
 			{
@@ -752,14 +756,13 @@ private:
 					}
 				RETRY_OR_IGNORE_END(ignore_errors, error_log, *this)
 			}
-		});
+		}
 	}
 
-public:
-	SetDirAttr(const FileIndexRange& index_range, const std::wstring& parent_dir, Archive& archive, bool& ignore_errors, ErrorLog& error_log): ProgressMonitor(Far::get_msg(MSG_PROGRESS_SET_ATTR), false), archive(archive), ignore_errors(ignore_errors), error_log(error_log)
-	{
-		set_dir_attr(index_range, parent_dir);
-	}
+	Archive& archive;
+	bool& ignore_errors;
+	ErrorLog& error_log;
+	const std::wstring* m_file_path{};
 };
 
 
@@ -777,8 +780,8 @@ void Archive::extract(UInt32 src_dir_index, const std::vector<UInt32>& src_indic
 
 	std::vector<UInt32> indices;
 	indices.reserve(file_indices.size());
-	std::copy(file_indices.begin(), file_indices.end(), std::back_insert_iterator<std::vector<UInt32>>(indices));
-	std::sort(indices.begin(), indices.end());
+	std::ranges::copy(file_indices, std::back_inserter(indices));
+	std::ranges::sort(indices);
 
 	const auto progress = std::make_shared<ExtractProgress>(arc_path);
 	const auto cache = std::make_shared<FileWriteCache>(shared_from_this(), ignore_errors, error_log, progress);
@@ -792,20 +795,19 @@ void Archive::extract(UInt32 src_dir_index, const std::vector<UInt32>& src_indic
 
 	if (extracted_indices)
 	{
-		std::vector<UInt32> sorted_src_indices(src_indices);
-		std::sort(sorted_src_indices.begin(), sorted_src_indices.end());
+		auto sorted_src_indices = src_indices;
+		std::ranges::sort(sorted_src_indices);
 		extracted_indices->clear();
 		extracted_indices->reserve(src_indices.size());
-		std::set_difference(sorted_src_indices.begin(), sorted_src_indices.end(), skipped_indices->begin(), skipped_indices->end(), back_inserter(*extracted_indices));
+		std::ranges::set_difference(sorted_src_indices, *skipped_indices, std::back_inserter(*extracted_indices));
 		extracted_indices->shrink_to_fit();
 	}
 }
 
-void Archive::delete_archive()
+void Archive::delete_archive() const
 {
 	File::delete_file_nt(arc_path);
-	std::for_each(volume_names.begin(), volume_names.end(), [&](const std::wstring& volume_name)
-	{
+
+	for (const auto& volume_name: volume_names)
 		File::delete_file_nt(add_trailing_slash(arc_dir()) + volume_name);
-	});
 }

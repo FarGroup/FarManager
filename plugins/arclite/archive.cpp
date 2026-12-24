@@ -3,17 +3,20 @@
 #include "sysutils.hpp"
 #include "farutils.hpp"
 #include "common.hpp"
-#include "ui.hpp"
 #include "archive.hpp"
 #include "options.hpp"
 
-const wchar_t* c_method_copy = L"Copy";
+#include <string_utils.hpp>
 
-const wchar_t* c_method_lzma = L"LZMA";
-const wchar_t* c_method_lzma2 = L"LZMA2";
-const wchar_t* c_method_ppmd = L"PPMD";
-const wchar_t* c_method_deflate = L"Deflate";
-const wchar_t* c_method_deflate64 = L"Deflate64";
+const std::wstring_view
+	// pseudo method
+	c_method_copy          = L"Copy"sv,
+	// standard 7z methods
+	c_method_lzma          = L"LZMA"sv,
+	c_method_lzma2         = L"LZMA2"sv,
+	c_method_ppmd          = L"PPMD"sv,
+	c_method_deflate       = L"Deflate"sv,
+	c_method_deflate64     = L"Deflate64"sv;
 
 #define DEFINE_ARC_ID(name, v) \
 static constexpr unsigned char c_guid_##name[] = "\x69\x0F\x17\x23\xC1\x40\x8A\x27\x10\x00\x00\x01\x10" v "\x00\x00"; \
@@ -52,8 +55,9 @@ const ArcType c_xfat(c_guid_xfat, c_guid_xfat + 16);
 
 const UInt64 c_min_volume_size = 16 * 1024;
 
-const wchar_t* c_sfx_ext = L".exe";
-const wchar_t* c_volume_ext = L".001";
+const std::wstring_view
+	c_sfx_ext    = L".exe"sv,
+	c_volume_ext = L".001"sv;
 
 unsigned Archive::max_check_size;
 
@@ -114,8 +118,8 @@ HRESULT ArcLib::get_bytes_prop(UInt32 index, PROPID prop_id, ByteVector& value) 
 		return res;
 	if (prop.vt == VT_BSTR)
 	{
-		UINT len = SysStringByteLen(prop.bstrVal);
-		unsigned char* data = reinterpret_cast<unsigned char*>(prop.bstrVal);
+		const auto len = SysStringByteLen(prop.bstrVal);
+		const auto data = reinterpret_cast<unsigned char*>(prop.bstrVal);
 		value.assign(data, data + len);
 	}
 	else
@@ -127,9 +131,9 @@ HRESULT ArcLib::get_bytes_prop(UInt32 index, PROPID prop_id, ByteVector& value) 
 std::wstring ArcFormat::default_extension() const
 {
 	if (extension_list.empty())
-		return std::wstring();
-	else
-		return extension_list.front();
+		return {};
+
+	return extension_list.front();
 }
 
 ArcTypes ArcFormats::get_arc_types() const
@@ -142,29 +146,30 @@ ArcTypes ArcFormats::get_arc_types() const
 	return types;
 }
 
-ArcTypes ArcFormats::find_by_name(const std::wstring& name) const
+ArcTypes ArcFormats::find_by_name(const std::wstring_view name) const
 {
 	ArcTypes types;
-	std::wstring uc_name = upcase(name);
+
 	for (const auto& [type, fmt]: *this)
 	{
-		if (upcase(fmt.name) == uc_name)
+		if (equal_icase(fmt.name, name))
 			types.push_back(type);
 	}
+
 	return types;
 }
 
-ArcTypes ArcFormats::find_by_ext(const std::wstring& ext) const
+ArcTypes ArcFormats::find_by_ext(const std::wstring_view ext) const
 {
 	ArcTypes types;
 	if (ext.empty())
 		return types;
-	std::wstring uc_ext = upcase(ext);
+
 	for (const auto& [type, fmt]: *this)
 	{
 		for (const auto& e: fmt.extension_list)
 		{
-			if (upcase(e) == uc_ext)
+			if (equal_icase(e, ext))
 			{
 				types.push_back(type);
 				break;
@@ -175,12 +180,12 @@ ArcTypes ArcFormats::find_by_ext(const std::wstring& ext) const
 }
 
 
-uintptr_t SfxModules::find_by_name(const std::wstring& name) const
+uintptr_t SfxModules::find_by_name(const std::wstring_view name) const
 {
-	for (const_iterator sfx_module = begin(); sfx_module != end(); sfx_module++)
+	for (const auto& sfx_module: *this)
 	{
-		if (upcase(extract_file_name(sfx_module->path)) == upcase(name))
-			return distance(begin(), sfx_module);
+		if (equal_icase(extract_file_name(sfx_module.path), name))
+			return &sfx_module - data();
 	}
 	return size();
 }
@@ -189,12 +194,12 @@ uintptr_t SfxModules::find_by_name(const std::wstring& name) const
 std::wstring ArcChain::to_string() const
 {
 	std::wstring result;
-	std::for_each(begin(), end(), [&](const ArcEntry& arc)
+	for (const auto& arc: *this)
 	{
 		if (!result.empty())
-			result += L"→";
+			result += L"→"sv;
 		result += ArcAPI::formats().at(arc.type).name;
-	});
+	}
 	return result;
 }
 
@@ -231,12 +236,8 @@ static bool GetCoderInfo(Func_GetMethodProperty getMethodProperty, UInt32 index,
 	return info.DecoderIsAssigned || info.EncoderIsAssigned;
 }
 
-class MyCompressCodecsInfo: public ICompressCodecsInfo, public IHashers, private ComBase
+class MyCompressCodecsInfo: public ICompressCodecsInfo, public IHashers, ComBase
 {
-private:
-	const ArcLibs& libs_;
-	ArcCodecs codecs_;
-	ArcHashers hashers_;
 public:
 	MyCompressCodecsInfo(const ArcLibs& libs, const ArcCodecs& codecs, const ArcHashers& hashers, size_t skip_lib_index):
 		libs_(libs)
@@ -363,23 +364,28 @@ public:
 
 		return S_OK;
 	}
+
+private:
+	const ArcLibs& libs_;
+	ArcCodecs codecs_;
+	ArcHashers hashers_;
 };
 
-ArcAPI* ArcAPI::arc_api = nullptr;
+ArcAPI* ArcAPI::arc_api{};
 
 ArcAPI::~ArcAPI()
 {
 	for (auto& arc_lib: arc_libs)
 	{
 		if (arc_lib.h_module && arc_lib.SetCodecs)
-			arc_lib.SetCodecs(nullptr); // calls ~MyCompressInfo()
+			arc_lib.SetCodecs({}); // calls ~MyCompressInfo()
 	}
 
 	for (auto arc_lib = arc_libs.rbegin(); arc_lib != arc_libs.rend(); ++arc_lib)
 	{
 		if (arc_lib->h_module)
 		{
-			arc_lib->ComHashers = nullptr;
+			arc_lib->ComHashers = {};
 			FreeLibrary(arc_lib->h_module);
 		}
 	}
@@ -387,7 +393,7 @@ ArcAPI::~ArcAPI()
 
 ArcAPI* ArcAPI::get()
 {
-	if (arc_api == nullptr)
+	if (!arc_api)
 	{
 		arc_api = new ArcAPI();
 		arc_api->load();
@@ -397,17 +403,17 @@ ArcAPI* ArcAPI::get()
 	return arc_api;
 }
 
-void ArcAPI::load_libs(const std::wstring& path)
+void ArcAPI::load_libs(const std::wstring_view path)
 {
 	FileEnum file_enum(path);
-	std::wstring dir = extract_file_path(path);
+	const auto dir = extract_file_path(path);
 	bool more;
 	while (file_enum.next_nt(more) && more)
 	{
 		ArcLib arc_lib;
 		arc_lib.module_path = add_trailing_slash(dir) + file_enum.data().cFileName;
-		arc_lib.h_module = LoadLibraryW(arc_lib.module_path.c_str());
-		if (arc_lib.h_module == nullptr)
+		arc_lib.h_module = LoadLibrary(arc_lib.module_path.c_str());
+		if (!arc_lib.h_module)
 			continue;
 		arc_lib.CreateObject = reinterpret_cast<Func_CreateObject>(reinterpret_cast<void*>(GetProcAddress(arc_lib.h_module, "CreateObject")));
 		arc_lib.CreateDecoder = reinterpret_cast<Func_CreateDecoder>(reinterpret_cast<void*>(GetProcAddress(arc_lib.h_module, "CreateDecoder")));
@@ -422,10 +428,9 @@ void ArcAPI::load_libs(const std::wstring& path)
 		if (arc_lib.CreateObject && ((arc_lib.GetNumberOfFormats && arc_lib.GetHandlerProperty2) || arc_lib.GetHandlerProperty))
 		{
 			arc_lib.version = get_module_version(arc_lib.module_path);
-			Func_GetHashers getHashers = reinterpret_cast<Func_GetHashers>(reinterpret_cast<void*>(GetProcAddress(arc_lib.h_module, "GetHashers")));
-			if (getHashers)
+			if (const auto getHashers = reinterpret_cast<Func_GetHashers>(reinterpret_cast<void*>(GetProcAddress(arc_lib.h_module, "GetHashers"))))
 			{
-				IHashers* hashers = nullptr;
+				IHashers* hashers{};
 				if (S_OK == getHashers(&hashers) && hashers)
 					arc_lib.ComHashers = hashers;
 			}
@@ -436,12 +441,12 @@ void ArcAPI::load_libs(const std::wstring& path)
 	}
 }
 
-void ArcAPI::load_codecs(const std::wstring& path)
+void ArcAPI::load_codecs(const std::wstring_view path)
 {
 	if (n_base_format_libs <= 0)
 		return;
 
-	const auto& add_codecs = [this](ArcLib& arc_lib, size_t lib_index)
+	const auto& add_codecs = [this](const ArcLib& arc_lib, size_t lib_index)
 	{
 		if ((arc_lib.CreateObject || arc_lib.CreateDecoder || arc_lib.CreateEncoder) && arc_lib.GetMethodProperty)
 		{
@@ -464,12 +469,12 @@ void ArcAPI::load_codecs(const std::wstring& path)
 		}
 	};
 
-	const auto& add_hashers = [this](ArcLib& arc_lib, size_t lib_index)
+	const auto& add_hashers = [this](const ArcLib& arc_lib, size_t lib_index)
 	{
 		if (arc_lib.ComHashers)
 		{
 			UInt32 numHashers = arc_lib.ComHashers->GetNumHashers();
-			for (UInt32 i = 0; i < numHashers; i++)
+			for (UInt32 i = 0; i != numHashers; ++i)
 			{
 				CDllHasherInfo info;
 				info.LibIndex = static_cast<UInt32>(lib_index);
@@ -488,33 +493,32 @@ void ArcAPI::load_codecs(const std::wstring& path)
 	}
 
 	FileEnum codecs_enum(path);
-	std::wstring dir = extract_file_path(path);
+	const auto dir = extract_file_path(path);
 	bool more;
 	while (codecs_enum.next_nt(more) && more && !codecs_enum.data().is_dir())
 	{
 		ArcLib arc_lib;
 		arc_lib.module_path = add_trailing_slash(dir) + codecs_enum.data().cFileName;
-		arc_lib.h_module = LoadLibraryW(arc_lib.module_path.c_str());
-		if (arc_lib.h_module == nullptr)
+		arc_lib.h_module = LoadLibrary(arc_lib.module_path.c_str());
+		if (!arc_lib.h_module)
 			continue;
 		arc_lib.CreateObject = reinterpret_cast<Func_CreateObject>(reinterpret_cast<void*>(GetProcAddress(arc_lib.h_module, "CreateObject")));
 		arc_lib.CreateDecoder = reinterpret_cast<Func_CreateDecoder>(reinterpret_cast<void*>(GetProcAddress(arc_lib.h_module, "CreateDecoder")));
 		arc_lib.CreateEncoder = reinterpret_cast<Func_CreateEncoder>(reinterpret_cast<void*>(GetProcAddress(arc_lib.h_module, "CreateEncoder")));
 		arc_lib.GetNumberOfMethods = reinterpret_cast<Func_GetNumberOfMethods>(reinterpret_cast<void*>(GetProcAddress(arc_lib.h_module, "GetNumberOfMethods")));
 		arc_lib.GetMethodProperty = reinterpret_cast<Func_GetMethodProperty>(reinterpret_cast<void*>(GetProcAddress(arc_lib.h_module, "GetMethodProperty")));
-		arc_lib.GetNumberOfFormats = nullptr;
-		arc_lib.GetHandlerProperty = nullptr;
-		arc_lib.GetHandlerProperty2 = nullptr;
-		arc_lib.GetIsArc = nullptr;
-		arc_lib.SetCodecs = nullptr;
+		arc_lib.GetNumberOfFormats = {};
+		arc_lib.GetHandlerProperty = {};
+		arc_lib.GetHandlerProperty2 = {};
+		arc_lib.GetIsArc = {};
+		arc_lib.SetCodecs = {};
 		arc_lib.version = 0;
 		auto n_start_codecs = arc_codecs.size();
 		auto n_start_hashers = arc_hashers.size();
 		add_codecs(arc_lib, arc_libs.size());
-		Func_GetHashers getHashers = reinterpret_cast<Func_GetHashers>(reinterpret_cast<void*>(GetProcAddress(arc_lib.h_module, "GetHashers")));
-		if (getHashers)
+		if (const auto getHashers = reinterpret_cast<Func_GetHashers>(reinterpret_cast<void*>(GetProcAddress(arc_lib.h_module, "GetHashers"))))
 		{
-			IHashers* hashers = nullptr;
+			IHashers* hashers{};
 			if (S_OK == getHashers(&hashers) && hashers)
 			{
 				arc_lib.ComHashers = hashers;
@@ -530,68 +534,69 @@ void ArcAPI::load_codecs(const std::wstring& path)
 	n_7z_codecs = 0;
 	if (arc_codecs.size() > 0)
 	{
-		std::sort(arc_codecs.begin(), arc_codecs.end(), [&](const auto& a, const auto& b)
+		std::ranges::sort(arc_codecs, [&](const auto& a, const auto& b)
 		{
 			bool a_is_zip = (a.CodecId & 0xffffff00U) == 0x040100;
 			bool b_is_zip = (b.CodecId & 0xffffff00U) == 0x040100;
 			if (a_is_zip != b_is_zip)
 				return b_is_zip;
-			else
-				return _wcsicmp(a.Name.c_str(), b.Name.c_str()) < 0;
+
+			return less_icase(a.Name, b.Name);
 		});
-		for (const auto& c: arc_codecs) { if ((c.CodecId & 0xffffff00U) != 0x040100) ++n_7z_codecs; }
+
+		for (const auto& c: arc_codecs)
+			if ((c.CodecId & 0xffffff00U) != 0x040100)
+				++n_7z_codecs;
 	}
+
 	for (size_t i = 0; i < n_format_libs; ++i)
 	{
 		if (arc_libs[i].SetCodecs)
 		{
-			auto compressinfo = new MyCompressCodecsInfo(arc_libs, arc_codecs, arc_hashers, i);
+			auto compressinfo = std::make_unique<MyCompressCodecsInfo>(arc_libs, arc_codecs, arc_hashers, i);
 			UInt32 nm = 0, nh = compressinfo->GetNumHashers();
 			compressinfo->GetNumMethods(&nm);
 			if (nm > 0 || nh > 0)
-			{
-				arc_libs[i].SetCodecs(compressinfo);
-			}
-			else
-			{
-				delete compressinfo;
-			}
+				arc_libs[i].SetCodecs(compressinfo.release());
 		}
 	}
 }
 
 struct SfxModuleInfo
 {
-	const wchar_t* module_name;
+	std::wstring_view module_name;
 	unsigned descr_id;
 	bool all_codecs;
 	bool install_config;
 };
 
-const SfxModuleInfo c_known_sfx_modules[] =
+const SfxModuleInfo c_known_sfx_modules[]
 {
-	{ L"7z.sfx", MSG_SFX_DESCR_7Z, true, false },
-	{ L"7zCon.sfx", MSG_SFX_DESCR_7ZCON, true, false },
-	{ L"7zS.sfx", MSG_SFX_DESCR_7ZS, false, true },
-	{ L"7zSD.sfx", MSG_SFX_DESCR_7ZSD, false, true },
-	{ L"7zS2.sfx", MSG_SFX_DESCR_7ZS2, false, false },
-	{ L"7zS2con.sfx", MSG_SFX_DESCR_7ZS2CON, false, false },
+	{ L"7z.sfx"sv,      MSG_SFX_DESCR_7Z,      true,  false },
+	{ L"7zCon.sfx"sv,   MSG_SFX_DESCR_7ZCON,   true,  false },
+	{ L"7zS.sfx"sv,     MSG_SFX_DESCR_7ZS,     false, true  },
+	{ L"7zSD.sfx"sv,    MSG_SFX_DESCR_7ZSD,    false, true  },
+	{ L"7zS2.sfx"sv,    MSG_SFX_DESCR_7ZS2,    false, false },
+	{ L"7zS2con.sfx"sv, MSG_SFX_DESCR_7ZS2CON, false, false },
 };
 
-static const SfxModuleInfo* find(const std::wstring& path)
+static const SfxModuleInfo* find(const std::wstring_view path)
 {
-	unsigned i = 0;
-	for (; i < ARRAYSIZE(c_known_sfx_modules) && upcase(extract_file_name(path)) != upcase(c_known_sfx_modules[i].module_name); i++);
-	if (i < ARRAYSIZE(c_known_sfx_modules))
-		return c_known_sfx_modules + i;
-	else
-		return nullptr;
+	const auto It = std::ranges::find_if(c_known_sfx_modules, [&](const auto& sfx_module)
+	{
+		return equal_icase(extract_file_name(path), sfx_module.module_name);
+	});
+
+	if (It != std::end(c_known_sfx_modules))
+		return &*It;
+
+	return {};
 }
 
 std::wstring SfxModule::description() const
 {
 	const SfxModuleInfo* info = find(path);
-	return info? Far::get_msg(info->descr_id) : Far::get_msg(MSG_SFX_DESCR_UNKNOWN) + L" [" + extract_file_name(path) + L"]";
+	return info? Far::get_msg(info->descr_id) : Far::get_msg(MSG_SFX_DESCR_UNKNOWN) + L" ["sv + extract_file_name(path) + L"]"sv;
 }
 
 bool SfxModule::all_codecs() const
@@ -606,10 +611,10 @@ bool SfxModule::install_config() const
 	return info? info->install_config : true;
 }
 
-void ArcAPI::find_sfx_modules(const std::wstring& path)
+void ArcAPI::find_sfx_modules(const std::wstring_view path)
 {
 	FileEnum file_enum(path);
-	std::wstring dir = extract_file_path(path);
+	const auto dir = extract_file_path(path);
 	bool more;
 	while (file_enum.next_nt(more) && more)
 	{
@@ -618,13 +623,15 @@ void ArcAPI::find_sfx_modules(const std::wstring& path)
 		File file;
 		if (!file.open_nt(sfx_module.path, FILE_READ_DATA, FILE_SHARE_READ, OPEN_EXISTING, 0))
 			continue;
-		Buffer<char> buffer(2);
-		size_t sz;
-		if (!file.read_nt(buffer.data(), buffer.size(), sz))
+
+		char buffer[2];
+		if (size_t sz; !file.read_nt(buffer, std::size(buffer), sz) || sz != std::size(buffer))
 			continue;
-		std::string sig(buffer.data(), sz);
-		if (sig != "MZ")
+
+		const std::string_view sig(buffer, std::size(buffer));
+		if (sig != "MZ"sv)
 			continue;
+
 		sfx_modules.push_back(sfx_module);
 	}
 }
@@ -635,7 +642,7 @@ static bool ParseSignatures(const Byte* data, size_t size, std::vector<ByteVecto
 	while (size > 0)
 	{
 		size_t len = *data++;
-		size--;
+		--size;
 		if (len > size)
 			return false;
 
@@ -651,8 +658,8 @@ static bool ParseSignatures(const Byte* data, size_t size, std::vector<ByteVecto
 void ArcAPI::load()
 {
 	auto dll_path = add_trailing_slash(Far::get_plugin_module_path());
-	load_libs(dll_path + L"*.dll");
-	find_sfx_modules(dll_path + L"*.sfx");
+	load_libs(dll_path + L"*.dll"sv);
+	find_sfx_modules(dll_path + L"*.sfx"sv);
 	if (arc_libs.empty() || sfx_modules.empty())
 	{
 		std::wstring _7zip_path;
@@ -666,16 +673,16 @@ void ArcAPI::load()
 			if (arc_libs.empty())
 			{
 				dll_path = _7zip_path;
-				load_libs(_7zip_path + L"7z.dll");
+				load_libs(_7zip_path + L"7z.dll"sv);
 			}
 			if (!arc_libs.empty() && sfx_modules.empty())
-				find_sfx_modules(_7zip_path + L"*.sfx");
+				find_sfx_modules(_7zip_path + L"*.sfx"sv);
 		}
 	}
 	if (arc_libs.empty())
 	{
 		std::wstring _7z_dll_path;
-		IGNORE_ERRORS(_7z_dll_path = search_path(L"7z.dll"));
+		IGNORE_ERRORS(_7z_dll_path = search_path(L"7z.dll"s));
 		if (!_7z_dll_path.empty())
 		{
 			load_libs(_7z_dll_path);
@@ -683,17 +690,17 @@ void ArcAPI::load()
 			{
 				dll_path = add_trailing_slash(extract_file_path(_7z_dll_path));
 				if (sfx_modules.empty())
-					find_sfx_modules(dll_path + L"*.sfx");
+					find_sfx_modules(dll_path + L"*.sfx"sv);
 			}
 		}
 	}
 
 	n_base_format_libs = n_format_libs = arc_libs.size();
-	load_libs(dll_path + L"Formats\\*.format");
+	load_libs(dll_path + L"Formats\\*.format"sv);
 	n_format_libs = arc_libs.size();
-	load_codecs(dll_path + L"Codecs\\*.codec");
+	load_codecs(dll_path + L"Codecs\\*.codec"sv);
 
-	for (unsigned i = 0; i < n_format_libs; i++)
+	for (size_t i = 0; i != n_format_libs; ++i)
 	{
 		const ArcLib& arc_lib = arc_libs[i];
 
@@ -706,7 +713,7 @@ void ArcAPI::load()
 		else
 			num_formats = 1;
 
-		for (UInt32 idx = 0; idx < num_formats; idx++)
+		for (UInt32 idx = 0; idx < num_formats; ++idx)
 		{
 			ArcFormat format;
 
@@ -719,17 +726,17 @@ void ArcAPI::load()
 
 			std::wstring extension_list_str;
 			arc_lib.get_string_prop(idx, NArchive::NHandlerPropID::kExtension, extension_list_str);
-			format.extension_list = split(extension_list_str, L' ');
+			format.extension_list = split_to_list(extension_list_str, L' ');
 			std::wstring add_extension_list_str;
 			arc_lib.get_string_prop(idx, NArchive::NHandlerPropID::kAddExtension, add_extension_list_str);
-			std::list<std::wstring> add_extension_list = split(add_extension_list_str, L' ');
+			const auto add_extension_list = split_to_list(add_extension_list_str, L' ');
 			auto add_ext_iter = add_extension_list.cbegin();
 			for (auto ext_iter = format.extension_list.begin(); ext_iter != format.extension_list.end(); ++ext_iter)
 			{
 				ext_iter->insert(0, 1, L'.');
 				if (add_ext_iter != add_extension_list.cend())
 				{
-					if (*add_ext_iter != L"*")
+					if (*add_ext_iter != L"*"sv)
 					{
 						format.nested_ext_mapping[upcase(*ext_iter)] = *add_ext_iter;
 					}
@@ -790,15 +797,15 @@ void ArcAPI::free()
 	if (arc_api)
 	{
 		delete arc_api;
-		arc_api = nullptr;
+		arc_api = {};
 	}
 }
 
 
 std::wstring Archive::get_default_name() const
 {
-	std::wstring name = arc_name();
-	std::wstring ext = extract_file_ext(name);
+	auto name = arc_name();
+	auto ext = extract_file_ext(name);
 	name.erase(name.size() - ext.size(), ext.size());
 	if (arc_chain.empty())
 		return name;
@@ -807,9 +814,9 @@ std::wstring Archive::get_default_name() const
 	auto nested_ext_iter = nested_ext_mapping.find(upcase(ext));
 	if (nested_ext_iter == nested_ext_mapping.end())
 		return name;
-	const std::wstring& nested_ext = nested_ext_iter->second;
+	const auto& nested_ext = nested_ext_iter->second;
 	ext = extract_file_ext(name);
-	if (upcase(nested_ext) == upcase(ext))
+	if (equal_icase(nested_ext, ext))
 		return name;
 	name.replace(name.size() - ext.size(), ext.size(), nested_ext);
 	return name;
@@ -820,20 +827,19 @@ std::wstring Archive::get_temp_file_name() const
 	GUID guid;
 	CHECK_COM(CoCreateGuid(&guid));
 	wchar_t guid_str[50];
-	CHECK(StringFromGUID2(guid, guid_str, ARRAYSIZE(guid_str)));
-	return add_trailing_slash(arc_dir()) + guid_str + L".tmp";
+	CHECK(StringFromGUID2(guid, guid_str, std::size(guid_str)));
+	return add_trailing_slash(arc_dir()) + guid_str + L".tmp"sv;
 }
 
 
 bool ArcFileInfo::operator<(const ArcFileInfo& file_info) const
 {
-	if (parent == file_info.parent)
-		if (is_dir == file_info.is_dir)
-			return lstrcmpiW(name.c_str(), file_info.name.c_str()) < 0;
-		else
-			return is_dir;
-	else
-		return parent < file_info.parent;
+	return
+		parent == file_info.parent?
+			is_dir == file_info.is_dir?
+				less_icase(name, file_info.name) :
+				is_dir :
+			parent < file_info.parent;
 }
 
 
@@ -846,30 +852,32 @@ void Archive::make_index()
 
 	struct DirInfo
 	{
+		bool operator<(const DirInfo& dir_info) const
+		{
+			return
+				parent == dir_info.parent?
+					less_icase(name, dir_info.name) :
+					parent < dir_info.parent;
+		}
+
 		UInt32 index;
 		UInt32 parent;
 		std::wstring name;
-		bool operator<(const DirInfo& dir_info) const
-		{
-			if (parent == dir_info.parent)
-				return lstrcmpiW(name.c_str(), dir_info.name.c_str()) < 0;
-			else
-				return parent < dir_info.parent;
-		}
 	};
-	typedef std::set<DirInfo> DirList;
+
+	using DirList = std::set<DirInfo>;
 	std::map<UInt32, unsigned> dir_index_map;
 	DirList dir_list;
 
 	// https://forum.farmanager.com/viewtopic.php?p=169196#p169196
-	const auto is_dir_split = [](const wchar_t ch) { return ch == wchar_t(0xf05c) || is_slash(ch); };
+	const auto is_dir_split = [](const wchar_t ch) { return ch == L'\xf05c' || is_slash(ch); };
 
 	DirInfo dir_info;
 	UInt32 dir_index = 0;
 	ArcFileInfo file_info;
 	std::wstring path;
 	PropVariant prop;
-	for (UInt32 i = 0; i < m_num_indices; i++)
+	for (UInt32 i = 0; i != m_num_indices; ++i)
 	{
 		// is directory?
 		file_info.is_dir = in_arc->GetProperty(i, kpidIsDir, prop.ref()) == S_OK && prop.is_bool() && prop.get_bool();
@@ -880,10 +888,10 @@ void Archive::make_index()
 			path.assign(prop.get_str());
 		else
 			path.assign(get_default_name());
-		size_t name_end_pos = path.size();
-		while (name_end_pos && is_dir_split(path[name_end_pos - 1])) name_end_pos--;
-		size_t name_pos = name_end_pos;
-		while (name_pos && !is_dir_split(path[name_pos - 1])) name_pos--;
+		auto name_end_pos = path.size();
+		while (name_end_pos && is_dir_split(path[name_end_pos - 1])) --name_end_pos;
+		auto name_pos = name_end_pos;
+		while (name_pos && !is_dir_split(path[name_pos - 1])) --name_pos;
 		file_info.name.assign(path.data() + name_pos, name_end_pos - name_pos);
 
 		// split path into individual directories and put them into DirList
@@ -894,11 +902,11 @@ void Archive::make_index()
 		{
 			dir_info.index = dir_index;
 			size_t end_pos = begin_pos;
-			while (end_pos < name_pos && !is_dir_split(path[end_pos])) end_pos++;
+			while (end_pos < name_pos && !is_dir_split(path[end_pos])) ++end_pos;
 			if (end_pos != begin_pos)
 			{
 				dir_info.name = path.substr(begin_pos, end_pos - begin_pos);
-				if (dir_info.name == L"..")
+				if (dir_info.name == L".."sv)
 				{
 					if (!dir_parents.empty())
 					{
@@ -906,13 +914,13 @@ void Archive::make_index()
 						dir_parents.pop();
 					}
 				}
-				else if (dir_info.name != L".")
+				else if (dir_info.name != L"."sv)
 				{
-					std::pair<DirList::iterator, bool> ins_pos = dir_list.insert(dir_info);
-					if (ins_pos.second)
-						dir_index++;
+					auto [ins_pos, inserted] = dir_list.insert(dir_info);
+					if (inserted)
+						++dir_index;
 					dir_parents.push(dir_info.parent);
-					dir_info.parent = ins_pos.first->index;
+					dir_info.parent = ins_pos->index;
 				}
 			}
 			begin_pos = end_pos + 1;
@@ -923,18 +931,18 @@ void Archive::make_index()
 		{
 			dir_info.index = dir_index;
 			dir_info.name = file_info.name;
-			std::pair<DirList::iterator, bool> ins_pos = dir_list.insert(dir_info);
-			if (ins_pos.second)
+			auto [ins_pos, inserted] = dir_list.insert(dir_info);
+			if (inserted)
 			{
-				dir_index++;
+				++dir_index;
 				dir_index_map[dir_info.index] = i;
 			}
 			else
 			{
-				if (dir_index_map.count(ins_pos.first->index))
+				if (dir_index_map.contains(ins_pos->index))
 					file_info.parent = c_dup_index;
 				else
-					dir_index_map[ins_pos.first->index] = i;
+					dir_index_map[ins_pos->index] = i;
 			}
 		}
 
@@ -944,35 +952,33 @@ void Archive::make_index()
 	// add directories that not present in archive index
 	file_list.reserve(file_list.size() + dir_list.size() - dir_index_map.size());
 	dir_index = m_num_indices;
-	std::for_each(dir_list.begin(), dir_list.end(), [&](const DirInfo& item)
+	for (const auto& item: dir_list)
 	{
-		if (dir_index_map.count(item.index) == 0)
+		if (!dir_index_map.contains(item.index))
 		{
 			dir_index_map[item.index] = dir_index;
 			file_info.parent = item.parent;
 			file_info.name = item.name;
 			file_info.is_dir = true;
 			file_info.is_altstream = false;
-			dir_index++;
+			++dir_index;
 			file_list.push_back(file_info);
 		}
-	});
+	}
 
 	// fix parent references
-	std::for_each(file_list.begin(), file_list.end(), [&](ArcFileInfo& item)
+	for (auto& item: file_list)
 	{
 		if (item.parent != c_root_index && item.parent != c_dup_index)
 			item.parent = dir_index_map[item.parent];
-	});
+	}
 
 	// create search index
 	file_list_index.clear();
-	file_list_index.reserve(file_list.size());
-	for (UInt32 i = 0; i < file_list.size(); i++)
-	{
-		file_list_index.push_back(i);
-	}
-	std::sort(file_list_index.begin(), file_list_index.end(), [&](UInt32 left, UInt32 right) -> bool
+	file_list_index.resize(file_list.size());
+	std::ranges::iota(file_list_index, 0u);
+
+	std::ranges::sort(file_list_index, [&](UInt32 left, UInt32 right)
 	{
 		return file_list[left] < file_list[right];
 	});
@@ -980,7 +986,7 @@ void Archive::make_index()
 	load_arc_attr();
 }
 
-UInt32 Archive::find_dir(const std::wstring& path)
+UInt32 Archive::find_dir(const std::wstring_view path)
 {
 	if (file_list.empty())
 		make_index();
@@ -992,19 +998,19 @@ UInt32 Archive::find_dir(const std::wstring& path)
 	while (begin_pos < path.size())
 	{
 		size_t end_pos = begin_pos;
-		while (end_pos < path.size() && !is_slash(path[end_pos])) end_pos++;
+		while (end_pos < path.size() && !is_slash(path[end_pos])) ++end_pos;
 		if (end_pos != begin_pos)
 		{
 			dir_info.name.assign(path.data() + begin_pos, end_pos - begin_pos);
-			FileIndexRange fi_range = std::equal_range(file_list_index.begin(), file_list_index.end(), -1, [&](UInt32 left, UInt32 right) -> bool
+			const auto fi_range = std::ranges::equal_range(file_list_index, -1, [&](UInt32 left, UInt32 right)
 			{
-				const ArcFileInfo& fi_left = left == static_cast<UInt32>(-1)? dir_info : file_list[left];
-				const ArcFileInfo& fi_right = right == static_cast<UInt32>(-1)? dir_info : file_list[right];
+				const auto& fi_left = left == static_cast<UInt32>(-1)? dir_info : file_list[left];
+				const auto& fi_right = right == static_cast<UInt32>(-1)? dir_info : file_list[right];
 				return fi_left < fi_right;
 			});
-			if (fi_range.first == fi_range.second)
+			if (fi_range.empty())
 				FAIL(HRESULT_FROM_WIN32(ERROR_PATH_NOT_FOUND));
-			dir_info.parent = *fi_range.first;
+			dir_info.parent = fi_range.front();
 		}
 		begin_pos = end_pos + 1;
 	}
@@ -1018,14 +1024,13 @@ FileIndexRange Archive::get_dir_list(UInt32 dir_index)
 
 	ArcFileInfo file_info;
 	file_info.parent = dir_index;
-	FileIndexRange index_range = std::equal_range(file_list_index.begin(), file_list_index.end(), -1, [&](UInt32 left, UInt32 right) -> bool
+
+	return std::ranges::equal_range(file_list_index, -1, [&](UInt32 left, UInt32 right)
 	{
-		const ArcFileInfo& fi_left = left == static_cast<UInt32>(-1)? file_info : file_list[left];
-		const ArcFileInfo& fi_right = right == static_cast<UInt32>(-1)? file_info : file_list[right];
+		const auto& fi_left = left == static_cast<UInt32>(-1)? file_info : file_list[left];
+		const auto& fi_right = right == static_cast<UInt32>(-1)? file_info : file_list[right];
 		return fi_left.parent < fi_right.parent;
 	});
-
-	return index_range;
 }
 
 std::wstring Archive::get_path(UInt32 index)
@@ -1033,7 +1038,7 @@ std::wstring Archive::get_path(UInt32 index)
 	if (file_list.empty())
 		make_index();
 
-	std::wstring file_path = file_list[index].name;
+	auto file_path = file_list[index].name;
 	UInt32 file_parent = file_list[index].parent;
 	while (file_parent != c_root_index)
 	{
@@ -1049,7 +1054,7 @@ FindData Archive::get_file_info(UInt32 index)
 		make_index();
 
 	FindData file_info{};
-	std::wcscpy(file_info.cFileName, file_list[index].name.c_str());
+	copy_to_fixed_null_terminated_buffer(file_list[index].name, file_info.cFileName);
 	file_info.dwFileAttributes = get_attr(index);
 	file_info.set_size(get_size(index));
 	file_info.ftCreationTime = get_ctime(index);
@@ -1254,14 +1259,14 @@ static std::list<std::wstring> flags2texts(UInt32 flags)
 		if ((flags & kpv_ErrorFlags_EncryptedHeadersError) == kpv_ErrorFlags_EncryptedHeadersError)
 		{
 			// 4
-			texts.emplace_back(L"EncryptedHeadersError"); // TODO: localize
+			texts.emplace_back(L"EncryptedHeadersError"sv); // TODO: localize
 			flags &= ~kpv_ErrorFlags_EncryptedHeadersError;
 		}
 
 		if ((flags & kpv_ErrorFlags_UnavailableStart) == kpv_ErrorFlags_UnavailableStart)
 		{
 			// 8
-			//errors.emplace_back(L"UnavailableStart"); // TODO: localize
+			//errors.emplace_back(L"UnavailableStart"sv); // TODO: localize
 			texts.emplace_back(Far::get_msg(MSG_ERROR_EXTRACT_UNAVAILABLE_DATA));
 			flags &= ~kpv_ErrorFlags_UnavailableStart;
 		}
@@ -1269,7 +1274,7 @@ static std::list<std::wstring> flags2texts(UInt32 flags)
 		if ((flags & kpv_ErrorFlags_UnconfirmedStart) == kpv_ErrorFlags_UnconfirmedStart)
 		{
 			// 16
-			texts.emplace_back(L"UnconfirmedStart"); // TODO: localize
+			texts.emplace_back(L"UnconfirmedStart"sv); // TODO: localize
 			flags &= ~kpv_ErrorFlags_UnconfirmedStart;
 		}
 
@@ -1297,7 +1302,7 @@ static std::list<std::wstring> flags2texts(UInt32 flags)
 		if ((flags & kpv_ErrorFlags_UnsupportedFeature) == kpv_ErrorFlags_UnsupportedFeature)
 		{
 			// 256
-			texts.emplace_back(L"UnsupportedFeature"); // TODO: localize
+			texts.emplace_back(L"UnsupportedFeature"sv); // TODO: localize
 			flags &= ~kpv_ErrorFlags_UnsupportedFeature;
 		}
 
@@ -1318,7 +1323,7 @@ static std::list<std::wstring> flags2texts(UInt32 flags)
 		if (flags != 0)
 		{
 			wchar_t buf[32];
-			texts.emplace_back(L"Unknown error: ");
+			texts.emplace_back(L"Unknown error: "sv);
 			texts.back().append(_ui64tow(flags, buf, 10));
 		}
 	}

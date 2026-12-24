@@ -43,13 +43,12 @@ extern Error g_com_error;
 
 class ComBase: public IUnknown
 {
-protected:
-	ULONG ref_cnt;
 public:
-	ComBase():
-		ref_cnt(0)
-	{}
+	ComBase() = default;
 	virtual ~ComBase() {}
+
+protected:
+	ULONG ref_cnt{};
 };
 
 #define UNKNOWN_DECL \
@@ -71,7 +70,7 @@ public:
 			AddRef(); \
 			return S_OK; \
 		} \
-		*object = nullptr; \
+		*object = {}; \
 		return E_NOINTERFACE; \
 	} \
 	STDMETHOD_(ULONG, AddRef)() override { return ++ref_cnt; } \
@@ -83,20 +82,17 @@ public:
 
 template<class Itf> class ComObject
 {
-private:
-	Itf* obj;
 public:
-	ComObject():
-		obj(nullptr)
-	{}
-	ComObject(Itf* param):
+	ComObject() = default;
+
+	explicit ComObject(Itf* param):
 		obj(param)
 	{
 		if (obj)
 			obj->AddRef();
 	}
 
-	ComObject(const ComObject<Itf>& param): obj(param.obj)
+	ComObject(const ComObject& param): obj(param.obj)
 	{
 		if (obj)
 			obj->AddRef();
@@ -112,7 +108,7 @@ public:
 		if (obj)
 		{
 			obj->Release();
-			obj = nullptr;
+			obj = {};
 		}
 	}
 
@@ -121,7 +117,7 @@ public:
 		return obj;
 	}
 
-	operator bool() const
+	explicit operator bool() const
 	{
 		return obj != nullptr;
 	}
@@ -154,18 +150,15 @@ public:
 	void detach(Itf** param)
 	{
 		*param = obj;
-		obj = nullptr;
+		obj = {};
 	}
+
+private:
+	Itf* obj{};
 };
 
 class PropVariant: public PROPVARIANT
 {
-private:
-	void clear()
-	{
-		if (vt != VT_EMPTY)
-			CHECK_COM(PropVariantClear(this));
-	}
 public:
 	PropVariant()
 	{
@@ -195,15 +188,15 @@ public:
 	{
 		CHECK_COM(PropVariantCopy(this, &var));
 	}
-
-
-
-
-	PropVariant(const std::wstring& val)
+	PropVariant(const PROPVARIANT& var)
+	{
+		CHECK_COM(PropVariantCopy(this, &var));
+	}
+	PropVariant(const std::wstring_view val)
 	{
 		vt = VT_BSTR;
 		bstrVal = SysAllocStringLen(val.data(), static_cast<UINT>(val.size()));
-		if (bstrVal == nullptr)
+		if (!bstrVal)
 		{
 			vt = VT_ERROR;
 			FAIL(E_OUTOFMEMORY);
@@ -214,7 +207,7 @@ public:
 	{
 		vt = VT_BSTR;
 		bstrVal = SysAllocStringLen(val, static_cast<UINT>(std::wcslen(val)));
-		if (bstrVal == nullptr)
+		if (!bstrVal)
 		{
 			vt = VT_ERROR;
 			FAIL(E_OUTOFMEMORY);
@@ -225,12 +218,16 @@ public:
 	{
 		vt = VT_BOOL;
 		boolVal = val? VARIANT_TRUE : VARIANT_FALSE;
-
-
-
-
-
-
+	}
+	PropVariant(Int32 val)
+	{
+		vt = VT_I4;
+		lVal = val;
+	}
+	PropVariant(Int64 val)
+	{
+		vt = VT_I8;
+		hVal.QuadPart = val;
 	}
 
 	PropVariant(UInt32 val)
@@ -257,18 +254,18 @@ public:
 		CHECK_COM(PropVariantCopy(this, &var));
 		return *this;
 	}
-
-
-
-
-
-
-	PropVariant& operator=(const std::wstring& val)
+	PropVariant& operator=(const PROPVARIANT& var)
+	{
+		clear();
+		CHECK_COM(PropVariantCopy(this, &var));
+		return *this;
+	}
+	PropVariant& operator=(const std::wstring_view val)
 	{
 		clear();
 		vt = VT_BSTR;
 		bstrVal = SysAllocStringLen(val.data(), static_cast<UINT>(val.size()));
-		if (bstrVal == nullptr)
+		if (!bstrVal)
 		{
 			vt = VT_ERROR;
 			FAIL(E_OUTOFMEMORY);
@@ -281,7 +278,7 @@ public:
 		clear();
 		vt = VT_BSTR;
 		bstrVal = SysAllocStringLen(val, static_cast<UINT>(std::wcslen(val)));
-		if (bstrVal == nullptr)
+		if (!bstrVal)
 		{
 			vt = VT_ERROR;
 			FAIL(E_OUTOFMEMORY);
@@ -297,12 +294,26 @@ public:
 			vt = VT_BOOL;
 		}
 		boolVal = val? VARIANT_TRUE : VARIANT_FALSE;
-
-
-
-
-
-
+		return *this;
+	}
+	PropVariant& operator=(Int32 val)
+	{
+		if (vt != VT_I4)
+		{
+			clear();
+			vt = VT_I4;
+		}
+		lVal = val;
+		return *this;
+	}
+	PropVariant& operator=(Int64 val)
+	{
+		if (vt != VT_I8)
+		{
+			clear();
+			vt = VT_I8;
+		}
+		hVal.QuadPart = val;
 		return *this;
 	}
 
@@ -336,8 +347,18 @@ public:
 			vt = VT_FILETIME;
 		}
 		filetime = val;
-
-
+		return *this;
+	}
+	PropVariant& set_binary(const void* val, size_t size)
+	{
+		clear();
+		vt = VT_BSTR;
+		bstrVal = SysAllocStringByteLen(static_cast<LPCSTR>(val), static_cast<UINT>(size));
+		if (bstrVal == nullptr)
+		{
+			vt = VT_ERROR;
+			FAIL(E_OUTOFMEMORY);
+		}
 		return *this;
 	}
 
@@ -493,92 +514,82 @@ public:
 			FAIL(E_INVALIDARG);
 		}
 	}
+	std::vector<unsigned char> get_binary() const
+	{
+		if (vt != VT_BSTR)
+			FAIL(E_INVALIDARG);
+		const auto data = reinterpret_cast<unsigned char*>(bstrVal);
+		return std::vector<unsigned char>(data, data + SysStringByteLen(bstrVal));
+	}
+
+private:
+	void clear()
+	{
+		if (vt != VT_EMPTY)
+			CHECK_COM(PropVariantClear(this));
+	}
 };
 
 class BStr
 {
-private:
-	BSTR bstr;
-	void clear()
-	{
-		if (bstr)
-		{
-			SysFreeString(bstr);
-			bstr = nullptr;
-		}
-	}
 public:
-	BStr(): bstr(nullptr)
-	{
-	}
-
-
-	~BStr()
-	{
-		clear();
-	}
-
-	operator const wchar_t* () const
-	{
-		return bstr;
-	}
-
-	unsigned size() const
-	{
-		return SysStringLen(bstr);
-	}
-
-	BSTR* ref()
-	{
-		clear();
-		return &bstr;
-	}
-
-	void detach(BSTR* str)
-	{
-		*str = bstr;
-		bstr = nullptr;
-	}
+	BStr() = default;
 
 	BStr(const BStr& str)
 	{
-		bstr = SysAllocStringLen(str.bstr, SysStringLen(str.bstr));
-		if (bstr == nullptr)
+		make_copy(str);
+	}
+
+	explicit(false) BStr(const string_view str)
+	{
+		make_copy(str);
+	}
+
+	explicit(false) BStr(const wchar_t* str)
+	{
+		if (str)
+			make_copy(str);
+	}
+
+	BStr& operator=(const auto& rhs)
+	{
+		return *this = BStr(rhs);
+	}
+
+	bool empty() const
+	{
+		return !bstr.get() || std::wstring_view{ *this }.empty();
+	}
+
+	explicit(false) operator std::wstring_view() const
+	{
+		return { bstr.get(), SysStringLen(bstr.get()) };
+	}
+
+	auto ref()
+	{
+		return std::out_ptr(bstr);
+	}
+
+	BSTR release()
+	{
+		return bstr.release();
+	}
+
+private:
+	void make_copy(std::wstring_view str)
+	{
+		if (!SysReAllocStringLen(ref(), str.data(), static_cast<UINT>(str.size())))
 			FAIL(E_OUTOFMEMORY);
 	}
 
-	BStr(const std::wstring& str)
+	struct bstr_deleter
 	{
-		bstr = SysAllocStringLen(str.data(), static_cast<UINT>(str.size()));
-		if (bstr == nullptr)
-			FAIL(E_OUTOFMEMORY);
-	}
+		void operator()(BSTR str) const
+		{
+			SysFreeString(str);
+		}
+	};
 
-	BStr(const wchar_t* str)
-	{
-		bstr = SysAllocString(str);
-		if (bstr == nullptr)
-			FAIL(E_OUTOFMEMORY);
-	}
-
-	BStr& operator=(const BStr& str)
-	{
-		if (!SysReAllocStringLen(&bstr, str.bstr, SysStringLen(str.bstr)))
-			FAIL(E_OUTOFMEMORY);
-		return *this;
-	}
-
-	BStr& operator=(const std::wstring& str)
-	{
-		if (!SysReAllocStringLen(&bstr, str.data(), static_cast<UINT>(str.size())))
-			FAIL(E_OUTOFMEMORY);
-		return *this;
-	}
-
-	BStr& operator=(const wchar_t* str)
-	{
-		if (!SysReAllocString(&bstr, str))
-			FAIL(E_OUTOFMEMORY);
-		return *this;
-	}
+	std::unique_ptr<std::remove_pointer_t<BSTR>, bstr_deleter> bstr;
 };

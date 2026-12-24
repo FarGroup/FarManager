@@ -8,39 +8,11 @@
 
 class ArchiveTester: public IArchiveExtractCallback, public ICryptoGetTextPassword, public ComBase, public ProgressMonitor
 {
-private:
-	UInt32 src_dir_index;
-	std::shared_ptr<Archive> archive;
-
-	std::wstring file_path;
-	UInt64 completed;
-	UInt64 total;
-	void do_update_ui() override
-	{
-		const unsigned c_width = 60;
-
-		percent_done = calc_percent(completed, total);
-
-		UInt64 speed;
-		if (time_elapsed() == 0)
-			speed = 0;
-		else
-			speed = al_round(static_cast<double>(completed) / static_cast<double>(time_elapsed()) * static_cast<double>(ticks_per_sec()));
-
-		std::wostringstream st;
-		st << fit_str(file_path, c_width) << L'\n';
-		st << std::setw(7) << format_data_size(completed, get_size_suffixes()) << L" / " << format_data_size(total, get_size_suffixes()) << L" @ " << std::setw(9) << format_data_size(speed, get_speed_suffixes()) << L'\n';
-		st << Far::get_progress_bar_str(c_width, percent_done, 100) << L'\n';
-		progress_text = st.str();
-	}
-
 public:
-	ArchiveTester(UInt32 src_dir_index, std::shared_ptr<Archive> archive):
+	ArchiveTester(UInt32 src_dir_index, const std::shared_ptr<Archive>& archive):
 		ProgressMonitor(Far::get_msg(MSG_PROGRESS_TEST)),
 		src_dir_index(src_dir_index),
-		archive(archive),
-		completed(0),
-		total(0)
+		archive(archive)
 	{
 	}
 
@@ -83,7 +55,7 @@ public:
 				parent_index = parent_file_info.parent;
 			}
 			update_ui();
-			*outStream = nullptr;
+			*outStream = {};
 			return S_OK;
 		COM_ERROR_HANDLER_END
 	}
@@ -124,10 +96,37 @@ public:
 				if (!password_dialog(archive->m_password, archive->arc_path))
 					FAIL(E_ABORT);
 			}
-			BStr(archive->m_password).detach(password);
+			*password = BStr(archive->m_password).release();
 			return S_OK;
 		COM_ERROR_HANDLER_END
 	}
+
+private:
+	void do_update_ui() override
+	{
+		const unsigned c_width = 60;
+
+		percent_done = calc_percent(completed, total);
+
+		UInt64 speed;
+		if (time_elapsed() == 0s)
+			speed = 0;
+		else
+			speed = al_round(static_cast<double>(completed) / std::chrono::duration<double>(time_elapsed()).count());
+
+		std::wostringstream st;
+		st << fit_str(file_path, c_width) << L'\n';
+		st << std::setw(7) << format_data_size(completed, get_size_suffixes()) << L" / "sv << format_data_size(total, get_size_suffixes()) << L" @ "sv << std::setw(9) << format_data_size(speed, get_speed_suffixes()) << L'\n';
+		st << Far::get_progress_bar_str(c_width, percent_done, 100) << L'\n';
+		progress_text = st.str();
+	}
+
+	UInt32 src_dir_index;
+	std::shared_ptr<Archive> archive;
+
+	std::wstring file_path;
+	UInt64 completed{};
+	UInt64 total{};
 };
 
 void Archive::prepare_test(UInt32 file_index, std::list<UInt32>& indices)
@@ -136,10 +135,9 @@ void Archive::prepare_test(UInt32 file_index, std::list<UInt32>& indices)
 	if (file_info.is_dir)
 	{
 		FileIndexRange dir_list = get_dir_list(file_index);
-		std::for_each(dir_list.first, dir_list.second, [&](UInt32 item)
-		{
+
+		for (const auto& item: std::span(dir_list.first, dir_list.second))
 			prepare_test(item, indices);
-		});
 	}
 	else
 	{
@@ -152,15 +150,15 @@ void Archive::test(UInt32 src_dir_index, const std::vector<UInt32>& src_indices)
 	DisableSleepMode dsm;
 
 	std::list<UInt32> file_indices;
-	for (unsigned i = 0; i < src_indices.size(); i++)
-	{
-		prepare_test(src_indices[i], file_indices);
-	}
+
+	for (const auto& i: src_indices)
+		prepare_test(i, file_indices);
+
 
 	std::vector<UInt32> indices;
 	indices.reserve(file_indices.size());
-	std::copy(file_indices.begin(), file_indices.end(), std::back_insert_iterator<std::vector<UInt32>>(indices));
-	std::sort(indices.begin(), indices.end());
+	std::ranges::copy(file_indices, std::back_inserter(indices));
+	std::ranges::sort(indices);
 
 	ComObject<IArchiveExtractCallback> tester(new ArchiveTester(src_dir_index, shared_from_this()));
 	COM_ERROR_CHECK(in_arc->Extract(indices.data(), static_cast<UInt32>(indices.size()), 1, tester));

@@ -1,4 +1,6 @@
-﻿#include <farversion.hpp>
+﻿#pragma once
+
+#include <farversion.hpp>
 
 #define PLUGIN_BUILD 363
 #define PLUGIN_DESC L"Archive support for Far Manager (based on 7-Zip project)"

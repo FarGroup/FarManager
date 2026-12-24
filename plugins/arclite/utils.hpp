@@ -1,7 +1,5 @@
 ﻿#pragma once
 
-#include "error.hpp"
-
 enum TriState
 {
 	triTrue,
@@ -9,48 +7,51 @@ enum TriState
 	triUndef,
 };
 
-typedef std::vector<unsigned char> ByteVector;
+using ByteVector = std::vector<unsigned char>;
 
-bool substr_match(const std::wstring& str, std::wstring::size_type pos, std::wstring::const_pointer mstr);
-std::wstring word_wrap(const std::wstring& str, std::wstring::size_type wrap_bound);
-std::wstring fit_str(const std::wstring& str, std::wstring::size_type size);
-std::wstring center(const std::wstring& str, unsigned width);
-std::string strip(const std::string& str);
-std::wstring strip(const std::wstring& str);
+std::wstring word_wrap(std::wstring_view str, size_t wrap_bound);
+std::wstring fit_str(std::wstring_view str, size_t size);
+std::wstring center(std::wstring_view str, unsigned width);
+std::string strip(std::string_view str);
+std::wstring strip(std::wstring_view str);
 int str_to_int(const std::string& str);
 int str_to_int(const std::wstring& str);
 std::wstring int_to_str(int val);
-uint64_t str_to_uint(const std::wstring& str);
+uint64_t str_to_uint(std::wstring_view str);
 std::wstring uint_to_str(uint64_t val);
-std::wstring widen(const std::string& str);
-std::list<std::wstring> split(const std::wstring& str, std::wstring_view seps);
-std::list<std::wstring> split(const std::wstring& str, wchar_t sep);
+std::wstring widen(std::string_view str);
+std::list<std::wstring> split_to_list(std::wstring_view str, std::wstring_view seps);
+std::list<std::wstring> split_to_list(std::wstring_view str, wchar_t sep);
 std::wstring combine(const std::list<std::wstring>& lst, wchar_t sep);
-std::wstring format_data_size(uint64_t value, const wchar_t* suffixes[5]);
+std::wstring format_data_size(uint64_t value, std::span<const std::wstring> suffixes);
 bool is_slash(wchar_t c);
-std::wstring unquote(const std::wstring& str);
-std::wstring search_and_replace(const std::wstring& str, const std::wstring& search_str, const std::wstring& replace_str);
-bool str_start_with(const std::wstring& str, const wchar_t* prefix, const bool ignore_case = true);
-bool str_end_with(const std::wstring& str, const wchar_t* suffix, const bool ignore_case = true);
+std::wstring remove_outer_quotes(std::wstring_view str);
+std::wstring search_and_replace(std::wstring_view str, std::wstring_view search_str, std::wstring_view replace_str);
+bool start_with_icase(std::wstring_view str, std::wstring_view prefix);
+bool end_with_icase(std::wstring_view str, std::wstring_view suffix);
+bool equal_icase(std::wstring_view str1, std::wstring_view str2);
+bool less_icase(std::wstring_view str1, std::wstring_view str2);
 
-std::wstring long_path(const std::wstring& path);
-std::wstring long_path_norm(const std::wstring& path);
+std::wstring long_path(std::wstring_view path);
+std::wstring long_path_norm(std::wstring_view path);
 
-std::wstring add_trailing_slash(const std::wstring& path);
-std::wstring del_trailing_slash(const std::wstring& path);
+std::wstring add_trailing_slash(std::wstring_view path);
+std::wstring del_trailing_slash(std::wstring_view path);
 
-std::wstring extract_path_root(const std::wstring& path);
-std::wstring extract_file_name(const std::wstring& path);
-std::wstring extract_file_path(const std::wstring& path);
-std::wstring extract_file_ext(const std::wstring& path);
-bool is_root_path(const std::wstring& path);
-bool is_unc_path(const std::wstring& path);
-bool is_absolute_path(const std::wstring& path);
-std::wstring remove_path_root(const std::wstring& path);
-std::wstring correct_filename(const std::wstring& name, int mode, bool alt_stream);
+std::wstring extract_path_root(std::wstring_view path);
+std::wstring extract_file_name(std::wstring_view path);
+std::wstring extract_file_path(std::wstring_view path);
+std::wstring extract_file_ext(std::wstring_view path);
+bool is_root_path(std::wstring_view path);
+bool is_unc_path(std::wstring_view path);
+bool is_absolute_path(std::wstring_view path);
+std::wstring remove_path_root(std::wstring_view path);
+std::wstring correct_filename(std::wstring_view orig_name, int mode, bool alt_stream);
+
+void copy_to_fixed_null_terminated_buffer(std::wstring_view str, std::span<wchar_t> buffer);
 
 template<class T>
-inline const T* null_to_empty(const T* Str) { static const T empty = T(); return Str? Str : &empty; }
+const T* null_to_empty(const T* Str) { static const T empty = T(); return Str? Str : &empty; }
 
 int al_round(double d);
 
@@ -59,41 +60,36 @@ class NonCopyable
 protected:
 	NonCopyable() {}
 	~NonCopyable() {}
+
 private:
 	NonCopyable(const NonCopyable&);
 	NonCopyable& operator=(const NonCopyable&);
 };
 
-template<typename Type> class Buffer: private NonCopyable
+template<typename Type>
+class Buffer
 {
-private:
-	Type* buffer;
-	size_t buf_size;
 public:
-	Buffer():
-		buffer(nullptr),
-		buf_size(0)
+	Buffer() = default;
+
+	explicit Buffer(size_t size)
 	{
-	}
-	Buffer(size_t size)
-	{
-		buffer = new Type[size];
+		buffer = std::make_unique<Type[]>(size);
 		buf_size = size;
 	}
-	~Buffer()
-	{
-		delete[] buffer;
-	}
+
 	void resize(size_t size)
 	{
-		delete[] buffer;
-		buffer = new Type[size];
+		buffer = {};
+		buf_size = 0;
+
+		buffer = std::make_unique<Type[]>(size);
 		buf_size = size;
 	}
 
 	Type* data()
 	{
-		return buffer;
+		return buffer.get();
 	}
 
 	size_t size() const
@@ -101,8 +97,12 @@ public:
 		return buf_size;
 	}
 
-	void clear()
+	void clear() const
 	{
-		memset(buffer, 0, buf_size * sizeof(Type));
+		memset(buffer.get(), 0, buf_size * sizeof(Type));
 	}
+
+private:
+	std::unique_ptr<Type[]> buffer;
+	size_t buf_size{};
 };

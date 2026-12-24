@@ -9,31 +9,14 @@
 #include "ui.hpp"
 #include "rsrc.hpp"
 
+#include <string_utils.hpp>
+
 class AttachSfxModuleProgress: public ProgressMonitor
 {
-private:
-	std::wstring file_path;
-	UInt64 completed;
-	UInt64 total;
-
-	void do_update_ui() override
-	{
-		const unsigned c_width = 60;
-
-		percent_done = calc_percent(completed, total);
-
-		std::wostringstream st;
-		st << fit_str(file_path, c_width) << L'\n';
-		st << Far::get_progress_bar_str(c_width, percent_done, 100) << L'\n';
-		progress_text = st.str();
-	}
-
 public:
-	AttachSfxModuleProgress(const std::wstring& file_path):
+	explicit AttachSfxModuleProgress(const std::wstring_view file_path):
 		ProgressMonitor(Far::get_msg(MSG_PROGRESS_SFX_CONVERT)),
-		file_path(file_path),
-		completed(0),
-		total(0)
+		file_path(file_path)
 	{
 	}
 
@@ -46,28 +29,45 @@ public:
 		completed += size;
 		update_ui();
 	}
+
+private:
+	void do_update_ui() override
+	{
+		const unsigned c_width = 60;
+
+		percent_done = calc_percent(completed, total);
+
+		std::wostringstream st;
+		st << fit_str(file_path, c_width) << L'\n';
+		st << Far::get_progress_bar_str(c_width, percent_done, 100) << L'\n';
+		progress_text = st.str();
+	}
+
+	std::wstring file_path;
+	UInt64 completed{};
+	UInt64 total{};
 };
 
 static ByteVector generate_install_config(const SfxInstallConfig& config)
 {
-	std::wstring text;
-	text += L";!@Install@!UTF-8!\n";
+	auto text = L";!@Install@!UTF-8!\n"s;
+
 	if (!config.title.empty())
-		text += L"Title=\"" + config.title + L"\"\n";
+		text += L"Title=\""sv + config.title + L"\"\n"sv;
 	if (!config.begin_prompt.empty())
-		text += L"BeginPrompt=\"" + config.begin_prompt + L"\"\n";
+		text += L"BeginPrompt=\""sv + config.begin_prompt + L"\"\n"sv;
 	if (!config.progress.empty())
-		text += L"Progress=\"" + config.progress + L"\"\n";
+		text += L"Progress=\""sv + config.progress + L"\"\n"sv;
 	if (!config.run_program.empty())
-		text += L"RunProgram=\"" + config.run_program + L"\"\n";
+		text += L"RunProgram=\""sv + config.run_program + L"\"\n"sv;
 	if (!config.directory.empty())
-		text += L"Directory=\"" + config.directory + L"\"\n";
+		text += L"Directory=\""sv + config.directory + L"\"\n"sv;
 	if (!config.execute_file.empty())
-		text += L"ExecuteFile=\"" + config.execute_file + L"\"\n";
+		text += L"ExecuteFile=\""sv + config.execute_file + L"\"\n"sv;
 	if (!config.execute_parameters.empty())
-		text += L"ExecuteParameters=\"" + config.execute_parameters + L"\"\n";
-	text += L";!@InstallEnd@!\n";
-	std::string utf8_text = unicode_to_ansi(text, CP_UTF8);
+		text += L"ExecuteParameters=\""sv + config.execute_parameters + L"\"\n"sv;
+	text += L";!@InstallEnd@!\n"sv;
+	const auto utf8_text = unicode_to_ansi(text, CP_UTF8);
 	return ByteVector(utf8_text.begin(), utf8_text.end());
 }
 
@@ -75,14 +75,14 @@ void create_sfx_module(const std::wstring& file_path, const SfxOptions& sfx_opti
 {
 	uintptr_t sfx_id = ArcAPI::sfx().find_by_name(sfx_options.name);
 	CHECK(sfx_id < ArcAPI::sfx().size());
-	std::wstring sfx_path = ArcAPI::sfx()[sfx_id].path;
+	const auto sfx_path = ArcAPI::sfx()[sfx_id].path;
 
 	File file;
 	file.open(file_path, FILE_WRITE_DATA, FILE_SHARE_READ, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL);
 
 	File sfx_file(sfx_path, FILE_READ_DATA, FILE_SHARE_READ, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN);
-	Buffer<unsigned char> buf(static_cast<size_t>(sfx_file.size()));
-	sfx_file.read(buf.data(), static_cast<unsigned>(buf.size()));
+	Buffer<unsigned char> buf(sfx_file.size());
+	sfx_file.read(buf.data(), buf.size());
 	file.write(buf.data(), buf.size());
 
 	file.close();
@@ -103,7 +103,7 @@ void create_sfx_module(const std::wstring& file_path, const SfxOptions& sfx_opti
 	}
 }
 
-void attach_sfx_module(const std::wstring& file_path, const SfxOptions& sfx_options)
+void attach_sfx_module(const std::wstring_view file_path, const SfxOptions& sfx_options)
 {
 	AttachSfxModuleProgress progress(file_path);
 
@@ -112,7 +112,7 @@ void attach_sfx_module(const std::wstring& file_path, const SfxOptions& sfx_opti
 		options.arc_path = file_path;
 		options.detect = false;
 		options.arc_types.push_back(c_7z);
-		std::unique_ptr<Archives> archives(Archive::open(options));
+		const auto archives = Archive::open(options);
 		if (archives->empty())
 			FAIL_MSG(Far::get_msg(MSG_ERROR_SFX_CONVERT));
 		if (!archives->front()->is_pure_7z())
@@ -121,7 +121,7 @@ void attach_sfx_module(const std::wstring& file_path, const SfxOptions& sfx_opti
 
 	FindData file_data = File::get_find_data(file_path);
 	progress.set_total(file_data.size());
-	std::wstring dst_path = file_path + c_sfx_ext;
+	auto dst_path = file_path + c_sfx_ext;
 	try
 	{
 		create_sfx_module(dst_path, sfx_options);
@@ -158,67 +158,206 @@ struct SfxProfile
 	SfxOptions options;
 };
 
-typedef std::vector<SfxProfile> SfxProfiles;
+using SfxProfiles = std::vector<SfxProfile>;
 
 class SfxOptionsDialog: public Far::Dialog
 {
-private:
-	enum
+public:
+	SfxOptionsDialog(SfxOptions& options, const UpdateProfiles& update_profiles):
+		Dialog(Far::get_msg(MSG_SFX_OPTIONS_DLG_TITLE), &c_sfx_options_dialog_guid, c_client_xs, L"SfxOptions"),
+		m_options(options)
 	{
-		c_client_xs = 69
-	};
+		for (const auto& update_profile: update_profiles)
+		{
+			if (!update_profile.options.create_sfx)
+				continue;
 
-	SfxOptions& m_options;
-	SfxProfiles profiles;
+			SfxProfile sfx_profile;
+			sfx_profile.name = update_profile.name;
+			sfx_profile.options = update_profile.options.sfx_options;
+			profiles.push_back(sfx_profile);
+		}
+	}
 
-	int profile_ctrl_id{};
-	int module_ctrl_id{};
-	int replace_icon_ctrl_id{};
-	int icon_path_ctrl_id{};
-	int replace_version_ctrl_id{};
-	int ver_info_version_ctrl_id{};
-	int ver_info_comments_ctrl_id{};
-	int ver_info_company_name_ctrl_id{};
-	int ver_info_file_description_ctrl_id{};
-	int ver_info_legal_copyright_ctrl_id{};
-	int ver_info_product_name_ctrl_id{};
-	int append_install_config_ctrl_id{};
-	int install_config_title_ctrl_id{};
-	int install_config_begin_prompt_ctrl_id{};
-	int install_config_progress_ctrl_id{};
-	int install_config_run_program_ctrl_id{};
-	int install_config_directory_ctrl_id{};
-	int install_config_execute_file_ctrl_id{};
-	int install_config_execute_parameters_ctrl_id{};
-	int ok_ctrl_id{};
-	int cancel_ctrl_id{};
+	bool show()
+	{
+		label(Far::get_msg(MSG_SFX_OPTIONS_DLG_PROFILE));
+		std::vector<std::wstring> profile_names;
+		profile_names.reserve(profiles.size() + 1);
 
+		for (const auto& i: profiles)
+			profile_names.push_back(i.name);
+
+		profile_names.emplace_back();
+		profile_ctrl_id = combo_box(profile_names, profiles.size(), 30, DIF_DROPDOWNLIST | DIF_LISTAUTOHIGHLIGHT | DIF_LISTNOAMPERSAND);
+		new_line();
+		separator();
+		new_line();
+
+		label(Far::get_msg(MSG_SFX_OPTIONS_DLG_MODULE));
+		std::vector<std::wstring> module_names;
+		const SfxModules& sfx_modules = ArcAPI::sfx();
+		module_names.reserve(sfx_modules.size() + 1);
+		size_t name_width = 0;
+
+		for (const auto& sfx_module: sfx_modules)
+		{
+			auto name = sfx_module.description();
+			name_width = std::max(name_width, name.size());
+			module_names.push_back(std::move(name));
+		}
+
+		module_names.emplace_back();
+		module_ctrl_id = combo_box(module_names, sfx_modules.find_by_name(m_options.name), name_width + 6, DIF_DROPDOWNLIST | DIF_LISTAUTOHIGHLIGHT | DIF_LISTNOAMPERSAND);
+		new_line();
+
+		replace_icon_ctrl_id = check_box(Far::get_msg(MSG_SFX_OPTIONS_DLG_REPLACE_ICON), m_options.replace_icon);
+		new_line();
+		spacer(2);
+		label(Far::get_msg(MSG_SFX_OPTIONS_DLG_ICON_PATH));
+		icon_path_ctrl_id = history_edit_box(m_options.icon_path, L"arclite.icon_path"sv, AUTO_SIZE, DIF_EDITPATH | DIF_SELECTONENTRY);
+		new_line();
+
+		std::vector<std::wstring> labels;
+		labels.reserve(7);
+		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_VER_INFO_PRODUCT_NAME));
+		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_VER_INFO_VERSION));
+		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_VER_INFO_COMPANY_NAME));
+		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_VER_INFO_FILE_DESCRIPTION));
+		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_VER_INFO_COMMENTS));
+		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_VER_INFO_LEGAL_COPYRIGHT));
+
+		auto label_len = std::ranges::max_element(labels, {}, &std::wstring::size)->size() + 2;
+
+		std::vector<std::wstring>::const_iterator label_text = labels.cbegin();
+		replace_version_ctrl_id = check_box(Far::get_msg(MSG_SFX_OPTIONS_DLG_REPLACE_VERSION), m_options.replace_version);
+		new_line();
+		spacer(2);
+		label(*label_text++);
+		pad(label_len);
+		ver_info_product_name_ctrl_id = edit_box(m_options.ver_info.product_name, AUTO_SIZE, DIF_SELECTONENTRY);
+		new_line();
+		spacer(2);
+		label(*label_text++);
+		pad(label_len);
+		ver_info_version_ctrl_id = edit_box(m_options.ver_info.version, AUTO_SIZE, DIF_SELECTONENTRY);
+		new_line();
+		spacer(2);
+		label(*label_text++);
+		pad(label_len);
+		ver_info_company_name_ctrl_id = edit_box(m_options.ver_info.company_name, AUTO_SIZE, DIF_SELECTONENTRY);
+		new_line();
+		spacer(2);
+		label(*label_text++);
+		pad(label_len);
+		ver_info_file_description_ctrl_id = edit_box(m_options.ver_info.file_description, AUTO_SIZE, DIF_SELECTONENTRY);
+		new_line();
+		spacer(2);
+		label(*label_text++);
+		pad(label_len);
+		ver_info_comments_ctrl_id = edit_box(m_options.ver_info.comments, AUTO_SIZE, DIF_SELECTONENTRY);
+		new_line();
+		spacer(2);
+		label(*label_text++);
+		pad(label_len);
+		ver_info_legal_copyright_ctrl_id = edit_box(m_options.ver_info.legal_copyright, AUTO_SIZE, DIF_SELECTONENTRY);
+		new_line();
+
+		labels.clear();
+		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_INSTALL_CONFIG_TITLE));
+		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_INSTALL_CONFIG_BEGIN_PROMPT));
+		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_INSTALL_CONFIG_PROGRESS));
+		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_INSTALL_CONFIG_RUN_PROGRAM));
+		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_INSTALL_CONFIG_DIRECTORY));
+		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_INSTALL_CONFIG_EXECUTE_FILE));
+		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_INSTALL_CONFIG_EXECUTE_PARAMETERS));
+
+		label_len = std::ranges::max_element(labels, {}, &std::wstring::size)->size() + 2;
+
+		label_text = labels.cbegin();
+		append_install_config_ctrl_id = check_box(Far::get_msg(MSG_SFX_OPTIONS_DLG_APPEND_INSTALL_CONFIG), m_options.append_install_config);
+		new_line();
+		spacer(2);
+		label(*label_text++);
+		pad(label_len);
+		install_config_title_ctrl_id = edit_box(m_options.install_config.title, AUTO_SIZE, DIF_SELECTONENTRY);
+		new_line();
+		spacer(2);
+		label(*label_text++);
+		pad(label_len);
+		install_config_begin_prompt_ctrl_id = edit_box(m_options.install_config.begin_prompt, AUTO_SIZE, DIF_SELECTONENTRY);
+		new_line();
+		spacer(2);
+		label(*label_text++);
+		pad(label_len);
+		TriState value;
+		if (m_options.install_config.progress == L"yes"sv)
+			value = triTrue;
+		else if (m_options.install_config.progress == L"no"sv)
+			value = triFalse;
+		else
+			value = triUndef;
+		install_config_progress_ctrl_id = check_box3({}, value);
+		new_line();
+		spacer(2);
+		label(*label_text++);
+		pad(label_len);
+		install_config_run_program_ctrl_id = edit_box(m_options.install_config.run_program, AUTO_SIZE, DIF_SELECTONENTRY);
+		new_line();
+		spacer(2);
+		label(*label_text++);
+		pad(label_len);
+		install_config_directory_ctrl_id = edit_box(m_options.install_config.directory, AUTO_SIZE, DIF_SELECTONENTRY);
+		new_line();
+		spacer(2);
+		label(*label_text++);
+		pad(label_len);
+		install_config_execute_file_ctrl_id = edit_box(m_options.install_config.execute_file, AUTO_SIZE, DIF_SELECTONENTRY);
+		new_line();
+		spacer(2);
+		label(*label_text++);
+		pad(label_len);
+		install_config_execute_parameters_ctrl_id = edit_box(m_options.install_config.execute_parameters, AUTO_SIZE, DIF_SELECTONENTRY);
+		new_line();
+
+		separator();
+		new_line();
+		ok_ctrl_id = def_button(Far::get_msg(MSG_BUTTON_OK), DIF_CENTERGROUP);
+		cancel_ctrl_id = button(Far::get_msg(MSG_BUTTON_CANCEL), DIF_CENTERGROUP);
+		new_line();
+
+		const auto item = Dialog::show();
+
+		return item >= 0 && static_cast<size_t>(item) != cancel_ctrl_id;
+	}
+
+private:
 	void set_control_state()
 	{
 		DisableEvents de(*this);
 
 		bool replace_icon = get_check(replace_icon_ctrl_id);
-		for (int ctrl_id = replace_icon_ctrl_id + 1; ctrl_id < replace_version_ctrl_id; ctrl_id++)
+		for (auto ctrl_id = replace_icon_ctrl_id + 1; ctrl_id < replace_version_ctrl_id; ++ctrl_id)
 			enable(ctrl_id, replace_icon);
 
 		bool replace_version = get_check(replace_version_ctrl_id);
-		for (int ctrl_id = replace_version_ctrl_id + 1; ctrl_id < append_install_config_ctrl_id; ctrl_id++)
+		for (auto ctrl_id = replace_version_ctrl_id + 1; ctrl_id < append_install_config_ctrl_id; ++ctrl_id)
 			enable(ctrl_id, replace_version);
 
-		unsigned module_id = get_list_pos(module_ctrl_id);
+		const auto module_id = get_list_pos(module_ctrl_id);
 		bool install_config_enabled = module_id < ArcAPI::sfx().size() && ArcAPI::sfx()[module_id].install_config();
 		enable(append_install_config_ctrl_id, install_config_enabled);
 
 		bool append_install_config = get_check(append_install_config_ctrl_id);
-		for (int ctrl_id = append_install_config_ctrl_id + 1; ctrl_id <= install_config_execute_parameters_ctrl_id; ctrl_id++)
+		for (auto ctrl_id = append_install_config_ctrl_id + 1; ctrl_id <= install_config_execute_parameters_ctrl_id; ++ctrl_id)
 			enable(ctrl_id, install_config_enabled && append_install_config);
 	}
 
-	SfxOptions read_controls()
+	SfxOptions read_controls() const
 	{
 		SfxOptions options;
 		const SfxModules& sfx_modules = ArcAPI::sfx();
-		unsigned sfx_id = get_list_pos(module_ctrl_id);
+		const auto sfx_id = get_list_pos(module_ctrl_id);
 		if (sfx_id >= sfx_modules.size())
 		{
 			FAIL_MSG(Far::get_msg(MSG_SFX_OPTIONS_DLG_WRONG_MODULE));
@@ -264,7 +403,7 @@ private:
 			if (value == triUndef)
 				options.install_config.progress.clear();
 			else
-				options.install_config.progress = value == triTrue? L"yes" : L"no";
+				options.install_config.progress = value == triTrue? L"yes"sv : L"no"sv;
 			options.install_config.run_program = get_text(install_config_run_program_ctrl_id);
 			options.install_config.directory = get_text(install_config_directory_ctrl_id);
 			options.install_config.execute_file = get_text(install_config_execute_file_ctrl_id);
@@ -304,9 +443,9 @@ private:
 		set_text(install_config_title_ctrl_id, options.install_config.title);
 		set_text(install_config_begin_prompt_ctrl_id, options.install_config.begin_prompt);
 		TriState value;
-		if (options.install_config.progress == L"yes")
+		if (options.install_config.progress == L"yes"sv)
 			value = triTrue;
-		else if (options.install_config.progress == L"no")
+		else if (options.install_config.progress == L"no"sv)
 			value = triFalse;
 		else
 			value = triUndef;
@@ -319,7 +458,7 @@ private:
 
 	intptr_t dialog_proc(intptr_t msg, intptr_t param1, void* param2) override
 	{
-		if (msg == DN_CLOSE && param1 >= 0 && param1 != cancel_ctrl_id)
+		if (msg == DN_CLOSE && param1 >= 0 && static_cast<size_t>(param1) != cancel_ctrl_id)
 		{
 			m_options = read_controls();
 		}
@@ -331,14 +470,14 @@ private:
 		{
 			set_control_state();
 		}
-		else if (msg == DN_EDITCHANGE && param1 == module_ctrl_id)
+		else if (msg == DN_EDITCHANGE && static_cast<size_t>(param1) == module_ctrl_id)
 		{
 			set_control_state();
 		}
-		else if (msg == DN_EDITCHANGE && param1 == profile_ctrl_id)
+		else if (msg == DN_EDITCHANGE && static_cast<size_t>(param1) == profile_ctrl_id)
 		{
-			unsigned profile_idx = get_list_pos(profile_ctrl_id);
-			if (profile_idx != static_cast<unsigned>(-1) && profile_idx < profiles.size())
+			const auto profile_idx = get_list_pos(profile_ctrl_id);
+			if (profile_idx != static_cast<size_t>(-1) && profile_idx < profiles.size())
 			{
 				write_controls(profiles[profile_idx].options);
 				set_control_state();
@@ -347,7 +486,7 @@ private:
 
 		if (msg == DN_EDITCHANGE || msg == DN_BTNCLICK)
 		{
-			unsigned profile_idx = static_cast<unsigned>(profiles.size());
+			auto profile_idx = profiles.size();
 			SfxOptions options;
 			bool valid_options = true;
 			try
@@ -360,7 +499,7 @@ private:
 			}
 			if (valid_options)
 			{
-				for (unsigned i = 0; i < profiles.size(); i++)
+				for (size_t i = 0; i != profiles.size(); ++i)
 				{
 					if (options == profiles[i].options)
 					{
@@ -380,175 +519,35 @@ private:
 		return default_dialog_proc(msg, param1, param2);
 	}
 
-public:
-	SfxOptionsDialog(SfxOptions& options, const UpdateProfiles& update_profiles): Far::Dialog(Far::get_msg(MSG_SFX_OPTIONS_DLG_TITLE), &c_sfx_options_dialog_guid, c_client_xs, L"SfxOptions"), m_options(options)
+	enum
 	{
-		std::for_each(update_profiles.cbegin(), update_profiles.cend(), [&](const UpdateProfile& update_profile)
-		{
-			if (update_profile.options.create_sfx)
-			{
-				SfxProfile sfx_profile;
-				sfx_profile.name = update_profile.name;
-				sfx_profile.options = update_profile.options.sfx_options;
-				profiles.push_back(sfx_profile);
-			}
-		});
-	}
+		c_client_xs = 69
+	};
 
-	bool show()
-	{
-		label(Far::get_msg(MSG_SFX_OPTIONS_DLG_PROFILE));
-		std::vector<std::wstring> profile_names;
-		profile_names.reserve(profiles.size() + 1);
-		for (unsigned i = 0; i < profiles.size(); i++)
-		{
-			profile_names.push_back(profiles[i].name);
-		}
-		profile_names.emplace_back();
-		profile_ctrl_id = combo_box(profile_names, profiles.size(), 30, DIF_DROPDOWNLIST | DIF_LISTAUTOHIGHLIGHT | DIF_LISTNOAMPERSAND);
-		new_line();
-		separator();
-		new_line();
+	SfxOptions& m_options;
+	SfxProfiles profiles;
 
-		label(Far::get_msg(MSG_SFX_OPTIONS_DLG_MODULE));
-		std::vector<std::wstring> module_names;
-		const SfxModules& sfx_modules = ArcAPI::sfx();
-		module_names.reserve(sfx_modules.size() + 1);
-		size_t name_width = 0;
-		std::for_each(sfx_modules.begin(), sfx_modules.end(), [&](const SfxModule& sfx_module)
-		{
-			std::wstring name = sfx_module.description();
-			module_names.push_back(name);
-			if (name_width < name.size())
-				name_width = name.size();
-		});
-		module_names.emplace_back();
-		module_ctrl_id = combo_box(module_names, sfx_modules.find_by_name(m_options.name), name_width + 6, DIF_DROPDOWNLIST | DIF_LISTAUTOHIGHLIGHT | DIF_LISTNOAMPERSAND);
-		new_line();
-
-		replace_icon_ctrl_id = check_box(Far::get_msg(MSG_SFX_OPTIONS_DLG_REPLACE_ICON), m_options.replace_icon);
-		new_line();
-		spacer(2);
-		label(Far::get_msg(MSG_SFX_OPTIONS_DLG_ICON_PATH));
-		icon_path_ctrl_id = history_edit_box(m_options.icon_path, L"arclite.icon_path", AUTO_SIZE, DIF_EDITPATH | DIF_SELECTONENTRY);
-		new_line();
-
-		size_t label_len = 0;
-		std::vector<std::wstring> labels;
-		labels.reserve(7);
-		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_VER_INFO_PRODUCT_NAME));
-		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_VER_INFO_VERSION));
-		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_VER_INFO_COMPANY_NAME));
-		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_VER_INFO_FILE_DESCRIPTION));
-		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_VER_INFO_COMMENTS));
-		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_VER_INFO_LEGAL_COPYRIGHT));
-		for (unsigned i = 0; i < labels.size(); i++)
-			if (label_len < labels[i].size())
-				label_len = labels[i].size();
-		label_len += 2;
-		std::vector<std::wstring>::const_iterator label_text = labels.cbegin();
-		replace_version_ctrl_id = check_box(Far::get_msg(MSG_SFX_OPTIONS_DLG_REPLACE_VERSION), m_options.replace_version);
-		new_line();
-		spacer(2);
-		label(*label_text++);
-		pad(label_len);
-		ver_info_product_name_ctrl_id = edit_box(m_options.ver_info.product_name, AUTO_SIZE, DIF_SELECTONENTRY);
-		new_line();
-		spacer(2);
-		label(*label_text++);
-		pad(label_len);
-		ver_info_version_ctrl_id = edit_box(m_options.ver_info.version, AUTO_SIZE, DIF_SELECTONENTRY);
-		new_line();
-		spacer(2);
-		label(*label_text++);
-		pad(label_len);
-		ver_info_company_name_ctrl_id = edit_box(m_options.ver_info.company_name, AUTO_SIZE, DIF_SELECTONENTRY);
-		new_line();
-		spacer(2);
-		label(*label_text++);
-		pad(label_len);
-		ver_info_file_description_ctrl_id = edit_box(m_options.ver_info.file_description, AUTO_SIZE, DIF_SELECTONENTRY);
-		new_line();
-		spacer(2);
-		label(*label_text++);
-		pad(label_len);
-		ver_info_comments_ctrl_id = edit_box(m_options.ver_info.comments, AUTO_SIZE, DIF_SELECTONENTRY);
-		new_line();
-		spacer(2);
-		label(*label_text++);
-		pad(label_len);
-		ver_info_legal_copyright_ctrl_id = edit_box(m_options.ver_info.legal_copyright, AUTO_SIZE, DIF_SELECTONENTRY);
-		new_line();
-
-		label_len = 0;
-		labels.clear();
-		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_INSTALL_CONFIG_TITLE));
-		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_INSTALL_CONFIG_BEGIN_PROMPT));
-		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_INSTALL_CONFIG_PROGRESS));
-		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_INSTALL_CONFIG_RUN_PROGRAM));
-		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_INSTALL_CONFIG_DIRECTORY));
-		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_INSTALL_CONFIG_EXECUTE_FILE));
-		labels.emplace_back(Far::get_msg(MSG_SFX_OPTIONS_DLG_INSTALL_CONFIG_EXECUTE_PARAMETERS));
-		for (unsigned i = 0; i < labels.size(); i++)
-			if (label_len < labels[i].size())
-				label_len = labels[i].size();
-		label_len += 2;
-		label_text = labels.cbegin();
-		append_install_config_ctrl_id = check_box(Far::get_msg(MSG_SFX_OPTIONS_DLG_APPEND_INSTALL_CONFIG), m_options.append_install_config);
-		new_line();
-		spacer(2);
-		label(*label_text++);
-		pad(label_len);
-		install_config_title_ctrl_id = edit_box(m_options.install_config.title, AUTO_SIZE, DIF_SELECTONENTRY);
-		new_line();
-		spacer(2);
-		label(*label_text++);
-		pad(label_len);
-		install_config_begin_prompt_ctrl_id = edit_box(m_options.install_config.begin_prompt, AUTO_SIZE, DIF_SELECTONENTRY);
-		new_line();
-		spacer(2);
-		label(*label_text++);
-		pad(label_len);
-		TriState value;
-		if (m_options.install_config.progress == L"yes")
-			value = triTrue;
-		else if (m_options.install_config.progress == L"no")
-			value = triFalse;
-		else
-			value = triUndef;
-		install_config_progress_ctrl_id = check_box3(std::wstring(), value);
-		new_line();
-		spacer(2);
-		label(*label_text++);
-		pad(label_len);
-		install_config_run_program_ctrl_id = edit_box(m_options.install_config.run_program, AUTO_SIZE, DIF_SELECTONENTRY);
-		new_line();
-		spacer(2);
-		label(*label_text++);
-		pad(label_len);
-		install_config_directory_ctrl_id = edit_box(m_options.install_config.directory, AUTO_SIZE, DIF_SELECTONENTRY);
-		new_line();
-		spacer(2);
-		label(*label_text++);
-		pad(label_len);
-		install_config_execute_file_ctrl_id = edit_box(m_options.install_config.execute_file, AUTO_SIZE, DIF_SELECTONENTRY);
-		new_line();
-		spacer(2);
-		label(*label_text++);
-		pad(label_len);
-		install_config_execute_parameters_ctrl_id = edit_box(m_options.install_config.execute_parameters, AUTO_SIZE, DIF_SELECTONENTRY);
-		new_line();
-
-		separator();
-		new_line();
-		ok_ctrl_id = def_button(Far::get_msg(MSG_BUTTON_OK), DIF_CENTERGROUP);
-		cancel_ctrl_id = button(Far::get_msg(MSG_BUTTON_CANCEL), DIF_CENTERGROUP);
-		new_line();
-
-		intptr_t item = Far::Dialog::show();
-
-		return (item != -1) && (item != cancel_ctrl_id);
-	}
+	size_t profile_ctrl_id{};
+	size_t module_ctrl_id{};
+	size_t replace_icon_ctrl_id{};
+	size_t icon_path_ctrl_id{};
+	size_t replace_version_ctrl_id{};
+	size_t ver_info_version_ctrl_id{};
+	size_t ver_info_comments_ctrl_id{};
+	size_t ver_info_company_name_ctrl_id{};
+	size_t ver_info_file_description_ctrl_id{};
+	size_t ver_info_legal_copyright_ctrl_id{};
+	size_t ver_info_product_name_ctrl_id{};
+	size_t append_install_config_ctrl_id{};
+	size_t install_config_title_ctrl_id{};
+	size_t install_config_begin_prompt_ctrl_id{};
+	size_t install_config_progress_ctrl_id{};
+	size_t install_config_run_program_ctrl_id{};
+	size_t install_config_directory_ctrl_id{};
+	size_t install_config_execute_file_ctrl_id{};
+	size_t install_config_execute_parameters_ctrl_id{};
+	size_t ok_ctrl_id{};
+	size_t cancel_ctrl_id{};
 };
 
 bool sfx_options_dialog(SfxOptions& sfx_options, const UpdateProfiles& update_profiles)

@@ -1,9 +1,9 @@
 ﻿#pragma once
 
-const wchar_t** get_size_suffixes();
-const wchar_t** get_speed_suffixes();
+std::span<const std::wstring> get_size_suffixes();
+std::span<const std::wstring> get_speed_suffixes();
 
-bool password_dialog(std::wstring& password, const std::wstring& arc_path);
+bool password_dialog(std::wstring& password, std::wstring_view arc_path);
 
 struct OverwriteOptions
 {
@@ -24,7 +24,7 @@ enum OverwriteDialogKind
 	odkUpdate,
 };
 
-bool overwrite_dialog(const std::wstring& file_path, const OverwriteFileInfo& src_file_info, const OverwriteFileInfo& dst_file_info, OverwriteDialogKind kind, OverwriteOptions& options);
+bool overwrite_dialog(std::wstring_view file_path, const OverwriteFileInfo& src_file_info, const OverwriteFileInfo& dst_file_info, OverwriteDialogKind kind, OverwriteOptions& options);
 
 bool extract_dialog(ExtractOptions& options);
 

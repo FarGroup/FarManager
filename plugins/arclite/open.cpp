@@ -7,20 +7,12 @@
 #include "msearch.hpp"
 #include "archive.hpp"
 
-OpenOptions::OpenOptions(): detect(false), open_password_len(nullptr), recursive_panel(false), delete_on_close('\0')
-{
-}
-
 class ArchiveSubStream: public IInStream, private ComBase
 {
-private:
-	ComObject<IInStream> base_stream;
-	size_t start_offset;
-
 public:
 	ArchiveSubStream(IInStream* stream, size_t offset): base_stream(stream), start_offset(offset)
 	{
-		base_stream->Seek(static_cast<Int64>(start_offset), STREAM_SEEK_SET, nullptr);
+		base_stream->Seek(static_cast<Int64>(start_offset), STREAM_SEEK_SET, {});
 	}
 
 	UNKNOWN_IMPL_BEGIN
@@ -43,55 +35,19 @@ public:
 			*newPosition = newPos - start_offset;
 		return res;
 	}
+
+private:
+	ComObject<IInStream> base_stream;
+	size_t start_offset;
 };
 
-class ArchiveOpenStream: public IInStream, private ComBase, private File
+class ArchiveOpenStream: public IInStream, ComBase, File
 {
-private:
-	bool device_file;
-	UInt64 device_pos;
-	UInt64 device_size;
-	unsigned device_sector_size;
-
-	Byte* cached_header;
-	UInt32 cached_size;
-
-	void check_device_file()
-	{
-		device_pos = 0;
-		device_file = false;
-		if (size_nt(device_size))
-			return;
-
-		PARTITION_INFORMATION part_info;
-		if (io_control_out_nt(IOCTL_DISK_GET_PARTITION_INFO, part_info))
-		{
-			device_size = part_info.PartitionLength.QuadPart;
-			DWORD sectors_per_cluster, bytes_per_sector, number_of_free_clusters, total_number_of_clusters;
-			if (GetDiskFreeSpaceW(add_trailing_slash(path()).c_str(), &sectors_per_cluster, &bytes_per_sector, &number_of_free_clusters, &total_number_of_clusters))
-				device_sector_size = bytes_per_sector;
-			else
-				device_sector_size = 4096;
-			device_file = true;
-			return;
-		}
-
-		DISK_GEOMETRY disk_geometry;
-		if (io_control_out_nt(IOCTL_DISK_GET_DRIVE_GEOMETRY, disk_geometry))
-		{
-			device_size = disk_geometry.Cylinders.QuadPart * disk_geometry.TracksPerCylinder * disk_geometry.SectorsPerTrack * disk_geometry.BytesPerSector;
-			device_sector_size = disk_geometry.BytesPerSector;
-			device_file = true;
-			return;
-		}
-	}
 public:
-	ArchiveOpenStream(const std::wstring& file_path)
+	explicit ArchiveOpenStream(const std::wstring_view file_path)
 	{
 		open(file_path, FILE_READ_DATA | FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN);
 		check_device_file();
-		cached_header = nullptr;
-		cached_size = 0;
 	}
 
 	void CacheHeader(Byte* buffer, UInt32 size)
@@ -117,12 +73,12 @@ public:
 			if (device_file)
 			{
 				UInt64 aligned_pos = device_pos / device_sector_size * device_sector_size;
-				unsigned aligned_offset = static_cast<unsigned>(device_pos - aligned_pos);
-				unsigned aligned_size = aligned_offset + size;
+				const auto aligned_offset = static_cast<unsigned>(device_pos - aligned_pos);
+				auto aligned_size = aligned_offset + size;
 				aligned_size = (aligned_size / device_sector_size + (aligned_size % device_sector_size? 1 : 0)) * device_sector_size;
 				Buffer<unsigned char> buffer(aligned_size + device_sector_size);
 				const auto buffer_addr = reinterpret_cast<ptrdiff_t>(buffer.data());
-				unsigned char* aligned_buffer = reinterpret_cast<unsigned char*>(buffer_addr % device_sector_size? (buffer_addr / device_sector_size + 1) * device_sector_size : buffer_addr);
+				const auto aligned_buffer = reinterpret_cast<unsigned char*>(buffer_addr % device_sector_size? (buffer_addr / device_sector_size + 1) * device_sector_size : buffer_addr);
 				set_pos(aligned_pos, FILE_BEGIN);
 				size_read = static_cast<unsigned>(read(aligned_buffer, aligned_size));
 				if (size_read < aligned_offset)
@@ -142,7 +98,7 @@ public:
 					auto cur_pos = set_pos(0, FILE_CURRENT);
 					if (cur_pos < cached_size)
 					{
-						UInt32 off = static_cast<UInt32>(cur_pos);
+						const auto off = static_cast<UInt32>(cur_pos);
 						UInt32 siz = std::min(size, cached_size - off);
 						std::memcpy(data, cached_header + off, siz);
 						size -= (size_read = siz);
@@ -190,16 +146,17 @@ public:
 		COM_ERROR_HANDLER_END
 	}
 
-	FindData get_info()
+	FindData get_info() const
 	{
-		FindData file_info{};
-		std::wstring file_name = extract_file_name(path());
+		auto file_name = extract_file_name(path());
 
 		if (file_name.empty())
 			file_name = path();
-		std::wcscpy(file_info.cFileName, file_name.c_str());
-		BY_HANDLE_FILE_INFORMATION fi;
-		if (get_info_nt(fi))
+
+		FindData file_info{};
+		copy_to_fixed_null_terminated_buffer(file_name, file_info.cFileName);
+
+		if (BY_HANDLE_FILE_INFORMATION fi; get_info_nt(fi))
 		{
 			file_info.dwFileAttributes = fi.dwFileAttributes;
 			file_info.ftCreationTime = fi.ftCreationTime;
@@ -212,40 +169,55 @@ public:
 
 		return file_info;
 	}
+
+private:
+	void check_device_file()
+	{
+		device_pos = 0;
+		device_file = false;
+		if (size_nt(device_size))
+			return;
+
+		PARTITION_INFORMATION part_info;
+		if (io_control_out_nt(IOCTL_DISK_GET_PARTITION_INFO, part_info))
+		{
+			device_size = part_info.PartitionLength.QuadPart;
+			DWORD sectors_per_cluster, bytes_per_sector, number_of_free_clusters, total_number_of_clusters;
+			if (GetDiskFreeSpace(add_trailing_slash(path()).c_str(), &sectors_per_cluster, &bytes_per_sector, &number_of_free_clusters, &total_number_of_clusters))
+				device_sector_size = bytes_per_sector;
+			else
+				device_sector_size = 4096;
+			device_file = true;
+			return;
+		}
+
+		DISK_GEOMETRY disk_geometry;
+		if (io_control_out_nt(IOCTL_DISK_GET_DRIVE_GEOMETRY, disk_geometry))
+		{
+			device_size = disk_geometry.Cylinders.QuadPart * disk_geometry.TracksPerCylinder * disk_geometry.SectorsPerTrack * disk_geometry.BytesPerSector;
+			device_sector_size = disk_geometry.BytesPerSector;
+			device_file = true;
+			return;
+		}
+	}
+
+	bool device_file{};
+	UInt64 device_pos{};
+	UInt64 device_size{};
+	unsigned device_sector_size{};
+
+	Byte* cached_header{};
+	UInt32 cached_size{};
 };
 
 
 class ArchiveOpener: public IArchiveOpenCallback, public IArchiveOpenVolumeCallback, public ICryptoGetTextPassword, public ComBase, public ProgressMonitor
 {
-private:
-	std::shared_ptr<Archive> archive;
-	FindData volume_file_info;
-
-	UInt64 total_files;
-	UInt64 total_bytes;
-	UInt64 completed_files;
-	UInt64 completed_bytes;
-
-	void do_update_ui() override
-	{
-		const unsigned c_width = 60;
-		std::wostringstream st;
-		st << fit_str(volume_file_info.cFileName, c_width) << L'\n';
-		st << completed_files << L" / " << total_files << L'\n';
-		st << Far::get_progress_bar_str(c_width, completed_files, total_files) << L'\n';
-		st << L"\x01\n";
-		st << format_data_size(completed_bytes, get_size_suffixes()) << L" / " << format_data_size(total_bytes, get_size_suffixes()) << L'\n';
-		st << Far::get_progress_bar_str(c_width, completed_bytes, total_bytes) << L'\n';
-		progress_text = st.str();
-
-		if (total_files)
-			percent_done = calc_percent(completed_files, total_files);
-		else
-			percent_done = calc_percent(completed_bytes, total_bytes);
-	}
-
 public:
-	ArchiveOpener(std::shared_ptr<Archive> archive): ProgressMonitor(Far::get_msg(MSG_PROGRESS_OPEN)), archive(archive), volume_file_info(archive->arc_info), total_files(0), total_bytes(0), completed_files(0), completed_bytes(0)
+	explicit ArchiveOpener(const std::shared_ptr<Archive>& archive):
+		ProgressMonitor(Far::get_msg(MSG_PROGRESS_OPEN)),
+		archive(archive),
+		volume_file_info(archive->arc_info)
 	{
 	}
 
@@ -309,7 +281,7 @@ public:
 	STDMETHODIMP GetStream(const wchar_t* name, IInStream** inStream) noexcept override
 	{
 		COM_ERROR_HANDLER_BEGIN
-			std::wstring file_path = add_trailing_slash(archive->arc_dir()) + name;
+			const auto file_path = add_trailing_slash(archive->arc_dir()) + name;
 			FindData find_data;
 			if (!File::get_find_data_nt(file_path, find_data))
 				return S_FALSE;
@@ -342,14 +314,41 @@ public:
 					archive->m_open_password = static_cast<int>(archive->m_password.size());
 				}
 			}
-			BStr(archive->m_password).detach(password);
+			*password = BStr(archive->m_password).release();
 			return S_OK;
 		COM_ERROR_HANDLER_END
 	}
+
+private:
+	void do_update_ui() override
+	{
+		const unsigned c_width = 60;
+		std::wostringstream st;
+		st << fit_str(volume_file_info.cFileName, c_width) << L'\n';
+		st << completed_files << L" / "sv << total_files << L'\n';
+		st << Far::get_progress_bar_str(c_width, completed_files, total_files) << L'\n';
+		st << L"\x01\n"sv;
+		st << format_data_size(completed_bytes, get_size_suffixes()) << L" / "sv << format_data_size(total_bytes, get_size_suffixes()) << L'\n';
+		st << Far::get_progress_bar_str(c_width, completed_bytes, total_bytes) << L'\n';
+		progress_text = st.str();
+
+		if (total_files)
+			percent_done = calc_percent(completed_files, total_files);
+		else
+			percent_done = calc_percent(completed_bytes, total_bytes);
+	}
+
+	std::shared_ptr<Archive> archive;
+	FindData volume_file_info;
+
+	UInt64 total_files{};
+	UInt64 total_bytes{};
+	UInt64 completed_files{};
+	UInt64 completed_bytes{};
 };
 
 
-bool Archive::get_stream(UInt32 index, IInStream** stream)
+bool Archive::get_stream(UInt32 index, IInStream** stream) const
 {
 	UInt32 num_indices = 0;
 	if (in_arc->GetNumberOfItems(&num_indices) != S_OK)
@@ -371,7 +370,7 @@ bool Archive::get_stream(UInt32 index, IInStream** stream)
 	return true;
 }
 
-HRESULT Archive::copy_prologue(IOutStream* out_stream)
+HRESULT Archive::copy_prologue(IOutStream* out_stream) const
 {
 	auto prologue_size = arc_chain.back().sig_pos;
 	if (prologue_size <= 0)
@@ -380,14 +379,14 @@ HRESULT Archive::copy_prologue(IOutStream* out_stream)
 	if (!base_stream)
 		return E_FAIL;
 
-	auto res = base_stream->Seek(0, STREAM_SEEK_SET, nullptr);
+	auto res = base_stream->Seek(0, STREAM_SEEK_SET, {});
 	if (res != S_OK)
 		return res;
 
 	while (prologue_size > 0)
 	{
 		char buf[16 * 1024];
-		UInt32 nr = 0, nw = 0, nb = static_cast<UInt32>(sizeof(buf));
+		UInt32 nr = 0, nw = 0, nb = sizeof(buf);
 		if (prologue_size < nb) nb = static_cast<UInt32>(prologue_size);
 		res = base_stream->Read(buf, nb, &nr);
 		if (res != S_OK || nr == 0)
@@ -424,8 +423,8 @@ bool Archive::open(IInStream* stream, const ArcType& type, const bool allow_tail
 
 static void prioritize(std::list<ArcEntry>& arc_entries, const ArcType& first, const ArcType& second)
 {
-	std::list<ArcEntry>::iterator iter = arc_entries.end();
-	for (std::list<ArcEntry>::iterator arc_entry = arc_entries.begin(); arc_entry != arc_entries.end(); ++arc_entry)
+	auto iter = arc_entries.end();
+	for (auto arc_entry = arc_entries.begin(); arc_entry != arc_entries.end(); ++arc_entry)
 	{
 		if (arc_entry->type == second)
 		{
@@ -450,13 +449,12 @@ static Byte zip_LOCAL_sig[] = { 0x50, 0x4B, 0x03, 0x04 };
 static const std::string_view zip_EOCD_sig = "\x50\x4B\x05\x06"sv;
 static const UInt32 check_size = 16 * 1024, min_LOCAL = 30, min_EOCD = 22;
 //
-static bool accepted_signature(
-	size_t pos, const SigData& sig, const Byte* buffer, size_t size, IInStream* stream, int eof_i)
+static bool accepted_signature(size_t pos, const SigData& sig, const Byte* buffer, size_t size, IInStream* stream, int eof_i)
 {
 	if (
 		!pos ||
 		sig.signature.size() != sizeof(zip_LOCAL_sig) ||
-		!std::equal(zip_LOCAL_sig, zip_LOCAL_sig + sizeof(zip_LOCAL_sig), buffer + pos)
+		!std::ranges::equal(zip_LOCAL_sig, std::span{ buffer + pos, buffer + size })
 	)
 		return true;
 
@@ -483,18 +481,18 @@ static bool accepted_signature(
 		UInt64 cur_pos;
 		if (S_OK != stream->Seek(0, STREAM_SEEK_CUR, &cur_pos))
 			return false;
-		if (S_OK == stream->Seek(-static_cast<Int64>(check_size), STREAM_SEEK_END, nullptr))
+		if (S_OK == stream->Seek(-static_cast<Int64>(check_size), STREAM_SEEK_END, {}))
 		{
 			UInt32 nr;
 			if (S_OK == stream->Read(buf.get(), check_size, &nr) && nr == check_size)
 				tail = { reinterpret_cast<const char*>(buffer), check_size - min_EOCD + zip_EOCD_sig.size() };
 		}
-		stream->Seek(static_cast<Int64>(cur_pos), STREAM_SEEK_SET, nullptr);
+		stream->Seek(static_cast<Int64>(cur_pos), STREAM_SEEK_SET, {});
 	}
 	if (!tail.empty())
 	{
 		auto eocd = tail.rfind(zip_EOCD_sig);
-		if (eocd != std::string_view::npos)
+		if (eocd != tail.npos)
 		{
 			pos += eocd + zip_EOCD_sig.size();
 			if (buffer[pos] != 0 || buffer[pos + 1] != 0) // This disk (aka Volume) number
@@ -504,7 +502,7 @@ static bool accepted_signature(
 	return true;
 }
 
-ArcEntries Archive::detect(Byte* buffer, UInt32 size, bool eof, const std::wstring& file_ext, const ArcTypes& arc_types, IInStream* stream)
+ArcEntries Archive::detect(const Byte* buffer, UInt32 size, bool eof, const std::wstring_view file_ext, const ArcTypes& arc_types, IInStream* stream)
 {
 	ArcEntries arc_entries;
 	std::set<ArcType> found_types;
@@ -513,21 +511,22 @@ ArcEntries Archive::detect(Byte* buffer, UInt32 size, bool eof, const std::wstri
 	//
 	std::vector<SigData> signatures;
 	signatures.reserve(2 * arc_types.size());
-	std::for_each(arc_types.begin(), arc_types.end(), [&](const ArcType& arc_type)
+
+	for (const auto& arc_type: arc_types)
 	{
 		const auto& format = ArcAPI::formats().at(arc_type);
 		if (format.ClassID != c_dmg)
 		{
-			std::for_each(format.Signatures.begin(), format.Signatures.end(), [&](const ByteVector& signature)
-			{
+			for (const auto& signature: format.Signatures)
 				signatures.emplace_back(SigData(signature, format));
-			});
 		}
-	});
-	std::vector<StrPos> sig_positions = msearch(buffer, size, signatures, eof);
+	}
+
+	std::vector<StrPos> sig_positions = msearch({ buffer, size }, signatures, eof);
 
 	int eof_i = eof? 1 : 0;
-	std::for_each(sig_positions.begin(), sig_positions.end(), [&](const StrPos& sig_pos)
+
+	for (const auto& sig_pos: sig_positions)
 	{
 		const auto& signature = signatures[sig_pos.idx];
 		const auto& format = signature.format;
@@ -540,31 +539,31 @@ ArcEntries Archive::detect(Byte* buffer, UInt32 size, bool eof, const std::wstri
 		{
 			eof_i = -1;
 		}
-	});
+	}
 
 	// 2. find formats by file extension
 	//
 	ArcTypes types_by_ext = ArcAPI::formats().find_by_ext(file_ext);
-	std::for_each(types_by_ext.begin(), types_by_ext.end(), [&](const ArcType& arc_type)
+	for (const auto& arc_type: types_by_ext)
 	{
-		if (found_types.count(arc_type) == 0 && std::find(arc_types.begin(), arc_types.end(), arc_type) != arc_types.end())
+		if (!found_types.contains(arc_type) && std::ranges::find(arc_types, arc_type) != arc_types.end())
 		{
 			found_types.insert(arc_type);
 			arc_entries.emplace_front(arc_type, 0);
 		}
-	});
+	}
 
 	// 3. all other formats
 	//
-	std::for_each(arc_types.begin(), arc_types.end(), [&](const ArcType& arc_type)
+	for (const auto& arc_type: arc_types)
 	{
-		if (found_types.count(arc_type) == 0)
+		if (!found_types.contains(arc_type))
 		{
 			const auto& format = ArcAPI::formats().at(arc_type);
 			if (!format.Flags_ByExtOnlyOpen())
 				arc_entries.emplace_back(arc_type, 0);
 		}
-	});
+	}
 
 	// special case: UDF must go before ISO
 	prioritize(arc_entries, c_udf, c_iso);
@@ -576,7 +575,7 @@ ArcEntries Archive::detect(Byte* buffer, UInt32 size, bool eof, const std::wstri
 	return arc_entries;
 }
 
-UInt64 Archive::get_physize()
+UInt64 Archive::get_physize() const
 {
 	UInt64 physize = 0;
 	PropVariant prop;
@@ -586,7 +585,7 @@ UInt64 Archive::get_physize()
 	return physize;
 }
 
-UInt64 Archive::archive_filesize()
+UInt64 Archive::archive_filesize() const
 {
 	auto arc_size = arc_info.size();
 #if 0
@@ -601,7 +600,7 @@ UInt64 Archive::archive_filesize()
 	return arc_size;
 }
 
-UInt64 Archive::get_skip_header(IInStream* stream, const ArcType& type)
+UInt64 Archive::get_skip_header(IInStream* stream, const ArcType& type) const
 {
 	if (ArcAPI::formats().at(type).Flags_PreArc())
 	{
@@ -611,11 +610,11 @@ UInt64 Archive::get_skip_header(IInStream* stream, const ArcType& type)
 			allowTail->AllowTail(TRUE);
 	}
 
-	auto res = stream->Seek(0, STREAM_SEEK_SET, nullptr);
+	auto res = stream->Seek(0, STREAM_SEEK_SET, {});
 	if (S_OK == res)
 	{
 		const UInt64 max_check_start_position = max_check_size;
-		res = in_arc->Open(stream, &max_check_start_position, nullptr);
+		res = in_arc->Open(stream, &max_check_start_position, {});
 		if (res == S_OK)
 		{
 			auto physize = get_physize();
@@ -632,9 +631,9 @@ void Archive::open(const OpenOptions& options, Archives& archives)
 	if (!archives.empty())
 		parent_idx = archives.size() - 1;
 
-	ArchiveOpenStream* stream_impl = nullptr;
+	ArchiveOpenStream* stream_impl{};
 	ComObject<IInStream> stream;
-	FindData arc_info{};
+	FindData arc_info;
 	if (parent_idx == static_cast<size_t>(-1))
 	{
 		stream_impl = new ArchiveOpenStream(options.arc_path);
@@ -674,7 +673,7 @@ void Archive::open(const OpenOptions& options, Archives& archives)
 
 		const auto& format = ArcAPI::formats().at(arc_entry->type);
 		bool opened = false, have_tail = false;
-		CHECK_COM(stream->Seek(arc_entry->sig_pos, STREAM_SEEK_SET, nullptr));
+		CHECK_COM(stream->Seek(arc_entry->sig_pos, STREAM_SEEK_SET, {}));
 		if (!arc_entry->sig_pos)
 		{
 			opened = archive->open(stream, arc_entry->type);
@@ -684,7 +683,7 @@ void Archive::open(const OpenOptions& options, Archives& archives)
 			{
 				if (format.Flags_PreArc())
 				{
-					stream->Seek(0, STREAM_SEEK_SET, nullptr);
+					stream->Seek(0, STREAM_SEEK_SET, {});
 					opened = have_tail = archive->open(stream, arc_entry->type, true);
 				}
 				if (!opened)
@@ -728,7 +727,7 @@ void Archive::open(const OpenOptions& options, Archives& archives)
 	}
 
 	if (stream_impl)
-		stream_impl->CacheHeader(nullptr, 0);
+		stream_impl->CacheHeader({}, 0);
 }
 
 std::unique_ptr<Archives> Archive::open(const OpenOptions& options)
@@ -750,8 +749,7 @@ void Archive::reopen()
 	ArcChain::const_iterator arc_entry = arc_chain.begin();
 	if (arc_entry->sig_pos > 0)
 	{
-		auto opened = open(new ArchiveSubStream(stream, arc_entry->sig_pos), arc_entry->type);
-		if (opened)
+		if (open(new ArchiveSubStream(stream, arc_entry->sig_pos), arc_entry->type))
 			base_stream = stream;
 		else
 			FAIL(E_FAIL);
@@ -769,7 +767,7 @@ void Archive::reopen()
 		ComObject<IInStream> sub_stream;
 		CHECK(get_stream(main_file, sub_stream.ref()));
 		arc_info = get_file_info(main_file);
-		sub_stream->Seek(arc_entry->sig_pos, STREAM_SEEK_SET, nullptr);
+		sub_stream->Seek(arc_entry->sig_pos, STREAM_SEEK_SET, {});
 		CHECK(open(sub_stream, arc_entry->type));
 		++arc_entry;
 	}
@@ -777,7 +775,7 @@ void Archive::reopen()
 
 void Archive::close()
 {
-	base_stream = nullptr;
+	base_stream = {};
 	if (in_arc)
 	{
 		in_arc->Close();

@@ -8,35 +8,9 @@
 
 class ArchiveFileDeleterProgress: public ProgressMonitor
 {
-private:
-	UInt64 total;
-	UInt64 completed;
-
-	void do_update_ui() override
-	{
-		const unsigned c_width = 60;
-
-		if (total == 0)
-			percent_done = 0;
-		else
-			percent_done = al_round(static_cast<double>(completed) * 100.0 / static_cast<double>(total));
-		if (percent_done > 100)
-			percent_done = 100;
-
-		UInt64 speed;
-		if (time_elapsed() == 0)
-			speed = 0;
-		else
-			speed = al_round(static_cast<double>(completed) / static_cast<double>(time_elapsed()) * static_cast<double>(ticks_per_sec()));
-
-		std::wostringstream st;
-		st << std::setw(7) << format_data_size(completed, get_size_suffixes()) << L" / " << format_data_size(total, get_size_suffixes()) << L" @ " << std::setw(9) << format_data_size(speed, get_speed_suffixes()) << L'\n';
-		st << Far::get_progress_bar_str(c_width, percent_done, 100) << L'\n';
-		progress_text = st.str();
-	}
-
 public:
-	ArchiveFileDeleterProgress(): ProgressMonitor(Far::get_msg(MSG_PROGRESS_UPDATE)), total(0), completed(0)
+	ArchiveFileDeleterProgress():
+		ProgressMonitor(Far::get_msg(MSG_PROGRESS_UPDATE))
 	{
 	}
 
@@ -51,14 +25,40 @@ public:
 		completed = completed_value;
 		update_ui();
 	}
+
+private:
+	void do_update_ui() override
+	{
+		const unsigned c_width = 60;
+
+		if (total == 0)
+			percent_done = 0;
+		else
+			percent_done = al_round(static_cast<double>(completed) * 100.0 / static_cast<double>(total));
+		if (percent_done > 100)
+			percent_done = 100;
+
+		UInt64 speed;
+		if (time_elapsed() == 0s)
+			speed = 0;
+		else
+			speed = al_round(static_cast<double>(completed) / std::chrono::duration<double>(time_elapsed()).count());
+
+		std::wostringstream st;
+		st << std::setw(7) << format_data_size(completed, get_size_suffixes()) << L" / "sv << format_data_size(total, get_size_suffixes()) << L" @ "sv << std::setw(9) << format_data_size(speed, get_speed_suffixes()) << L'\n';
+		st << Far::get_progress_bar_str(c_width, percent_done, 100) << L'\n';
+		progress_text = st.str();
+	}
+
+	UInt64 total{};
+	UInt64 completed{};
 };
 
-class ArchiveFileDeleterStream: public IOutStream, public ComBase, private File
+class ArchiveFileDeleterStream: public IOutStream, public ComBase, File
 {
-private:
-	std::shared_ptr<ProgressMonitor> progress;
 public:
-	ArchiveFileDeleterStream(const std::wstring& file_path, std::shared_ptr<ProgressMonitor> progress): progress(progress)
+	ArchiveFileDeleterStream(const std::wstring_view file_path, const std::shared_ptr<ProgressMonitor>& progress):
+		progress(progress)
 	{
 		RETRY_OR_IGNORE_BEGIN
 			open(file_path, GENERIC_WRITE, FILE_SHARE_READ, CREATE_ALWAYS, 0);
@@ -108,16 +108,17 @@ public:
 	}
 
 	using File::copy_ctime_from;
+
+private:
+	std::shared_ptr<ProgressMonitor> progress;
 };
 
 class ArchiveFileDeleter: public IArchiveUpdateCallback, public ComBase
 {
-private:
-	std::vector<UInt32> new_indices;
-	std::shared_ptr<ArchiveFileDeleterProgress> progress;
-
 public:
-	ArchiveFileDeleter(const std::vector<UInt32>& new_indices, std::shared_ptr<ArchiveFileDeleterProgress> progress): new_indices(new_indices), progress(progress)
+	ArchiveFileDeleter(const std::vector<UInt32>& new_indices, const std::shared_ptr<ArchiveFileDeleterProgress>& progress):
+		new_indices(new_indices),
+		progress(progress)
 	{
 	}
 
@@ -162,7 +163,7 @@ public:
 	STDMETHODIMP GetStream(UInt32 index, ISequentialInStream** inStream) noexcept override
 	{
 		COM_ERROR_HANDLER_BEGIN
-			*inStream = nullptr;
+			*inStream = {};
 			return S_OK;
 		COM_ERROR_HANDLER_END
 	}
@@ -172,6 +173,10 @@ public:
 			return S_OK;
 		COM_ERROR_HANDLER_END
 	}
+
+private:
+	std::vector<UInt32> new_indices;
+	std::shared_ptr<ArchiveFileDeleterProgress> progress;
 };
 
 
@@ -182,10 +187,9 @@ void Archive::enum_deleted_indices(UInt32 file_index, std::vector<UInt32>& indic
 	if (file_info.is_dir)
 	{
 		FileIndexRange dir_list = get_dir_list(file_index);
-		std::for_each(dir_list.first, dir_list.second, [&](UInt32 item)
-		{
+
+		for (const auto& item: std::span(dir_list.first, dir_list.second))
 			enum_deleted_indices(item, indices);
-		});
 	}
 }
 
@@ -193,22 +197,22 @@ void Archive::delete_files(const std::vector<UInt32>& src_indices)
 {
 	std::vector<UInt32> deleted_indices;
 	deleted_indices.reserve(file_list.size());
-	std::for_each(src_indices.begin(), src_indices.end(), [&](UInt32 src_index)
-	{
+
+	for (const auto& src_index: src_indices)
 		enum_deleted_indices(src_index, deleted_indices);
-	});
-	std::sort(deleted_indices.begin(), deleted_indices.end());
+
+	std::ranges::sort(deleted_indices);
 
 	std::vector<UInt32> file_indices;
 	file_indices.reserve(m_num_indices);
-	for (UInt32 i = 0; i < m_num_indices; i++)
+	for (UInt32 i = 0; i != m_num_indices; ++i)
 		file_indices.push_back(i);
 
 	std::vector<UInt32> new_indices;
 	new_indices.reserve(m_num_indices);
-	std::set_difference(file_indices.begin(), file_indices.end(), deleted_indices.begin(), deleted_indices.end(), back_inserter(new_indices));
+	std::ranges::set_difference(file_indices, deleted_indices, std::back_inserter(new_indices));
 
-	std::wstring temp_arc_name = get_temp_file_name();
+	const auto temp_arc_name = get_temp_file_name();
 	try
 	{
 		ComObject<IOutArchive> out_arc;

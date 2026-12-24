@@ -1,14 +1,16 @@
 ﻿#include "comutils.hpp"
 #include <memory>
 
+Error g_com_error;
+
 // simple format name like '7z', 'zip', etc.
-const wchar_t* c_name = L"example";
+const auto c_name = L"example"sv;
 
 // unique format id
 const GUID c_format_id = { 0x75397649, 0x718b, 0x4a02, { 0x9d, 0x35, 0x64, 0xf7, 0x1d, 0x11, 0x99, 0x65 } };
 
 // space separated list of supported file extensions (hint to optimize format detection; default file extension)
-const wchar_t* c_ext = L"example";
+const auto c_ext = L"example"sv;
 
 /* simple archive format:
    1. signature
@@ -58,7 +60,7 @@ UInt32 WINAPI GetHandlerProperty(PROPID prop_id, PROPVARIANT* value)
 	COM_ERROR_HANDLER_END
 }
 
-const STATPROPSTG c_props[] =
+const STATPROPSTG c_props[]
 {
 	{ nullptr, kpidPath, VT_BSTR },
 	{ nullptr, kpidIsDir, VT_BOOL },
@@ -70,7 +72,7 @@ enum
 	kpidCompLevel = kpidUserDefined
 };
 
-const STATPROPSTG c_arc_props[] =
+const STATPROPSTG c_arc_props[]
 {
 	{ const_cast<wchar_t*>(L"Compression level"), kpidCompLevel, VT_UI4 },
 };
@@ -79,19 +81,8 @@ const STATPROPSTG c_arc_props[] =
 // implement IOutArchive to support archive modification
 // implement ISetProperties to support compression settings (compression level, etc.)
 // implement IInArchiveGetStream to support individual file streams (ability to access archive items without the need to extract them first)
-class Archive: public IInArchive, public IOutArchive, public ISetProperties, public IInArchiveGetStream, private ComBase
+class Archive: public IInArchive, public IOutArchive, public ISetProperties, public IInArchiveGetStream, ComBase
 {
-private:
-	struct FileInfo
-	{
-		std::wstring path;
-		UInt64 offset;
-		UInt64 size;
-	};
-	std::vector<FileInfo> files;
-	ComObject<IInStream> in_stream;
-	UInt32 comp_level;
-
 public:
 	Archive(): comp_level(0)
 	{
@@ -232,7 +223,7 @@ public:
 				return E_INVALIDARG;
 			// name of custom property
 			// null if standard property (see PropID.h)
-			BStr(c_props[index].lpwstrName).detach(name);
+			*name = BStr(c_props[index].lpwstrName).release();
 			// property id (kpidUserDefined is the base for custom properties)
 			*prop_id = c_props[index].propid;
 			// property type (VT_BSTR, VT_UI8, etc.)
@@ -325,7 +316,7 @@ public:
 		COM_ERROR_HANDLER_BEGIN
 			if (index >= ARRAYSIZE(c_arc_props))
 				return E_INVALIDARG;
-			BStr(c_arc_props[index].lpwstrName).detach(name);
+			*name = BStr(c_arc_props[index].lpwstrName).release();
 			*prop_id = c_arc_props[index].propid;
 			*var_type = c_arc_props[index].vt;
 			return S_OK;
@@ -358,7 +349,7 @@ public:
 						if (prop.get_bool())
 							continue;
 						CHECK_COM(update_callback->GetProperty(i, kpidSize, prop.ref()));
-						file_info.size = prop.get_uint64();
+						file_info.size = prop.get_uint();
 					}
 					else
 					{
@@ -382,7 +373,7 @@ public:
 						CHECK_COM(update_callback->GetProperty(i, kpidIsDir, prop.ref()));
 						CHECK(!prop.get_bool());
 						CHECK_COM(update_callback->GetProperty(i, kpidSize, prop.ref()));
-						CHECK(prop.get_uint64() == file_info.size);
+						CHECK(prop.get_uint() == file_info.size);
 					}
 				}
 				new_files[i] = file_info;
@@ -395,18 +386,18 @@ public:
 			write_stream(out_stream, &comp_level, sizeof(comp_level));
 
 			total_size = 0;
-			for (auto iter = new_files.begin(); iter != new_files.end(); iter++)
+
+			for (const auto& [i, file_info]: new_files)
 			{
-				const FileInfo& file_info = iter->second;
 				ComObject<ISequentialInStream> file_stream;
 				if (file_info.offset == 0)
 				{
-					CHECK_COM(update_callback->GetStream(iter->first, file_stream.ref()));
+					CHECK_COM(update_callback->GetStream(i, file_stream.ref()));
 					if (!file_stream) // client may choose to skip file
 						continue;
 				}
 
-				UInt32 path_size = static_cast<UInt32>(file_info.path.size());
+				const auto path_size = static_cast<UInt32>(file_info.path.size());
 				write_stream(out_stream, &path_size, sizeof(path_size));
 				write_stream(out_stream, file_info.path.data(), static_cast<UInt32>(file_info.path.size() * sizeof(wchar_t)));
 
@@ -478,7 +469,7 @@ public:
 				_wcsupr_s(buf.get(), buf_size);
 				std::wstring name(buf.get(), buf_size - 1);
 
-				if (name == L"X")
+				if (name == L"X"sv)
 				{ // typical name for compression level property
 					if (prop.is_uint())
 						comp_level = prop.get_uint();
@@ -495,12 +486,27 @@ public:
 	// support for IInArchiveGetStream allows client to open nested archives
 	// without the need to extract them into temporary directory first
 	// if possible always implement IInStream in addition to ISequentialInStream
-	class FileStream: public IInStream, private ComBase
+	// client will request IInStream via QueryInterface if needed
+	STDMETHODIMP GetStream(UInt32 index, ISequentialInStream** stream) noexcept override
 	{
-	private:
-		FileInfo file_info;
-		ComObject<IInStream> in_stream;
-		UInt64 pos;
+		COM_ERROR_HANDLER_BEGIN
+			if (index >= files.size())
+				return E_INVALIDARG;
+			ComObject<ISequentialInStream>(new FileStream(in_stream, files[index])).detach(stream);
+			return S_OK;
+		COM_ERROR_HANDLER_END
+	}
+
+private:
+	struct FileInfo
+	{
+		std::wstring path;
+		UInt64 offset;
+		UInt64 size;
+	};
+
+	class FileStream: public IInStream, ComBase
+	{
 	public:
 		FileStream(IInStream* in_stream, const FileInfo& file_info):
 			file_info(file_info),
@@ -553,18 +559,16 @@ public:
 				return S_OK;
 			COM_ERROR_HANDLER_END
 		}
+
+	private:
+		FileInfo file_info;
+		ComObject<IInStream> in_stream;
+		UInt64 pos;
 	};
 
-	// client will request IInStream via QueryInterface if needed
-	STDMETHODIMP GetStream(UInt32 index, ISequentialInStream** stream) noexcept override
-	{
-		COM_ERROR_HANDLER_BEGIN
-			if (index >= files.size())
-				return E_INVALIDARG;
-			ComObject<ISequentialInStream>(new FileStream(in_stream, files[index])).detach(stream);
-			return S_OK;
-		COM_ERROR_HANDLER_END
-	}
+	std::vector<FileInfo> files;
+	ComObject<IInStream> in_stream;
+	UInt32 comp_level;
 };
 
 // create implementation of required interface (interface_id) for given archive format (class_id)

@@ -1,39 +1,8 @@
 ﻿#ifndef H_SimpleXML_H
 #define H_SimpleXML_H
 
-#include <string>
-
 namespace SimpleXML
 {
-	// BUGBUG remove & use string_view
-	class str_view
-	{
-	public:
-		const char* ps;
-		const char* pe;
-	public:
-		constexpr str_view(): ps(nullptr), pe(nullptr) {}
-		constexpr str_view(const char* _Str): ps(_Str), pe(_Str) {}
-		constexpr str_view(const char* _Str, size_t _Len): ps(_Str), pe(_Str + _Len) {}
-		constexpr str_view(const char* _Beg, const char* _End): ps(_Beg), pe(_End) {}
-		bool empty() const noexcept { return ps >= pe; }
-		size_t size() const noexcept { return static_cast<size_t>(pe - ps); }
-		const char* data() const noexcept { return ps; }
-		const char* begin() const noexcept { return ps; }
-		const char* end() const noexcept { return pe; }
-	};
-
-	constexpr auto operator ""_v(const char* _Str, size_t _Len) noexcept
-	{
-		return (str_view(_Str, _Len));
-	}
-
-	inline bool operator==(const str_view& Lhs, const str_view& Rhs)
-	{
-		return std::equal(Lhs.begin(), Lhs.end(), Rhs.begin(), Rhs.end());
-	}
-	inline bool operator!=(const str_view& Lhs, const str_view& Rhs) { return !(Lhs == Rhs); }
-
 	enum class cbRet
 	{
 		Stop,
@@ -45,9 +14,9 @@ namespace SimpleXML
 	{
 	public:
 		virtual ~IParseCallback() {}
-		virtual cbRet OnTag(int top, const str_view* path, const str_view& attr) const = 0;
-		virtual cbRet OnBody(int top, const str_view* path, const str_view& body) const = 0;
-		virtual cbRet OnAttr(int top, const str_view* path, const str_view& name, const str_view& val) const = 0;
+		virtual cbRet OnTag(int top, const std::string_view* path, std::string_view attr) const = 0;
+		virtual cbRet OnBody(int top, const std::string_view* path, std::string_view body) const = 0;
+		virtual cbRet OnAttr(int top, const std::string_view* path, std::string_view name, std::string_view val) const = 0;
 	};
 
 	enum class parseRet
