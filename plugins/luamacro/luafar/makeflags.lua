@@ -4,6 +4,58 @@ local function enum_blacklist (s)
   return s:find("^FMSG_") or s:find("^[EFMPSV]CTL_") or s:find("^FFCTL_") or s:find("^RECTL_")
 end
 
+local function remove_cplusplus_blocks (src)
+  local result, stack = {}, {}
+  local hidden = 0
+  local pos = 1
+  while pos <= #src do
+    local newline = src:find("\n", pos, true)
+    local line, ending
+    if newline then
+      line = src:sub(pos, newline - 1)
+      ending = "\n"
+      pos = newline + 1
+    else
+      line = src:sub(pos)
+      ending = ""
+      pos = #src + 1
+    end
+
+    local directive, argument = line:match("^%s*#%s*(%w+)%s*(.-)%s*$")
+    local is_cplusplus = directive == "ifdef" and argument == "__cplusplus"
+    if directive == "if" or directive == "ifdef" or directive == "ifndef" then
+      stack[#stack + 1] = { cplusplus = is_cplusplus, cpp = is_cplusplus }
+      if is_cplusplus then
+        hidden = hidden + 1
+      elseif hidden == 0 then
+        result[#result + 1] = line .. ending
+      end
+    elseif directive == "else" then
+      local frame = stack[#stack]
+      if frame and frame.cplusplus then
+        if frame.cpp then hidden = hidden - 1 else hidden = hidden + 1 end
+        frame.cpp = not frame.cpp
+      elseif hidden == 0 then
+        result[#result + 1] = line .. ending
+      end
+    elseif directive == "endif" then
+      local frame = stack[#stack]
+      if frame then
+        if frame.cplusplus and frame.cpp then hidden = hidden - 1 end
+        stack[#stack] = nil
+        if not frame.cplusplus and hidden == 0 then
+          result[#result + 1] = line .. ending
+        end
+      elseif hidden == 0 then
+        result[#result + 1] = line .. ending
+      end
+    elseif hidden == 0 then
+      result[#result + 1] = line .. ending
+    end
+  end
+  return table.concat(result)
+end
+
 local function add_defines (src, trg_keys, trg_vals)
   local cast1 = "%(HANDLE%)" -- suppress compiler warnings
   local cast2 = "%(void%*%)" -- suppress compiler warnings
@@ -102,6 +154,7 @@ local function write_common_flags_file (fname)
   local src = fp:read ("*all")
   fp:close()
 
+  src = remove_cplusplus_blocks(src)
   local tb_keys, tb_vals = {}, {}
   add_defines(src, tb_keys, tb_vals)
   add_enums(src, tb_keys, tb_vals)
