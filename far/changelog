@@ -1,4 +1,9 @@
 --------------------------------------------------------------------------------
+shmuel 2026-12-24 20:41:51+02:00 - build 6772
+
+1. Macro: fix AssignMacroDlgProc, GetMacroSettings, and CheckEditSelected bugs.
+
+--------------------------------------------------------------------------------
 drkns 2026-12-24 01:45:18+00:00 - build 6771
 
 1. Fix incorrect reverse list / menu sort.

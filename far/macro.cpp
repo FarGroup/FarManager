@@ -320,9 +320,9 @@ static_assert(MCODE_V_MENU_HORIZONTALALIGNMENT == 0x80845); // Menu.HorizontalAl
 // для диалога назначения клавиши
 struct DlgParam
 {
-	unsigned long long Flags;
-	DWORD Key;
-	bool Changed;
+	unsigned long long Flags = 0;
+	DWORD Key = 0;
+	bool Edited = false;
 };
 
 static const wchar_t* GetMacroLanguage(FARKEYMACROFLAGS Flags)
@@ -600,24 +600,24 @@ bool KeyMacro::ProcessEvent(const FAR_INPUT_RECORD *Rec)
 		if (ctrldot||ctrlshiftdot) // признак конца записи?
 		{
 			m_InternalInput=1;
-			DlgParam Param {0,0,false};
-			bool AssignRet = AssignMacroKey(&Param);
+			DlgParam Param;
+			Param.Flags |= (m_Recording == MACROSTATE_RECORDING) ? MFLAGS_NOSENDKEYSTOPLUGINS : MFLAGS_NONE;
+			bool Assigned = AssignMacroKey(&Param);
 
-			if (AssignRet && !Param.Changed && !m_RecCode.empty())
+			if (Assigned && !Param.Edited && !m_RecCode.empty())
 			{
 				m_RecCode = concat(L"Keys(\""sv, m_RecCode, L"\")"sv);
 				// добавим проверку на удаление
 				// если удаляем или был вызван диалог изменения, то не нужно выдавать диалог настройки.
-				if (ctrlshiftdot && !GetMacroSettings(Param.Key, Param.Flags))
+				if (ctrlshiftdot)
 				{
-					AssignRet = false;
+					Assigned = GetMacroSettings(Param.Key, Param.Flags, m_RecCode, m_RecDescription);
 				}
 			}
 			m_InternalInput=0;
-			if (AssignRet)
+			if (Assigned)
 			{
 				const auto strKey = KeyToText(Param.Key);
-				Param.Flags |= m_Recording == MACROSTATE_RECORDING_COMMON? MFLAGS_NONE : MFLAGS_NOSENDKEYSTOPLUGINS;
 				LM_ProcessRecordedMacro(m_StartArea, strKey, m_RecCode, Param.Flags, m_RecDescription);
 				if (Global->Opt->AutoSaveSetup)
 					SaveMacros();
@@ -920,19 +920,21 @@ bool KeyMacro::IsMacroDialog(window_ptr const& Window)
 
 static bool CheckEditSelected(FARMACROAREA Area, unsigned long long CurFlags)
 {
-	if (Area==MACROAREA_EDITOR || Area==MACROAREA_DIALOG || Area==MACROAREA_VIEWER || (Area==MACROAREA_SHELL&&Global->CtrlObject->CmdLine()->IsVisible()))
+	bool IsCmdLine = (Area == MACROAREA_SHELL) && Global->CtrlObject->CmdLine() && Global->CtrlObject->CmdLine()->IsVisible();
+	if (Area==MACROAREA_EDITOR || Area==MACROAREA_DIALOG || Area==MACROAREA_VIEWER || IsCmdLine)
 	{
-		const auto NeedType = Area == MACROAREA_EDITOR?windowtype_editor:(Area == MACROAREA_VIEWER?windowtype_viewer:(Area == MACROAREA_DIALOG?windowtype_dialog:windowtype_panels));
+		const auto NeedType =
+				(Area == MACROAREA_EDITOR) ? windowtype_editor :
+				(Area == MACROAREA_VIEWER) ? windowtype_viewer :
+				(Area == MACROAREA_DIALOG) ? windowtype_dialog : windowtype_panels;
+
 		const auto CurrentWindow = Global->WindowManager->GetCurrentWindow();
 
 		if (CurrentWindow && CurrentWindow->GetType()==NeedType)
 		{
-			int CurSelected;
-
-			if (Area==MACROAREA_SHELL && Global->CtrlObject->CmdLine()->IsVisible())
-				CurSelected = static_cast<int>(Global->CtrlObject->CmdLine()->VMProcess(MCODE_C_SELECTED));
-			else
-				CurSelected = static_cast<int>(CurrentWindow->VMProcess(MCODE_C_SELECTED));
+			auto CurSelected = IsCmdLine
+					? Global->CtrlObject->CmdLine()->VMProcess(MCODE_C_SELECTED)
+					: CurrentWindow->VMProcess(MCODE_C_SELECTED);
 
 			if ((CurFlags&MFLAGS_EDITSELECTION && !CurSelected) || (CurFlags&MFLAGS_EDITNOSELECTION && CurSelected))
 				return false;
@@ -1202,8 +1204,8 @@ bool KeyMacro::GetMacroSettings(int Key, unsigned long long& Flags, string_view 
 
 	MacroSettingsDlg[MS_CHECKBOX_CMDLINE].Selected=Set3State(Flags,MFLAGS_EMPTYCOMMANDLINE,MFLAGS_NOTEMPTYCOMMANDLINE);
 	MacroSettingsDlg[MS_CHECKBOX_SELBLOCK].Selected=Set3State(Flags,MFLAGS_EDITSELECTION,MFLAGS_EDITNOSELECTION);
-	MacroSettingsDlg[MS_EDIT_SEQUENCE].strData = Src.empty()? m_RecCode : Src;
-	MacroSettingsDlg[MS_EDIT_DESCR].strData = Descr.empty()? m_RecDescription : Descr;
+	MacroSettingsDlg[MS_EDIT_SEQUENCE].strData = Src;
+	MacroSettingsDlg[MS_EDIT_DESCR].strData = Descr;
 
 	const auto Dlg = Dialog::create(MacroSettingsDlg, std::bind_front(&KeyMacro::ParamMacroDlgProc, this), nullptr);
 	Dlg->SetPosition({ -1, -1, 73, 21 });
@@ -1213,8 +1215,9 @@ bool KeyMacro::GetMacroSettings(int Key, unsigned long long& Flags, string_view 
 	if (Dlg->GetExitCode()!=MS_BUTTON_OK)
 		return false;
 
-	Flags=MacroSettingsDlg[MS_CHECKBOX_OUTPUT].Selected?MFLAGS_ENABLEOUTPUT:MFLAGS_NONE;
-	Flags|=MacroSettingsDlg[MS_CHECKBOX_START].Selected?MFLAGS_RUNAFTERFARSTART:MFLAGS_NONE;
+	Flags &= MFLAGS_NOSENDKEYSTOPLUGINS; // clear all dialog-controlled flags
+	Flags |= MacroSettingsDlg[MS_CHECKBOX_OUTPUT].Selected?MFLAGS_ENABLEOUTPUT:MFLAGS_NONE;
+	Flags |= MacroSettingsDlg[MS_CHECKBOX_START].Selected?MFLAGS_RUNAFTERFARSTART:MFLAGS_NONE;
 
 	if (MacroSettingsDlg[MS_CHECKBOX_A_PANEL].Selected)
 	{
@@ -1383,33 +1386,12 @@ intptr_t KeyMacro::AssignMacroDlgProc(Dialog* Dlg,intptr_t Msg,intptr_t Param1,v
 	else if (Msg == DN_CONTROLINPUT && record->EventType==KEY_EVENT && (((key&KEY_END_SKEY) < KEY_END_FKEY) ||
 	                           (((key&KEY_END_SKEY) > INTERNAL_KEY_BASE) && (key&KEY_END_SKEY) < INTERNAL_KEY_BASE_2)))
 	{
-		//if((key&0x00FFFFFF) >= 'A' && (key&0x00FFFFFF) <= 'Z' && ShiftPressed)
-		//key|=KEY_SHIFT;
-
-		// <Обработка особых клавиш: F1 & Enter>
-		// Esc & (Enter и предыдущий Enter) - не обрабатываем
-		if (
-			key == KEY_ESC ||
-			(any_of(key, KEY_ENTER, KEY_NUMENTER) && any_of(LastKey, KEY_ENTER, KEY_NUMENTER)) ||
-			any_of(key, KEY_CTRLDOWN, KEY_RCTRLDOWN, KEY_F1)
-		)
-		{
+		if (any_of(key, KEY_ESC, KEY_CTRLDOWN, KEY_F1))
 			return FALSE;
-		}
 
-		/*
-		// F1 - особый случай - нужно жать 2 раза
-		// первый раз будет выведен хелп,
-		// а второй раз - второй раз уже назначение
-		if(key == KEY_F1 && LastKey!=KEY_F1)
-		{
-		  LastKey=KEY_F1;
-		  return FALSE;
-		}
-		*/
 		// Было что-то уже нажато и Enter`ом подтверждаем
-		if (any_of(key, KEY_ENTER, KEY_NUMENTER) && LastKey && none_of(LastKey, KEY_ENTER, KEY_NUMENTER))
-			return FALSE;
+		if (any_of(key, KEY_ENTER, KEY_NUMENTER))
+			return !LastKey;
 
 		KeyIsValid = true;
 	}
@@ -1477,7 +1459,7 @@ intptr_t KeyMacro::AssignMacroDlgProc(Dialog* Dlg,intptr_t Msg,intptr_t Param1,v
 					if (GetMacroSettings(key, Data.Flags, strBufKey, strDescription))
 					{
 						KMParam->Flags = Data.Flags;
-						KMParam->Changed = true;
+						KMParam->Edited = true;
 						// в любом случае - вываливаемся
 						Dlg->SendMessage(DM_CLOSE, 1, nullptr);
 						return TRUE;
@@ -1487,6 +1469,8 @@ intptr_t KeyMacro::AssignMacroDlgProc(Dialog* Dlg,intptr_t Msg,intptr_t Param1,v
 				// здесь - здесь мы нажимали "Нет", ну а на нет и суда нет
 				//  и значит очистим поле ввода.
 				strKeyText.clear();
+				KMParam->Key = 0;
+				key = 0;
 			}
 		}
 
