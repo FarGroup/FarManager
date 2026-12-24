@@ -1,3 +1,21 @@
+drkns 2026-12-24 01:44:11+00:00 - build 364
+
+1. Format source code.
+
+2. Fix warnings.
+
+3. Refactoring.
+
+4. Simplify working with profiles.
+
+5. Minor UI fixes.
+
+6. Support peta- and exabytes.
+
+7. Fix codepage patching when 7z.dll isn't loaded yet.
+
+8. Update help.
+
 drkns 2026-12-19 13:22:59+00:00 - build 363
 
 1. Declutter settings dialog.
