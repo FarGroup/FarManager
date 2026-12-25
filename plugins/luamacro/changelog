@@ -1,3 +1,7 @@
+shmuel 2026-12-26 01:08:06+02:00 - build 954
+
+1. LuaMacro: fix EnumMacros(), refactor ExpandKey().
+
 shmuel 2026-12-25 21:05:56+02:00 - build 953
 
 1. LuaMacro: use named mc.* constants instead of hardcoded opcodes.
