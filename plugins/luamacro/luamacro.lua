@@ -587,6 +587,8 @@ local function Init()
   Msg = RunPluginFile("lang.lua");
   Shared.Msg = Msg
 
+  Shared.Constants = RunPluginFile("constants.lua")
+
   utils = RunPluginFile("utils.lua", Shared)
   Shared.utils = utils
 

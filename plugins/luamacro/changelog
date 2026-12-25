@@ -1,3 +1,7 @@
+shmuel 2026-12-25 21:05:56+02:00 - build 953
+
+1. LuaMacro: use named mc.* constants instead of hardcoded opcodes.
+
 shmuel 2026-12-19 15:25:44+02:00 - build 952
 
 1. LuaFAR: refactoring.
