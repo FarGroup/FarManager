@@ -1,3 +1,7 @@
+shmuel 2026-12-26 19:44:51+02:00 - build 955
+
+1. LuaMacro: translate MoonScript tracebacks and fix macro utils edge cases.
+
 shmuel 2026-12-26 01:08:06+02:00 - build 954
 
 1. LuaMacro: fix EnumMacros(), refactor ExpandKey().

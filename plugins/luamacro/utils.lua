@@ -3,10 +3,11 @@
 local Shared = ...
 local mc = Shared.Constants
 local Msg, ErrMsg, pack, ExpandEnv = Shared.Msg, Shared.ErrMsg, Shared.pack, Shared.ExpandEnv
+local RewriteMoonTraceback = Shared.RewriteMoonTraceback
 
 local F = far.Flags
 local type = type
-local string_find, string_sub = string.find, string.sub
+local string_find, string_match, string_sub = string.find, string.match, string.sub
 local band, bor = bit64.band, bit64.bor
 local JoinPath = win.JoinPath
 local MacroCallFar = Shared.MacroCallFar
@@ -635,17 +636,20 @@ local function ErrMsgLoad (msg, filename, isMoonScript, mode, stacklevelinfo)
 
   if mode=="run" then
     local fname, line
-    fname = msg:match("^error loading module .- from file '([^\n]+)':") or
-      msg:match("^[^\n]+\\moonscript.lua:%d+: ([^\n]+): Failed to parse:")
+    fname = string_match(msg, "^error loading module .- from file '([^\n]+)':") or
+      string_match(msg, "^[^\n]+\\moonscript.lua:%d+: ([^\n]+): Failed to parse:")
     if fname then
-      line = msg:match("^.-\n.-:(%d+):") or msg:match("^.-\n %[(%d+)%] >>")
+      line = string_match(msg, "^.-\n.-:(%d+):") or string_match(msg, "^.-\n %[(%d+)%] >>")
       line = line and tonumber(line)
     else
-      fname,line = stacklevelinfo.source:match("^@(.+)"), stacklevelinfo.currentline
+      fname,line = string_match(stacklevelinfo.source, "^@(.+)"), stacklevelinfo.currentline
+      if fname and line and string_find(fname, "%.[mM][oO][oO][nN]", -5) then
+        local ok, mline = pcall(GetMoonscriptLineNumber, fname, line)
+        line = ok and tonumber(mline) or line
+      end
     end
     if fname and win.GetFileAttr(fname) then
       if 2 == ErrMsg(msg, title, "OK;Edit", "wl") then
-        if isMoonScript then line = GetMoonscriptLineNumber(fname,line) end
         editor.Editor(fname,nil,nil,nil,nil,nil,nil,line or 1,nil,65001)
       end
     else
@@ -654,7 +658,7 @@ local function ErrMsgLoad (msg, filename, isMoonScript, mode, stacklevelinfo)
   else
     if 2 == far.Message(msg, title, "OK;Edit", "wl") then
       local pattern = isMoonScript and "%[(%d+)%] >>" or "^[^\n]-:(%d+):"
-      local line = tonumber(msg:match(pattern))
+      local line = tonumber(string_match(msg, pattern))
       editor.Editor(filename,nil,nil,nil,nil,nil,nil,line or 1,nil,65001)
     end
   end
@@ -668,6 +672,7 @@ local function LoadMacros (unload, paths)
     local ok, msg = xpcall(function() return export_ExitFAR(true) end,
                            function(msg) return debug.traceback(msg,2) end)
     if not ok then
+      msg = RewriteMoonTraceback(msg)
       msg = string.gsub(msg, "\t", "   ")
       ErrMsg(msg)
     end
@@ -745,7 +750,7 @@ local function LoadMacros (unload, paths)
       if macroinit and #FullPath==#macroinit and far.LStricmp(FullPath,macroinit)==0 then
         return
       end
-      local isMoonScript = string_find(FullPath, "[nN]", -1)
+      local isMoonScript = string_find(FullPath, "%.[mM][oO][oO][nN]", -5)
       local f, msg = (isMoonScript and moonscript.loadfile or loadfile)(FullPath)
       if not f then
         numerrors=numerrors+1
@@ -775,6 +780,7 @@ local function LoadMacros (unload, paths)
         for _,name in ipairs(FuncList2) do env[name]=nil; end
       else
         numerrors=numerrors+1
+        msg = RewriteMoonTraceback(msg)
         msg = string.gsub(msg,"\n\t","\n   ")
         ErrMsgLoad(msg,FullPath,isMoonScript,"run",stacklevelinfo)
       end
@@ -904,9 +910,9 @@ local function WriteMacros()
       if macro and macro.needsave then
         WriteOneMacro(dir, macro, macro.key, macro.disabled)
         macro.needsave = nil
-        if macro.disabled then
-          macroarray.recorded = nil
-        end
+      end
+      if macro and macro.disabled then
+        macroarray.recorded = nil
       end
     end
   end
@@ -984,10 +990,10 @@ local function GetMacro (argMode, argKey, argUseCommon, argCheckOnly)
   local key = argKey:lower()
   do
     local alt
-    local from,to,ctrl = string_find(key, "^(r?ctrl)")
+    local from,to,ctrl = string_find(key, "^([lr]?ctrl)")
     if ctrl=="ctrl" then ctrl="lctrl" end
     local start = to and to+1 or 1
-    from,to,alt = string_find(key, "^(r?alt)", start)
+    from,to,alt = string_find(key, "^([lr]?alt)", start)
     if alt=="alt" then alt="lalt" end
     start = to and to+1 or start
     key = (ctrl or "") .. (alt or "") .. string_sub(key, start)
@@ -1117,13 +1123,17 @@ local function ProcessRecordedMacro (Mode, Key, code, flags, description)
   local keys = ExpandKey(Key)
 
   if code == "" then -- удаление
-    for _,k in ipairs(keys) do
-      local m = Areas[area][k] and Areas[area][k].recorded or
-                Areas["common"][k] and Areas["common"][k].recorded
-      if m then
-        m.disabled,m.needsave = true,true
-        break
+    for cnt = 1,2 do
+      local ar = (cnt == 1) and area or "common"
+      local found
+      for _,k in ipairs(keys) do
+        local m = Areas[ar][k] and Areas[ar][k].recorded
+        if m and not m.disabled then
+          m.disabled, m.needsave = true, true
+          found = true
+        end
       end
+      if found or area == "common" then break end
     end
     return
   end
