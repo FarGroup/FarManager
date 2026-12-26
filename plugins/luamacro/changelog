@@ -1,3 +1,7 @@
+shmuel 2026-12-27 01:02:58+02:00 - build 957
+
+1. LuaMacro: fix error line detection and harden utils edge cases.
+
 shmuel 2026-12-26 21:17:06+02:00 - build 956
 
 1. LuaMacro: unify ErrMsgLoad/LoadRegularFile with far2m and harden MoonScript helpers.

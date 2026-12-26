@@ -468,7 +468,7 @@ local function AddRecordedMacro (srctable, filename)
   for _,v in ipairs{"area","key","action","code","description"} do macro[v]=srctable[v] end
 
   macro.flags = StringToFlags(srctable.flags, filename)
-  if type(macro.description)~="string" then macro.description=nil end
+  if type(macro.description)~="string" then macro.description="" end
 
   macro.index = #LoadedMacros+1
   LoadedMacros[macro.index] = macro
@@ -640,15 +640,18 @@ local function ErrMsgLoad (msg, filename, isMoonScript, mode, stacklevelinfo)
 
   if mode=="run" then
     local fname, line
-    fname = string_match(msg, "^error loading module .- from file '([^\n]+)':") or
-      string_match(msg, "^[^\n]-moonscript[^:\n]-:%d+: ([^\n]+): Failed to parse:")
+    fname = string_match(msg, "^error loading module .- from file '([^\n]+)':")
     if fname then
-      line = string_match(msg, "^.-\n.-:(%d+):") or string_match(msg, "^.-\n %[(%d+)%] >>")
-      line = line and tonumber(line)
-    elseif stacklevelinfo then
-      fname, line = string_match(stacklevelinfo.source, "^@(.+)"), stacklevelinfo.currentline
-      if fname and line and string_find(fname, "%.[mM][oO][oO][nN]", -5) then
-        line = GetMoonscriptLineNumber(fname, line) or line
+      line = tonumber(string_match(msg, "^[^\n]-\n[^\n]-:(%d+):"))
+    else
+      fname = string_match(msg, "^[^\n]-moonscript[^:\n]-:%d+: ([^\n]+): Failed to parse:")
+      if fname then
+        line = tonumber(string_match(msg, "^[^\n]-\n %[(%d+)%] >>"))
+      elseif stacklevelinfo then
+        fname, line = string_match(stacklevelinfo.source, "^@(.+)"), stacklevelinfo.currentline
+        if fname and line and string_find(fname, "%.[mM][oO][oO][nN]", -5) then
+          line = GetMoonscriptLineNumber(fname, line) or line
+        end
       end
     end
     local attr = fname and win.GetFileAttr(fname)
@@ -661,17 +664,19 @@ local function ErrMsgLoad (msg, filename, isMoonScript, mode, stacklevelinfo)
     end
   else
     if 2 == far.Message(msg, title, "OK;Edit", "wl") then
-      local pattern = isMoonScript and "%[(%d+)%] >>" or "^[^\n]-:(%d+):"
-      local line = tonumber(string_match(msg, pattern))
-      editor.Editor(filename,nil,nil,nil,nil,nil,nil,line or 1,nil,65001)
+      local line
+      if isMoonScript then
+        line = string_match(msg, "%[(%d+)%] >>")
+      else
+        line = string_match(msg, "^Error in Lua file: [^\n]+\n[^\n]-:(%d+):")
+            or string_match(msg, "^[^\n]-:(%d+):")
+      end
+      editor.Editor(filename,nil,nil,nil,nil,nil,nil,tonumber(line) or 1,nil,65001)
     end
   end
 end
 
-local function LoadMacros (unload, paths)
-  if LoadingInProgress then return end
-  LoadingInProgress = true
-
+local function LoadMacros_inner (unload, paths)
   if LoadMacrosDone then
     local ok, msg = xpcall(function() return export_ExitFAR(true) end,
                            function(msg) return debug.traceback(msg,2) end)
@@ -704,7 +709,9 @@ local function LoadMacros (unload, paths)
   if Shared.panelsort then Shared.panelsort.DeleteSortModes() end
 
   local AreaNames = panel.CheckPanelsExist() and AllAreaNames or SomeAreaNames
-  for _,name in pairs(AreaNames) do newAreas[name]={} end
+  for _,name in pairs(AreaNames) do
+    if type(name) == "string" then newAreas[name]={} end
+  end
   for _,name in ipairs(EventGroups) do Events[name]={} end
   for k in pairs(package.loaded) do
     if initial_modules[k]==nil and not package.nounload[k] then
@@ -879,8 +886,18 @@ local function LoadMacros (unload, paths)
     LoadMacrosDone = true
   end
 
-  LoadingInProgress = nil
   return numerrors==0
+end
+
+local function LoadMacros (unload, paths)
+  if LoadingInProgress then return end
+  LoadingInProgress = true
+  local ok, res = xpcall(
+    function() return LoadMacros_inner(unload, paths) end,
+    function(err) return debug.traceback(err, 2) end)
+  LoadingInProgress = nil
+  if not ok then error(res, 0) end
+  return res
 end
 
 local function InitMacroSystem()
@@ -1255,13 +1272,15 @@ local function EnumScripts (ScriptType)
     PanelModule =  function (index) return type(index) == "number" end,
   }
 
-  local function copy(source)
-    local t={}
+  local function copy(source, seen)
+    seen = seen or {}
+    local t = {}
+    seen[source] = t
     for k,v in pairs(source) do
       if type(v) == "table" then
-        v = k=="data" and v or copy(v)
+        v = k=="data" and v or seen[v] or copy(v, seen)
       end
-      t[k]=v
+      t[k] = v
     end
     return t
   end
