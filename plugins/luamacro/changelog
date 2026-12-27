@@ -1,3 +1,7 @@
+shmuel 2026-12-28 00:02:13+02:00 - build 958
+
+1. LuaMacro: refactor utils helpers and check filemask in RunStartMacro.
+
 shmuel 2026-12-27 01:02:58+02:00 - build 957
 
 1. LuaMacro: fix error line detection and harden utils edge cases.

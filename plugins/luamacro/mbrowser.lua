@@ -501,11 +501,11 @@ local function MenuLoop()
           local check = true
           local area = far.MacroGetArea()
           if m.filemask then
-            local filename
-            if     area==F.MACROAREA_EDITOR then filename=editor.GetFileName()
-            elseif area==F.MACROAREA_VIEWER then filename=viewer.GetFileName()
+            local filename, required
+            if     area==F.MACROAREA_EDITOR then filename,required = editor.GetFileName(),true
+            elseif area==F.MACROAREA_VIEWER then filename,required = viewer.GetFileName(),true
             end
-            check = filename and utils.CheckFileName(m.filemask, filename)
+            check = utils.CheckFileName(m.filemask, filename, required)
           end
           if check then
             if Shared.MacroCallFar(MCODE_F_CHECKALL, area, m.flags, m.callback, m.callbackId) then

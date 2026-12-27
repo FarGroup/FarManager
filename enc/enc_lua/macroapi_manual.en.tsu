@@ -1,4 +1,4 @@
-﻿<TreeSpice version 4.0>
+<TreeSpice version 4.0>
 
 node lv=0 id=1 art=1 nm=Far Manager macro system manual
 node lv=1 id=94 art=94 nm=Loading macrofiles
@@ -1852,7 +1852,7 @@ article id=77 dt=Text ctime=3580139041 mtime=3710685519 nm=External modules
 #_Binary modules (DLL) can be placed in `%FARPROFILE%\Macros\lib32` and `%FARPROFILE%\Macros\lib64` and their subdirectories as those paths are automatically added to `package.cpath`.
 #_
 
-article id=78 dt=Text ctime=3580139337 mtime=3777006667 nm=Event handlers
+article id=78 dt=Text ctime=3580139337 mtime=4007547941 nm=Event handlers
 #_<markdown>
 #_
 #_Like [regular macros][1], event handlers are loaded from macrofiles (extensions `*.lua` and `*.moon`), residing in the directory<br> `%FARPROFILE%\Macros\scripts` and its subdirectories. Each macrofile may contain both macros and event handlers.
@@ -1872,7 +1872,7 @@ article id=78 dt=Text ctime=3580139337 mtime=3777006667 nm=Event handlers
 #_```
 #_
 #_The field `group` can have one of the following values:<br>
-#_`"DialogEvent", "EditorEvent", "EditorInput", "ExitFAR", "ViewerEvent", "ConsoleInput"`.<br>
+#_`"ConsoleInput", "DialogEvent", "EditorEvent", "EditorInput", "ExitFAR", "FolderChanged", "ViewerEvent"`.<br>
 #_These names are derived from names of the corresponding functions, exported by the plugin, e.g.:<br>
 #_
 #_        export.ProcessDialogEvent -> DialogEvent
