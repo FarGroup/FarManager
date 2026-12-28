@@ -1,3 +1,7 @@
+shmuel 2026-12-28 20:51:15+02:00 - build 960
+
+1. LuaMacro: add EditFile helper and naming cleanup.
+
 shmuel 2026-12-28 15:29:15+02:00 - build 959
 
 1. LuaMacro: harden WriteMacros/WriteOneMacro and fix GetFromMenu F4 edit.

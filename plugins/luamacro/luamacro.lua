@@ -8,7 +8,8 @@ local F, Msg = far.Flags, nil
 local bor = bit64.bor
 local JoinPath = win.JoinPath
 local co_yield, co_resume, co_status = coroutine.yield, coroutine.resume, coroutine.status
-local s_format, s_gsub, s_match, s_sub = string.format, string.gsub, string.match, string.sub
+local string_format, string_gsub, string_match, string_sub
+    = string.format, string.gsub, string.match, string.sub
 
 local PROPAGATE={} -- a unique value, inaccessible to scripts.
 local gmeta = { __index=_G }
@@ -39,7 +40,7 @@ end
 function coroutine.resume(co, ...) return yield_resume(co, co_resume(co, ...)) end
 
 local ErrMsg = function(msg, title, buttons, flags)
-  if type(msg)=="string" and not msg:utf8valid() and s_sub(msg,1,3)~="..." then
+  if type(msg)=="string" and not msg:utf8valid() and string_sub(msg,1,3)~="..." then
     local wstr = win.MultiByteToWideChar(msg, win.GetACP(), "e")
     msg = wstr and win.Utf16ToUtf8(wstr) or msg
   end
@@ -209,7 +210,7 @@ local function safe_tostring (obj)
   local success, str = pcall(tostring, obj)
   if not success then
     if type(str)~="string" then
-      str = s_format("(error object is a %s value)", type(str))
+      str = string_format("(error object is a %s value)", type(str))
     end
     return nil, str
   elseif type(str)~="string" then
@@ -228,7 +229,7 @@ local function formatErr (obj)
     if mt and mt.__tostring~=nil then
       obj = safe_tostring(obj) or "error in error handling"
     else
-      obj = s_format("(error object is a %s value)", tname)
+      obj = string_format("(error object is a %s value)", tname)
     end
   end
   return obj
@@ -246,15 +247,15 @@ local function RewriteMoonTraceback (msg)
   local function resolve (fname)
     local tbl = line_tables["@" .. fname]
     if tbl then return fname, tbl end
-    if s_sub(fname, 1, 3) == "..." then
-      local tail = s_sub(fname, 4)
+    if string_sub(fname, 1, 3) == "..." then
+      local tail = string_sub(fname, 4)
       if #tail > 0 then
         for k, v in pairs(line_tables) do
           if type(k) == "string" and #k > #tail
-             and s_sub(k, 1, 1) == "@"
-             and s_sub(k, -#tail) == tail
+             and string_sub(k, 1, 1) == "@"
+             and string_sub(k, -#tail) == tail
           then
-            return s_sub(k, 2), v
+            return string_sub(k, 2), v
           end
         end
       end
@@ -272,22 +273,22 @@ local function RewriteMoonTraceback (msg)
   end
 
   local function rewrite_line (s)
-    local indent, fname, line, rest = s_match(s, "^(\t?)(.-):(%d+): (.*)$")
+    local indent, fname, line, rest = string_match(s, "^(\t?)(.-):(%d+): (.*)$")
     if fname then
       local mline = map_line(fname, line)
       if mline then
-        s = s_format("%s%s:%d: (%s) %s", indent, fname, mline, line, rest)
+        s = string_format("%s%s:%d: (%s) %s", indent, fname, mline, line, rest)
       end
     end
-    return (s_gsub(s, "(<)([^<>]-):(%d+)(>)", function(op, f, l, cl)
+    return (string_gsub(s, "(<)([^<>]-):(%d+)(>)", function(op, f, l, cl)
       local mline = map_line(f, l)
       if mline then
-        return s_format("%s%s:%d (%s)%s", op, f, mline, l, cl)
+        return string_format("%s%s:%d (%s)%s", op, f, mline, l, cl)
       end
     end))
   end
 
-  return (s_gsub(msg, "[^\n]+", rewrite_line))
+  return (string_gsub(msg, "[^\n]+", rewrite_line))
 end
 
 local function FixReturn (handle, ok, ...)
@@ -302,7 +303,7 @@ local function FixReturn (handle, ok, ...)
     end
   else
     local msg = RewriteMoonTraceback(debug.traceback(handle.coro, formatErr(ret1)))
-    ErrMsg((s_gsub(msg, "\n\t", "\n   ")))
+    ErrMsg((string_gsub(msg, "\n\t", "\n   ")))
     return F.MPRT_ERRORFINISH
   end
 end

@@ -7,7 +7,8 @@ local RewriteMoonTraceback = Shared.RewriteMoonTraceback
 
 local F = far.Flags
 local type = type
-local string_find, string_match, string_sub = string.find, string.match, string.sub
+local string_find, string_gsub, string_match, string_sub
+    = string.find, string.gsub, string.match, string.sub
 local band, bor = bit64.band, bit64.bor
 local JoinPath = win.JoinPath
 local MacroCallFar = Shared.MacroCallFar
@@ -92,6 +93,12 @@ local function IsMoonScriptFile(fname)
   return fname and string_find(fname, "%.[mM][oO][oO][nN]", -5) ~= nil
 end
 
+local function EditFile(fname, line)
+  line = tonumber(line)
+  line = line and line >= 1 and line or 1
+  return editor.Editor(fname,nil,nil,nil,nil,nil,nil,line,nil,65001)
+end
+
 local StringToFlags, FlagsToString do
   local MacroFlagsByInt = {
     [0x00000001] = "EnableOutput",
@@ -128,7 +135,7 @@ local StringToFlags, FlagsToString do
           local line1 = filename or "<not a file>"
           local btn = filename and "OK;Edit" or "OK"
           if 2 == ErrMsg(line1.."\nInvalid macro flag: "..word, nil, btn) then
-            editor.Editor(filename,nil,nil,nil,nil,nil,nil,1,nil,65001)
+            EditFile(filename, 1)
           end
         end
       end
@@ -462,8 +469,9 @@ local CharNames = { ["."]="Dot", ["<"]="Less", [">"]="More", ["|"]="Pipe", ["/"]
 
 local function AddRecordedMacro (srctable, filename)
   local area = srctable.area:lower()
-  if not (area and Areas[area]) then return end
+  if not AllAreaNames[area] then return end
   local arTable = Areas[area]
+  if not arTable then return true end
 
   local key = srctable.key
   -- check correspondence between (a) filename and (b) area_key
@@ -489,6 +497,7 @@ local function AddRecordedMacro (srctable, filename)
 
   macro.index = #LoadedMacros+1
   LoadedMacros[macro.index] = macro
+  return true
 end
 
 local AddEvent_fields = {"group","action","description","priority","condition","filemask"}
@@ -674,7 +683,7 @@ local function ErrMsgLoad (msg, filename, isMoonScript, mode, stacklevelinfo)
     local attr = fname and win.GetFileAttr(fname)
     if attr and not string_find(attr, "d") then
       if 2 == ErrMsg(msg, title, "OK;Edit", "wl") then
-        editor.Editor(fname,nil,nil,nil,nil,nil,nil,line or 1,nil,65001)
+        EditFile(fname, line)
       end
     else
       ErrMsg(msg, title, "OK", "wl")
@@ -688,7 +697,7 @@ local function ErrMsgLoad (msg, filename, isMoonScript, mode, stacklevelinfo)
         line = string_match(msg, "^Error in Lua file: [^\n]+\n[^\n]-:(%d+):")
             or string_match(msg, "^[^\n]-:(%d+):")
       end
-      editor.Editor(filename,nil,nil,nil,nil,nil,nil,tonumber(line) or 1,nil,65001)
+      EditFile(filename, line)
     end
   end
 end
@@ -699,7 +708,7 @@ local function LoadMacros_inner (unload, paths)
                            function(msg) return debug.traceback(msg,2) end)
     if not ok then
       msg = RewriteMoonTraceback(msg)
-      msg = string.gsub(msg, "\t", "   ")
+      msg = string_gsub(msg, "\t", "   ")
       ErrMsg(msg)
     end
     LoadMacrosDone = false
@@ -784,7 +793,7 @@ local function LoadMacros_inner (unload, paths)
       if not func then
         numerrors=numerrors+1
         msg = ('Error in %s file: %s\n%s'):format(isMoonScript and "MoonScript" or "Lua",
-              FullPath, string.gsub(msg, "\n\t", "\n   "))
+              FullPath, string_gsub(msg, "\n\t", "\n   "))
         ErrMsgLoad(msg,FullPath,isMoonScript,"compile")
         return
       end
@@ -821,7 +830,7 @@ local function LoadMacros_inner (unload, paths)
       else
         numerrors=numerrors+1
         msg = RewriteMoonTraceback(msg)
-        msg = string.gsub(msg,"\n\t","\n   ")
+        msg = string_gsub(msg,"\n\t","\n   ")
         ErrMsgLoad(msg,FullPath,isMoonScript,"run",stacklevelinfo)
       end
     end
@@ -853,11 +862,14 @@ local function LoadMacros_inner (unload, paths)
       if ok then
         if tempRecordedMacro then
           env.Macro = nil
-          AddRecordedMacro(tempRecordedMacro, FullPath)
+          if not AddRecordedMacro(tempRecordedMacro, FullPath) then
+            numerrors = numerrors+1
+          end
         end
       else
-        msg = msg:gsub("\n\t","\n   ")
-        numerrors=numerrors+1; ErrMsg(msg)
+        numerrors = numerrors+1
+        msg = string_gsub(msg, "\n\t","\n   ")
+        ErrMsg(msg)
       end
     end
 
@@ -1043,7 +1055,7 @@ local function GetFromMenu (menuitems, area, key)
         fname, line = m.FileName, 1
       end
       if fname then
-        editor.Editor(fname,nil,nil,nil,nil,nil,nil,line>0 and line or 1,nil,65001)
+        EditFile(fname, line)
       end
     elseif item.pos then
       return menuitems[item.pos].macro
