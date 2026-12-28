@@ -910,6 +910,7 @@
           <ComponentRef Id="api.lua" />
           <ComponentRef Id="utils.lua" />
           <ComponentRef Id="luamacro.lua" />
+          <ComponentRef Id="constants.lua" />
           <ComponentRef Id="mbrowser.lua" />
           <ComponentRef Id="lang.lua" />
           <ComponentRef Id="panelsort.lua" />

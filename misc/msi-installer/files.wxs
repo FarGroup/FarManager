@@ -1126,7 +1126,7 @@
                <Component Id="empty.hrc" Guid="$(var.Guid.empty.hrc)" Win64="$(var.Win64)">
                   <File Id="empty.hrc" KeyPath="yes" Source="$(var.SourceDir)\Plugins\FarColorer\base\auto\empty.hrc" />
                </Component>
-            </Directory>			
+            </Directory>
           </Directory>
         </Directory>
         <Directory Id="FarCmds" Name="FarCmds">
@@ -1451,6 +1451,9 @@
           </Component>
           <Component Id="luamacro.lua" Guid="$(var.Guid.luamacro.lua)" Win64="$(var.Win64)">
             <File Id="luamacro.lua" KeyPath="yes" Source="$(var.SourceDir)\Plugins\LuaMacro\luamacro.lua" />
+          </Component>
+          <Component Id="constants.lua" Guid="$(var.Guid.constants.lua)" Win64="$(var.Win64)">
+            <File Id="constants.lua" KeyPath="yes" Source="$(var.SourceDir)\Plugins\LuaMacro\constants.lua" />
           </Component>
           <Component Id="lang.lua" Guid="$(var.Guid.lang.lua)" Win64="$(var.Win64)">
             <File Id="lang.lua" KeyPath="yes" Source="$(var.SourceDir)\Plugins\LuaMacro\lang.lua" />

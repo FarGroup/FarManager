@@ -582,6 +582,7 @@
 <?define Guid.utils.lua = "BD51AD31-2367-45A8-AE0C-6F5ED0A0CD14" ?>
 <?define Guid.mbrowser.lua = "703FC3F8-115F-4A87-B9C9-4DFDF06D8291" ?>
 <?define Guid.luamacro.lua = "EED63E3F-8892-4002-9447-8EB6D816754C" ?>
+<?define Guid.constants.lua = "BBE21FCE-A818-4ADD-B7A8-D00293FFC30D" ?>
 <?define Guid.lang.lua = "9D95778F-BC42-4083-AA23-D5A159F3C742" ?>
 <?define Guid.panelsort.lua = "0FFAEBEA-18EB-4C20-B76E-D4E86D61D874" ?>
 <?define Guid.winapi.lua = "D411F77C-AFC0-490B-A88E-C79654D7B470" ?>
