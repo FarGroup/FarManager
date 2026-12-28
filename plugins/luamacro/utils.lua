@@ -14,6 +14,7 @@ local MacroCallFar = Shared.MacroCallFar
 local gmeta = { __index=_G }
 local LastMessage = {}
 local LoadCounter = 0
+local DummyFunc = function() end
 --------------------------------------------------------------------------------
 local TrueAreaNames = {
   [F.MACROAREA_OTHER]                = "Other",
@@ -395,7 +396,7 @@ local function AddRegularMacro (srctable, FileName)
       end
     end
   else
-    macro.action = function() end -- intended use: do all the things in condition()
+    macro.action = DummyFunc -- intended use: do all the things in condition()
   end
 
   local arFound = {} -- prevent multiple inclusions, i.e. area="Editor Editor"
@@ -758,7 +759,6 @@ local function LoadMacros_inner (unload, paths)
 
   if not unload then
     LoadCounter = LoadCounter + 1
-    local DummyFunc = function() end
     local DirMacros = JoinPath(win.GetEnv("FARPROFILE"), "Macros")
     if not ReadOnlyConfig then
       for _,v in ipairs {"scripts", "modules", "lib32", "lib64"} do
@@ -923,20 +923,21 @@ local function InitMacroSystem()
   LoadMacros(true)
 end
 
-local function WriteOneMacro (dir, macro, keyname, delete)
-  local fname = ("%s\\%s_%s.lua"):format(dir, macro.area, (keyname:gsub(".", CharNames)))
-  local attr = win.GetFileAttr(fname)
-  if attr then
-    win.SetFileAttr(fname, "")
-    win.DeleteFile(fname)
-  end
+local function WriteOneMacro (dir, macro)
+  local fname = ("%s\\%s_%s.lua"):format(dir, macro.area, (macro.key:gsub(".", CharNames)))
 
-  if delete then return end
+  local attr = win.GetFileAttr(fname)
+  if attr then win.SetFileAttr(fname, "") end
+
+  if macro.disabled then
+    return not attr or win.DeleteFile(fname)
+  end
 
   -- operation "write"
   local fp = io.open(fname, "w")
-  if fp then
-    fp:write(([[
+  if not fp then return false end
+
+  local ok = fp:write(([[
 Macro {
   description=%q;
   area=%q; key=%q;
@@ -944,30 +945,37 @@ Macro {
   code=%q;
 }
 ]]):format(macro.description, macro.area, macro.key, FlagsToString(macro.flags), macro.code))
-    fp:close()
-    macro.FileName = fname
-  end
+
+  if not fp:close() then ok = false end
+  if not ok then return false end
+  macro.FileName = fname
+  return true
 end
 
 local function WriteMacros()
-  if ReadOnlyConfig then return end
+  if ReadOnlyConfig then return false end
 
   local dir = JoinPath(win.GetEnv("FARPROFILE"), "Macros", "internal")
-  if not win.CreateDir(dir, true) then return end
+  if not win.CreateDir(dir, true) then return false end
+
+  local failed = {}
 
   for _,area in pairs(Areas) do
     for _,macroarray in pairs(area) do
-      local macro = macroarray.recorded
-      if macro and macro.needsave then
-        WriteOneMacro(dir, macro, macro.key, macro.disabled)
-        macro.needsave = nil
-      end
-      if macro and macro.disabled then
-        macroarray.recorded = nil
+      local m = macroarray.recorded
+      if m then
+        if m.needsave and not failed[m] then
+          if WriteOneMacro(dir, m) then m.needsave = nil
+          else failed[m] = true
+          end
+        end
+        if m.disabled and not m.needsave then
+          macroarray.recorded = nil
+        end
       end
     end
   end
-  return true
+  return not next(failed)
 end
 
 local function GetFromMenu (menuitems, area, key)
@@ -1022,9 +1030,20 @@ local function GetFromMenu (menuitems, area, key)
     elseif item.BreakKey == "A+F4" then
       props.SelectIndex = pos
       local m = menuitems[pos].macro
-      if m.FileName then
-        local startline = m.action and debug.getinfo(m.action,"S").linedefined
-        editor.Editor(m.FileName,nil,nil,nil,nil,nil,nil,startline,nil,65001)
+      local func = m.action ~= DummyFunc and m.action or m.condition
+      local info = func and debug.getinfo(func, "S")
+      local fname, line
+      if info and string_sub(info.source,1,1) == "@" then
+        fname = string_sub(info.source,2)
+        line = info.linedefined
+        if IsMoonScriptFile(fname) then
+          line = GetMoonscriptLineNumber(fname,line) or 1
+        end
+      else
+        fname, line = m.FileName, 1
+      end
+      if fname then
+        editor.Editor(fname,nil,nil,nil,nil,nil,nil,line>0 and line or 1,nil,65001)
       end
     elseif item.pos then
       return menuitems[item.pos].macro
