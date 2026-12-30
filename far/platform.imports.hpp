@@ -63,6 +63,7 @@ private:
 		MODULE(virtdisk),
 		MODULE(rstrtmgr),
 		MODULE(netapi32),
+		MODULE(cfgmgr32),
 		MODULE(dbgeng),
 		MODULE(dbghelp),
 		MODULE(dwmapi),
@@ -188,6 +189,8 @@ public: \
 	DEFINE_IMPORT_FUNCTION(netapi32, nop, net, NET_API_FUNCTION, NET_API_STATUS, NetDfsGetInfo, LPWSTR DfsEntryPath, LPWSTR ServerName, LPWSTR ShareName, DWORD Level, LPBYTE* Buffer); // 2k
 	DEFINE_IMPORT_FUNCTION(netapi32, nop, net, NET_API_FUNCTION, NET_API_STATUS, NetDfsGetClientInfo, LPWSTR DfsEntryPath, LPWSTR ServerName, LPWSTR ShareName, DWORD Level, LPBYTE* Buffer); // 2k
 
+	DEFINE_IMPORT_FUNCTION(cfgmgr32, nop, cr, WINAPI, CONFIGRET, CM_Get_DevNode_PropertyW, DEVINST DevInst, const DEVPROPKEY* PropertyKey, DEVPROPTYPE* PropertyType, PBYTE PropertyBuffer, PULONG PropertyBufferSize, ULONG Flags); // Vista
+
 	DEFINE_IMPORT_FUNCTION(dbgeng, nop, hr, STDAPICALLTYPE, HRESULT, DebugCreate, REFIID InterfaceId, PVOID* Interface); // XP
 
 	DEFINE_IMPORT_FUNCTION(dbghelp, le, false,   WINAPI, BOOL,    SymInitialize, HANDLE Process, PCSTR UserSearchPath, BOOL InvadeProcess); // 2k
@@ -240,6 +243,7 @@ public: \
 	static HANDLE         ret_handle();
 	static HRESULT        ret_hr();
 	static NET_API_STATUS ret_net();
+	static CONFIGRET      ret_cr();
 	static std::nullptr_t ret_nullptr();
 	static int            ret_zero();
 	static bool           ret_false();

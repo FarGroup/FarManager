@@ -57,6 +57,7 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 // Platform:
 #include "platform.hpp"
 #include "platform.fs.hpp"
+#include "platform.imports.hpp"
 
 // Common:
 #include "common/enum_substrings.hpp"
@@ -237,6 +238,37 @@ static bool GetDevicePropertyRecursive(DEVINST hDevInst, DWORD Property, string&
 	return GetDeviceProperty(hDevChild, Property, Value);
 }
 
+static std::optional<bool> is_safe_removal_required(DEVINST hDevInst)
+{
+	if (!os::imports.CM_Get_DevNode_PropertyW)
+		return {};
+
+	DEVPROPTYPE Type{};
+	DEVPROP_BOOLEAN Value{};
+	ULONG Size = sizeof(Value);
+
+	const auto Result = os::imports.CM_Get_DevNode_PropertyW(hDevInst, &DEVPKEY_Device_SafeRemovalRequired, &Type, std::bit_cast<PBYTE>(&Value), &Size, 0);
+	if (Result != CR_SUCCESS)
+	{
+		if (Result != CR_NO_SUCH_VALUE)
+			LOGWARNING(L"CM_Get_DevNode_PropertyW: {}"sv, cr_error(Result));
+
+		return {};
+	}
+
+	if (Type == DEVPROP_TYPE_BOOLEAN && Size == sizeof(Value))
+	{
+		switch (Value)
+		{
+		case DEVPROP_TRUE:  return true;
+		case DEVPROP_FALSE: return false;
+		}
+	}
+
+	LOGWARNING(L"CM_Get_DevNode_PropertyW: invalid safe-removal property (type {}, size {}, value {})"sv, Type, Size, static_cast<int>(Value));
+	return {};
+}
+
 [[nodiscard]]
 static bool IsChildDeviceHotplug(DEVINST hDevInst)
 {
@@ -247,6 +279,9 @@ static bool IsChildDeviceHotplug(DEVINST hDevInst)
 			LOGWARNING(L"CM_Get_Child: {}"sv, cr_error(Result));
 		return false;
 	}
+
+	if (const auto Result = is_safe_removal_required(hDevChild); Result)
+		return *Result;
 
 	DWORD Capabilities = 0;
 	return GetDeviceProperty(hDevChild, CM_DRP_CAPABILITIES, Capabilities) &&
@@ -281,7 +316,7 @@ static bool IsDeviceHotplug(DEVINST hDevInst, bool const IncludeSafeToRemove)
 	if (IncludeSafeToRemove)
 		return true;
 
-	if (!(Capabilities & CM_DEVCAP_SURPRISEREMOVALOK))
+	if (is_safe_removal_required(hDevInst).value_or(!(Capabilities & CM_DEVCAP_SURPRISEREMOVALOK)))
 		return true;
 
 	return IsChildDeviceHotplug(hDevInst);

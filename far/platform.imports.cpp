@@ -98,6 +98,7 @@ namespace os::detail
 	HANDLE         imports::ret_handle()  { return INVALID_HANDLE_VALUE; }
 	HRESULT        imports::ret_hr()      { return E_NOTIMPL; }
 	NET_API_STATUS imports::ret_net()     { return NERR_InvalidAPI; }
+	CONFIGRET      imports::ret_cr()      { return CR_CALL_NOT_IMPLEMENTED; }
 	std::nullptr_t imports::ret_nullptr() { return {}; }
 	int            imports::ret_zero()    { return 0; }
 	bool           imports::ret_false()   { return false; }

@@ -94,6 +94,7 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <virtdisk.h>
 #include <ntstatus.h>
 #include <cfgmgr32.h>
+#include <devpkey.h>
 #include <ntddmmc.h>
 #include <ntddscsi.h>
 #include <lmdfs.h>

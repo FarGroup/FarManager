@@ -36,6 +36,7 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include <dbgeng.h>
 #include <dbghelp.h>
+#include <devpkey.h>
 #include <winternl.h>
 #include "platform.sdk.hpp"
 
