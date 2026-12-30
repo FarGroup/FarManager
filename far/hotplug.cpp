@@ -290,7 +290,7 @@ static bool IsChildDeviceHotplug(DEVINST hDevInst)
 }
 
 [[nodiscard]]
-static bool IsDeviceHotplug(DEVINST hDevInst, bool const IncludeSafeToRemove)
+static bool IsDeviceHotplug(DEVINST hDevInst)
 {
 	ULONG Status = 0, Problem = 0;
 	if (const auto Result = CM_Get_DevNode_Status(&Status, &Problem, hDevInst, 0); Result != CR_SUCCESS)
@@ -312,9 +312,6 @@ static bool IsDeviceHotplug(DEVINST hDevInst, bool const IncludeSafeToRemove)
 
 	if (!(Capabilities & CM_DEVCAP_REMOVABLE) || (Capabilities & CM_DEVCAP_DOCKDEVICE))
 		return false;
-
-	if (IncludeSafeToRemove)
-		return true;
 
 	if (is_safe_removal_required(hDevInst).value_or(!(Capabilities & CM_DEVCAP_SURPRISEREMOVALOK)))
 		return true;
@@ -481,7 +478,7 @@ static device_paths get_device_paths(DEVINST hDevInst, bool const IncludeHotplug
 		If it is a hotplug device then it will have its own subtree that contains its drive letters.
 		Except when explicitly requested, e.g. when we're removing it and want to show all the letters to the user.
 		*/
-		if (IncludeHotplugChildren || !IsDeviceHotplug(i, false))
+		if (IncludeHotplugChildren || !IsDeviceHotplug(i))
 			DevicePaths.append(get_device_paths(i, IncludeHotplugChildren));
 	}
 
@@ -503,21 +500,21 @@ struct DeviceInfo
 	device_paths DevicePaths;
 };
 
-static void GetHotplugDevicesInfo(DEVINST hDevInst, std::vector<DeviceInfo>& Info, bool const IncludeSafeToRemove, bool const IncludeAffectedDevices)
+static void GetHotplugDevicesInfo(DEVINST hDevInst, std::vector<DeviceInfo>& Info, bool const IncludeAffectedDevices)
 {
-	if (IsDeviceHotplug(hDevInst, IncludeSafeToRemove))
+	if (IsDeviceHotplug(hDevInst))
 	{
 		Info.emplace_back(DeviceInfo{ hDevInst, IncludeAffectedDevices? get_eject_device_paths(hDevInst) : get_device_paths(hDevInst, false) });
 	}
 
 	for (const auto& i: enum_child_devices(hDevInst))
 	{
-		GetHotplugDevicesInfo(i, Info, IncludeSafeToRemove, IncludeAffectedDevices);
+		GetHotplugDevicesInfo(i, Info, IncludeAffectedDevices);
 	}
 }
 
 [[nodiscard]]
-static auto GetHotplugDevicesInfo(bool const IncludeSafeToRemove, bool const IncludeAffectedDevices)
+static auto GetHotplugDevicesInfo(bool const IncludeAffectedDevices)
 {
 	std::vector<DeviceInfo> Info;
 
@@ -528,7 +525,7 @@ static auto GetHotplugDevicesInfo(bool const IncludeSafeToRemove, bool const Inc
 		return Info;
 	}
 
-	GetHotplugDevicesInfo(Root, Info, IncludeSafeToRemove, IncludeAffectedDevices);
+	GetHotplugDevicesInfo(Root, Info, IncludeAffectedDevices);
 	return Info;
 }
 
@@ -609,8 +606,7 @@ void RemoveHotplugDrive(string_view const Path, bool const Confirm)
 	if (PathType != root_type::win32nt_drive_letter && PathType != root_type::volume)
 		return;
 
-	// Some USB drives always have CM_DEVCAP_SURPRISEREMOVALOK flag set
-	auto Info = GetHotplugDevicesInfo(true, false);
+	auto Info = GetHotplugDevicesInfo(false);
 
 	const auto ItemIterator = [&]
 	{
@@ -646,7 +642,7 @@ void ShowHotplugDevices()
 	const auto FillMenu = [&]()
 	{
 		HotPlugList->clear();
-		Info = GetHotplugDevicesInfo(false, true);
+		Info = GetHotplugDevicesInfo(true);
 
 		if (Info.empty())
 			return;
