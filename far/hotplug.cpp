@@ -222,20 +222,15 @@ static bool GetDeviceProperty(DEVINST hDevInst, DWORD Property, string& Value)
 }
 
 [[nodiscard]]
-static bool GetDevicePropertyRecursive(DEVINST hDevInst, DWORD Property, string& Value)
+static bool GetDevicePropertyOrChild(DEVINST hDevInst, DWORD Property, string& Value)
 {
 	if (GetDeviceProperty(hDevInst, Property, Value))
 		return true;
 
-	DEVINST hDevChild;
-	if (const auto Result = CM_Get_Child(&hDevChild, hDevInst, 0); Result != CR_SUCCESS)
+	return std::ranges::any_of(enum_child_devices(hDevInst), [&](DEVINST const Child)
 	{
-		if (Result != CR_NO_SUCH_DEVINST)
-			LOGWARNING(L"CM_Get_Child: {}"sv, cr_error(Result));
-		return false;
-	}
-
-	return GetDeviceProperty(hDevChild, Property, Value);
+		return GetDeviceProperty(Child, Property, Value);
+	});
 }
 
 static std::optional<bool> is_safe_removal_required(DEVINST hDevInst)
@@ -529,11 +524,11 @@ static string device_paths_as_string(device_paths const& Paths)
 static void RemoveHotplugDriveDevice(const DeviceInfo& Info, bool const Confirm)
 {
 	string strFriendlyName;
-	if (GetDevicePropertyRecursive(Info.DevInst, CM_DRP_FRIENDLYNAME, strFriendlyName))
+	if (GetDevicePropertyOrChild(Info.DevInst, CM_DRP_FRIENDLYNAME, strFriendlyName))
 		inplace::trim(strFriendlyName);
 
 	string strDescription;
-	if (GetDevicePropertyRecursive(Info.DevInst, CM_DRP_DEVICEDESC, strDescription))
+	if (GetDevicePropertyOrChild(Info.DevInst, CM_DRP_DEVICEDESC, strDescription))
 		inplace::trim(strDescription);
 
 	auto MessageResult = message_result::first_button;
@@ -643,13 +638,13 @@ void ShowHotplugDevices()
 		{
 			menu_item_ex ListItem;
 
-			if (string strDescription; GetDevicePropertyRecursive(i.DevInst, CM_DRP_DEVICEDESC, strDescription) && !strDescription.empty())
+			if (string strDescription; GetDevicePropertyOrChild(i.DevInst, CM_DRP_DEVICEDESC, strDescription) && !strDescription.empty())
 			{
 				inplace::trim(strDescription);
 				ListItem.set_name(strDescription);
 			}
 
-			if (string strFriendlyName; GetDevicePropertyRecursive(i.DevInst, CM_DRP_FRIENDLYNAME, strFriendlyName) && !strFriendlyName.empty())
+			if (string strFriendlyName; GetDevicePropertyOrChild(i.DevInst, CM_DRP_FRIENDLYNAME, strFriendlyName) && !strFriendlyName.empty())
 			{
 				inplace::trim(strFriendlyName);
 
