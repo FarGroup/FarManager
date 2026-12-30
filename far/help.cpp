@@ -1565,26 +1565,25 @@ bool Help::JumpTopic()
 	// а вот теперь попробуем...
 
 	string strNewTopic;
-	if (
+	if (StackData.strSelTopic.starts_with(L':'))
+	{
+		strNewTopic = StackData.strSelTopic.substr(1);
+		StackData.Flags&=~FHELP_CUSTOMFILE;
+	}
+	else if (
 		!StackData.strHelpPath.empty() &&
 		StackData.strSelTopic.front() != HelpBeginLink &&
-		StackData.strSelTopic != HelpOnHelpTopic &&
 		StackData.strSelTopic != PluginContents
 	)
 	{
-		if (StackData.strSelTopic.starts_with(L':'))
-		{
-			strNewTopic = StackData.strSelTopic.substr(1);
-			StackData.Flags&=~FHELP_CUSTOMFILE;
-		}
-		else if (StackData.Flags&FHELP_CUSTOMFILE)
+		if (StackData.Flags&FHELP_CUSTOMFILE)
 			strNewTopic = StackData.strSelTopic;
 		else
 			strNewTopic = help::make_link(StackData.strHelpPath, StackData.strSelTopic);
 	}
 	else
 	{
-		strNewTopic = StackData.strSelTopic.substr(StackData.strSelTopic == HelpOnHelpTopic? 1 : 0);
+		strNewTopic = StackData.strSelTopic;
 	}
 
 	// удалим ссылку на .DLL
@@ -1623,14 +1622,7 @@ bool Help::JumpTopic()
 		}
 	}
 
-	if (StackData.strSelTopic.front() != L':' && is_generated_topic(StackData.strSelTopic))
-	{
-		if (!(StackData.Flags&FHELP_CUSTOMFILE) && strNewTopic.contains(HelpEndLink))
-		{
-			StackData.strHelpMask.clear();
-		}
-	}
-	else
+	if (!(StackData.Flags&FHELP_CUSTOMFILE))
 	{
 		StackData.strHelpMask.clear();
 	}
