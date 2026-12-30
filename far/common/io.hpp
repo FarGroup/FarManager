@@ -107,7 +107,7 @@ namespace io
 
 			const auto Bytes = std::as_bytes(Container);
 			// design by committee
-			Stream.write(static_cast<char const*>(static_cast<void const*>(Bytes.data())), Bytes.size());
+			Stream.write(std::bit_cast<char const*>(Bytes.data()), Bytes.size());
 		}
 	}
 

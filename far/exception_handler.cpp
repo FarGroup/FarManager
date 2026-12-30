@@ -2187,11 +2187,10 @@ static handler_result abort_handler_impl()
 	if (!HandleCppExceptions)
 		return handler_result::continue_search;
 
-	static auto InsideHandler = false;
-	if (InsideHandler)
+	static std::atomic_bool InsideHandler{};
+	if (InsideHandler.exchange(true))
 		os::process::terminate(STATUS_FATAL_APP_EXIT);
 
-	InsideHandler = true;
 	SCOPE_EXIT{ InsideHandler = false; };
 
 	constexpr auto Location = source_location::current();

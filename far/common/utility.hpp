@@ -396,7 +396,7 @@ constexpr decltype(auto) edit_as(unsigned long long const Address)
 template<typename T> requires std::is_trivially_copyable_v<T>
 constexpr auto view_as_opt(detail::buffer_type auto const* const Begin, detail::buffer_type auto const* const End, size_t const Offset = 0)
 {
-	return static_cast<char const*>(static_cast<void const*>(Begin)) + Offset + sizeof(T) <= static_cast<char const*>(static_cast<void const*>(End))?
+	return std::bit_cast<char const*>(Begin) + Offset + sizeof(T) <= std::bit_cast<char const*>(End)?
 		view_as<T const*>(Begin, Offset) :
 		nullptr;
 }
@@ -404,7 +404,7 @@ constexpr auto view_as_opt(detail::buffer_type auto const* const Begin, detail::
 template<typename T> requires std::is_trivially_copyable_v<T>
 constexpr auto view_as_opt(detail::buffer_type auto const* const Buffer, size_t const Size, size_t const Offset = 0)
 {
-	return view_as_opt<T>(Buffer, static_cast<char const*>(static_cast<void const*>(Buffer)) + Size, Offset);
+	return view_as_opt<T>(Buffer, std::bit_cast<char const*>(Buffer) + Size, Offset);
 }
 
 template<typename T> requires std::is_trivially_copyable_v<T>

@@ -489,7 +489,7 @@ namespace os::debug::symbols
 
 				if (UserContext == context_encoding::unicode)
 				{
-					Message = static_cast<wchar_t const*>(static_cast<void const*>(Event.desc));
+					Message = std::bit_cast<wchar_t const*>(Event.desc);
 				}
 				else
 				{

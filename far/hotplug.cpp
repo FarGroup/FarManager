@@ -257,10 +257,6 @@ static bool IsChildDeviceHotplug(DEVINST hDevInst)
 [[nodiscard]]
 static bool IsDeviceHotplug(DEVINST hDevInst, bool const IncludeSafeToRemove)
 {
-	DWORD Capabilities = 0;
-	if (!GetDeviceProperty(hDevInst, CM_DRP_CAPABILITIES, Capabilities))
-		return false;
-
 	ULONG Status = 0, Problem = 0;
 	if (const auto Result = CM_Get_DevNode_Status(&Status, &Problem, hDevInst, 0); Result != CR_SUCCESS)
 	{
@@ -268,12 +264,27 @@ static bool IsDeviceHotplug(DEVINST hDevInst, bool const IncludeSafeToRemove)
 		return false;
 	}
 
-	return (Problem != CM_PROB_DEVICE_NOT_THERE) &&
-	       (Problem != CM_PROB_HELD_FOR_EJECT) && //возможно, надо проверять на наличие проблем вообще
-	       (Problem != CM_PROB_DISABLED) &&
-	       (Capabilities & CM_DEVCAP_REMOVABLE) &&
-	       (IncludeSafeToRemove || !(Capabilities & CM_DEVCAP_SURPRISEREMOVALOK) || IsChildDeviceHotplug(hDevInst)) &&
-	       !(Capabilities & CM_DEVCAP_DOCKDEVICE);
+	if (Status & DN_HAS_PROBLEM && (
+		Problem == CM_PROB_DEVICE_NOT_THERE ||
+		Problem == CM_PROB_HELD_FOR_EJECT ||
+		Problem == CM_PROB_DISABLED
+	))
+		return false;
+
+	DWORD Capabilities = 0;
+	if (!GetDeviceProperty(hDevInst, CM_DRP_CAPABILITIES, Capabilities))
+		return false;
+
+	if (!(Capabilities & CM_DEVCAP_REMOVABLE) || (Capabilities & CM_DEVCAP_DOCKDEVICE))
+		return false;
+
+	if (IncludeSafeToRemove)
+		return true;
+
+	if (!(Capabilities & CM_DEVCAP_SURPRISEREMOVALOK))
+		return true;
+
+	return IsChildDeviceHotplug(hDevInst);
 }
 
 [[nodiscard]]
@@ -563,8 +574,10 @@ void RemoveHotplugDrive(string_view const Path, bool const Confirm)
 		});
 	}();
 
-	if (ItemIterator != Info.cend())
-		RemoveHotplugDriveDevice(*ItemIterator, Confirm);
+	if (ItemIterator == Info.cend())
+		throw far_exception({ { ERROR_NOT_FOUND, STATUS_NOT_FOUND, source_location::current() }, L"GetHotplugDevicesInfo"sv });
+
+	RemoveHotplugDriveDevice(*ItemIterator, Confirm);
 }
 
 void ShowHotplugDevices()
@@ -583,21 +596,22 @@ void ShowHotplugDevices()
 		for (const auto& i: Info)
 		{
 			menu_item_ex ListItem;
-			string strDescription;
-			if (GetDevicePropertyRecursive(i.DevInst, CM_DRP_DEVICEDESC, strDescription) && !strDescription.empty())
+
+			if (string strDescription; GetDevicePropertyRecursive(i.DevInst, CM_DRP_DEVICEDESC, strDescription) && !strDescription.empty())
 			{
 				inplace::trim(strDescription);
 				ListItem.set_name(strDescription);
 			}
 
-			string strFriendlyName;
-			if (GetDevicePropertyRecursive(i.DevInst, CM_DRP_FRIENDLYNAME, strFriendlyName) && !strFriendlyName.empty())
+			if (string strFriendlyName; GetDevicePropertyRecursive(i.DevInst, CM_DRP_FRIENDLYNAME, strFriendlyName) && !strFriendlyName.empty())
 			{
 				inplace::trim(strFriendlyName);
 
-				if (!strDescription.empty())
+				const auto& Name = ListItem.get_name();
+
+				if (!Name.empty())
 				{
-					if (!equal_icase(strDescription, strFriendlyName))
+					if (!equal_icase(Name, strFriendlyName))
 					{
 						ListItem.set_name(concat(ListItem.get_name(), L" \""sv, strFriendlyName, L"\""sv));
 					}

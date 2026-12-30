@@ -33,6 +33,7 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
 #include <algorithm>
+#include <bit>
 #include <ranges>
 #include <string>
 #include <string_view>
@@ -143,9 +144,8 @@ namespace detail
 	return_type bytes_impl(T* const Data, size_t const Size)
 	{
 		constexpr auto IsConst = std::is_const_v<T>;
-		using void_type = add_const_if_t<void, IsConst>;
 		using byte_type = add_const_if_t<std::byte, IsConst>;
-		return { static_cast<byte_type*>(static_cast<void_type*>(Data)), Size };
+		return { std::bit_cast<byte_type*>(Data), Size };
 	}
 
 	template<typename return_type, typename T>
@@ -175,7 +175,7 @@ using bytes_view = std::basic_string_view<std::byte, byte_traits>;
 [[nodiscard]]
 constexpr bytes_view operator""_bv(const char* Str, std::size_t Size) noexcept
 {
-	return { static_cast<std::byte const*>(static_cast<void const*>(Str)), Size };
+	return { std::bit_cast<std::byte const*>(Str), Size };
 }
 
 
@@ -215,7 +215,7 @@ auto edit_bytes(auto& Object)
 [[nodiscard]]
 inline std::string_view to_string_view(bytes_view const Bytes)
 {
-	return { static_cast<char const*>(static_cast<void const*>(Bytes.data())), Bytes.size() };
+	return { std::bit_cast<char const*>(Bytes.data()), Bytes.size() };
 }
 
 [[nodiscard]]

@@ -74,9 +74,7 @@ void EjectVolume(string_view const Path)
 		ReadOnly = true;
 	}
 	else
-	{
 		throw far_exception(L"Unknown drive type"sv);
-	}
 
 	os::fs::file File;
 
@@ -100,17 +98,13 @@ void EjectVolume(string_view const Path)
 	SCOPE_EXIT
 	{
 		if (!File.IoControl(FSCTL_UNLOCK_VOLUME, nullptr, 0, nullptr, 0))
-		{
 			LOGERROR(L"IoControl(FSCTL_UNLOCK_VOLUME, {}): {}"sv, File.GetName(), os::last_error());
-		}
 	};
 
 	if (!ReadOnly)
 	{
 		if (!File.FlushBuffers())
-		{
 			LOGWARNING(L"FlushBuffers({}): {}"sv, File.GetName(), os::last_error());
-		}
 	}
 
 	if constexpr ((false))
@@ -124,8 +118,7 @@ void EjectVolume(string_view const Path)
 			throw far_exception(L"DismountVolume"sv);
 	}
 
-	PREVENT_MEDIA_REMOVAL PreventMediaRemoval{};
-	if (!File.IoControl(IOCTL_STORAGE_MEDIA_REMOVAL, &PreventMediaRemoval, sizeof(PreventMediaRemoval), nullptr, 0))
+	if (PREVENT_MEDIA_REMOVAL PreventMediaRemoval{}; !File.IoControl(IOCTL_STORAGE_MEDIA_REMOVAL, &PreventMediaRemoval, sizeof(PreventMediaRemoval), nullptr, 0))
 		throw far_exception(L"IOCTL_STORAGE_MEDIA_REMOVAL"sv);
 
 	if (!File.IoControl(IOCTL_STORAGE_EJECT_MEDIA, nullptr, 0, nullptr, 0))
