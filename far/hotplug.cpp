@@ -477,6 +477,11 @@ static auto GetHotplugDevicesInfo(bool const IncludeSafeToRemove)
 	return Info;
 }
 
+static string device_paths_as_string(device_paths const& Paths)
+{
+	return join(L", "sv, os::fs::enum_drives(Paths.Disks) | std::views::transform([](wchar_t const Drive) { return os::fs::drive::get_device_path(Drive); }));
+}
+
 static void RemoveHotplugDriveDevice(const DeviceInfo& Info, bool const Confirm)
 {
 	string strFriendlyName;
@@ -491,13 +496,6 @@ static void RemoveHotplugDriveDevice(const DeviceInfo& Info, bool const Confirm)
 
 	if (Confirm)
 	{
-		const auto Separator = L", "sv;
-
-		auto DisksStr = join(Separator, os::fs::enum_drives(Info.DevicePaths.Disks) | std::views::transform([](wchar_t const Drive){ return os::fs::drive::get_device_path(Drive); }));
-
-		if (DisksStr.empty())
-			DisksStr = join(Separator, Info.DevicePaths.Volumes);
-
 		std::vector<string> MessageItems;
 		MessageItems.reserve(6);
 
@@ -507,7 +505,7 @@ static void RemoveHotplugDriveDevice(const DeviceInfo& Info, bool const Confirm)
 		if (!strFriendlyName.empty() && !equal_icase(strDescription, strFriendlyName))
 			MessageItems.emplace_back(strFriendlyName);
 
-		if (!DisksStr.empty())
+		if (const auto DisksStr = device_paths_as_string(Info.DevicePaths); !DisksStr.empty())
 			MessageItems.emplace_back(far::vformat(msg(lng::MHotPlugDisks), DisksStr));
 
 		MessageResult = Message(MSG_WARNING,
@@ -628,6 +626,10 @@ void ShowHotplugDevices()
 			{
 				ListItem.set_name(L"UNKNOWN"s);
 			}
+
+			if (const auto DisksStr = device_paths_as_string(i.DevicePaths); !DisksStr.empty())
+				ListItem.set_name(concat(ListItem.get_name(), L" ("sv, DisksStr, L")"sv));
+
 			HotPlugList->AddItem(ListItem);
 		}
 	};
