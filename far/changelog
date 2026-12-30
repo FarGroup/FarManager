@@ -1,4 +1,15 @@
 --------------------------------------------------------------------------------
+drkns 2026-12-30 23:21:41+00:00 - build 6774
+
+1. Correction of 6713.2.
+
+2. Fix help navigation from custom hlf files.
+
+3. Hotplug-related bugfixes & improvements.
+
+4. Refactoring.
+
+--------------------------------------------------------------------------------
 shmuel 2026-12-24 22:13:05+02:00 - build 6773
 
 1. Macro: clean up lifetime, guards, flag types, and dead code.
