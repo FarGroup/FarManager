@@ -206,7 +206,7 @@ static bool GetDeviceProperty(DEVINST hDevInst, DWORD Property, string& Value)
 {
 	return os::detail::ApiDynamicStringReceiver(Value, [&](std::span<wchar_t> Buffer) -> size_t
 	{
-		auto Size = static_cast<ULONG>(Buffer.size());
+		auto Size = static_cast<ULONG>(Buffer.size_bytes());
 		const auto Result = CM_Get_DevNode_Registry_Property(hDevInst, Property, nullptr, Buffer.data(), &Size, 0);
 		if (Result == CR_SUCCESS)
 			return Size / sizeof(wchar_t) - 1;
@@ -295,7 +295,7 @@ static DWORD DriveMaskFromVolumeName(string_view const VolumeName)
 	const os::fs::enum_drives Enumerator(os::fs::get_logical_drives());
 	const auto ItemIterator = std::ranges::find_if(Enumerator, [&](const auto& i)
 	{
-		return os::fs::GetVolumeNameForVolumeMountPoint(os::fs::drive::get_win32nt_root_directory(i), strCurrentVolumeName) && starts_with_icase(strCurrentVolumeName, VolumeName);
+		return os::fs::GetVolumeNameForVolumeMountPoint(os::fs::drive::get_win32nt_root_directory(i), strCurrentVolumeName) && equal_icase(strCurrentVolumeName, VolumeName);
 	});
 	if (ItemIterator != Enumerator.cend() && os::fs::drive::is_standard_letter(*ItemIterator))
 	{
@@ -521,14 +521,14 @@ static void RemoveHotplugDriveDevice(const DeviceInfo& Info, bool const Confirm)
 
 	auto VetoType = PNP_VetoTypeUnknown;
 	wchar_t VetoName[MAX_PATH];
+	*VetoName = {};
 	const auto Result = CM_Request_Device_Eject(Info.DevInst, &VetoType, VetoName, static_cast<ULONG>(std::size(VetoName)), 0);
 	if (Result != CR_SUCCESS || VetoType != PNP_VetoTypeUnknown)   //M$ баг, если есть VetoName, то даже при ошибке возвращается CR_SUCCESS
 	{
-		LOGWARNING(L"CM_Request_Device_Eject: {}"sv, cr_error(Result));
 		throw far_exception(
 		{
 			{ Result == CR_SUCCESS? ERROR_DRIVE_LOCKED : cr_to_win32_error(Result), STATUS_SUCCESS, source_location::current() },
-			far::format(L"CM_Request_Device_Eject: 0x{:0>8X}"sv, Result)
+			far::format(L"CM_Request_Device_Eject: {}, veto type: {}, veto name: {}"sv, cr_error(Result), static_cast<unsigned>(VetoType), VetoName)
 		});
 	}
 
@@ -547,8 +547,10 @@ void RemoveHotplugDrive(string_view const Path, bool const Confirm)
 {
 	// Removing VHD disk as hotplug is a very bad idea.
 	// Currently OS removes the device but doesn't close the file handle, rendering the file completely unavailable until reboot.
-	if (auto IsVhd = false; detach_vhd(Path, IsVhd) || IsVhd)
+	if (auto IsVhd = false; detach_vhd(Path, IsVhd))
 		return;
+	else if (IsVhd)
+		throw far_exception(L"detach_vhd"sv);
 
 	const auto PathType = ParsePath(Path);
 	if (PathType != root_type::win32nt_drive_letter && PathType != root_type::volume)
@@ -664,10 +666,13 @@ void ShowHotplugDevices()
 					break;
 
 				const auto I = HotPlugList->GetSelectPos();
+				// The list can be refreshed while the confirmation dialog is open.
+				const auto SelectedInfo = Info[I];
+				const auto SelectedName = HotPlugList->at(I).get_name();
 
 				try
 				{
-					RemoveHotplugDriveDevice(Info[I], Global->Opt->Confirm.RemoveHotPlug);
+					RemoveHotplugDriveDevice(SelectedInfo, Global->Opt->Confirm.RemoveHotPlug);
 				}
 				catch (far_exception const& e)
 				{
@@ -675,7 +680,7 @@ void ShowHotplugDevices()
 						msg(lng::MError),
 						{
 							msg(lng::MChangeCouldNotEjectHotPlugMedia2),
-							HotPlugList->at(I).get_name()
+							SelectedName
 						},
 						{ lng::MOk });
 

@@ -107,17 +107,6 @@ void EjectVolume(string_view const Path)
 			LOGWARNING(L"FlushBuffers({}): {}"sv, File.GetName(), os::last_error());
 	}
 
-	if constexpr ((false))
-	{
-		// TODO: ЭТОТ КУСОК НУЖНО РАСКОММЕНТИТЬ ВМЕСТЕ С ПОДЪЕМОМ ПРОЕКТА ПО USB
-		/*
-		  Это чудо нужно для того, чтобы, скажем, имея картридер на 3 карточки,
-		  дисмоунтить только 1 карточку, а не отключать все устройство!
-		*/
-		if (File.IoControl(FSCTL_DISMOUNT_VOLUME, nullptr, 0, nullptr, 0))
-			throw far_exception(L"DismountVolume"sv);
-	}
-
 	if (PREVENT_MEDIA_REMOVAL PreventMediaRemoval{}; !File.IoControl(IOCTL_STORAGE_MEDIA_REMOVAL, &PreventMediaRemoval, sizeof(PreventMediaRemoval), nullptr, 0))
 		throw far_exception(L"IOCTL_STORAGE_MEDIA_REMOVAL"sv);
 
