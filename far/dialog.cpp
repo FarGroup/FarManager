@@ -2681,10 +2681,19 @@ bool Dialog::ProcessKey(const Manager::Key& Key)
 				if
 				(
 					Items[m_FocusPos].Selected != NewState && // Changed?
-					(Items[m_FocusPos].Flags & DIF_3STATE || NewState != BSTATE_3STATE) && // Supported?
-					SendMessage(DN_BTNCLICK, m_FocusPos, ToPtr(NewState)) // Accepted?
+					(Items[m_FocusPos].Flags & DIF_3STATE || NewState != BSTATE_3STATE) // Supported?
 				)
+				{
+					// For reasons beyond human comprehension part of this functionality used to be delegated to Do_ProcessSpace,
+					// so this handler must now replicate its behaviour and not whatever was originally intended.
+					// In particular, the checkbox state must be updated *before* sending the DN_BTNCLICK message, for this is what clients expect.
+					const auto OldFocusPos = m_FocusPos;
+					const auto OldSelected = std::exchange(Items[m_FocusPos].Selected, NewState);
+					if (!SendMessage(DN_BTNCLICK, m_FocusPos, ToPtr(NewState))) // Accepted?
+						Items[OldFocusPos].Selected = OldSelected;
+
 					ShowDialog();
+				}
 			}
 			return true;
 
