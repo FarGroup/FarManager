@@ -371,7 +371,7 @@ static device_paths get_device_paths_impl(DEVINST hDevInst)
 }
 
 [[nodiscard]]
-static device_paths get_relation_device_paths(DEVINST hDevInst)
+static std::vector<DEVINST> get_relation_devices(DEVINST hDevInst, ULONG const Relation)
 {
 	wchar_t DeviceId[MAX_DEVICE_ID_LEN];
 	if (const auto Result = CM_Get_Device_ID(hDevInst, DeviceId, static_cast<ULONG>(std::size(DeviceId)), 0); Result != CR_SUCCESS)
@@ -385,7 +385,7 @@ static device_paths get_relation_device_paths(DEVINST hDevInst)
 	for (;;)
 	{
 		ULONG Size = 0;
-		if (const auto Result = CM_Get_Device_ID_List_Size(&Size, DeviceId, CM_GETIDLIST_FILTER_REMOVALRELATIONS); Result != CR_SUCCESS)
+		if (const auto Result = CM_Get_Device_ID_List_Size(&Size, DeviceId, Relation); Result != CR_SUCCESS)
 		{
 			if (Result != CR_NO_SUCH_VALUE)
 				LOGWARNING(L"CM_Get_Device_ID_List_Size: {}"sv, cr_error(Result));
@@ -394,7 +394,7 @@ static device_paths get_relation_device_paths(DEVINST hDevInst)
 
 		DeviceIdList.reset(Size);
 
-		const auto Result = CM_Get_Device_ID_List(DeviceId, DeviceIdList.data(), Size, CM_GETIDLIST_FILTER_REMOVALRELATIONS);
+		const auto Result = CM_Get_Device_ID_List(DeviceId, DeviceIdList.data(), Size, Relation);
 		if (Result == CR_SUCCESS)
 			break;
 
@@ -405,7 +405,7 @@ static device_paths get_relation_device_paths(DEVINST hDevInst)
 		return {};
 	}
 
-	device_paths DevicePaths;
+	std::vector<DEVINST> Devices;
 	for (const auto& i: enum_substrings(DeviceIdList))
 	{
 		DEVINST hRelationDevInst;
@@ -415,30 +415,41 @@ static device_paths get_relation_device_paths(DEVINST hDevInst)
 			continue;
 		}
 
-		DevicePaths.append(get_device_paths_impl(hRelationDevInst));
+		Devices.emplace_back(hRelationDevInst);
 	}
 
-	return DevicePaths;
+	return Devices;
 }
 
 [[nodiscard]]
-static device_paths get_device_paths(DEVINST hDevInst)
+static device_paths get_device_paths(DEVINST hDevInst, bool const IncludeHotplugChildren)
 {
 	device_paths DevicePaths;
 
 	DevicePaths.append(get_device_paths_impl(hDevInst));
-	DevicePaths.append(get_relation_device_paths(hDevInst));
+	for (const auto i: get_relation_devices(hDevInst, CM_GETIDLIST_FILTER_REMOVALRELATIONS))
+		DevicePaths.append(get_device_paths_impl(i));
 
 	for (const auto& i: enum_child_devices(hDevInst))
 	{
 		/*
 		Only get the drive letter for this device if it is not a hotplug device.
 		If it is a hotplug device then it will have its own subtree that contains its drive letters.
+		Except when explicitly requested, e.g. when we're removing it and want to show all the letters to the user.
 		*/
-		if (!IsDeviceHotplug(i, false))
-			DevicePaths.append(get_device_paths(i));
+		if (IncludeHotplugChildren || !IsDeviceHotplug(i, false))
+			DevicePaths.append(get_device_paths(i, IncludeHotplugChildren));
 	}
 
+	return DevicePaths;
+}
+
+[[nodiscard]]
+static device_paths get_eject_device_paths(DEVINST hDevInst)
+{
+	auto DevicePaths = get_device_paths(hDevInst, true);
+	for (const auto i: get_relation_devices(hDevInst, CM_GETIDLIST_FILTER_EJECTRELATIONS))
+		DevicePaths.append(get_device_paths(i, true));
 	return DevicePaths;
 }
 
@@ -448,21 +459,21 @@ struct DeviceInfo
 	device_paths DevicePaths;
 };
 
-static void GetHotplugDevicesInfo(DEVINST hDevInst, std::vector<DeviceInfo>& Info, bool const IncludeSafeToRemove)
+static void GetHotplugDevicesInfo(DEVINST hDevInst, std::vector<DeviceInfo>& Info, bool const IncludeSafeToRemove, bool const IncludeAffectedDevices)
 {
 	if (IsDeviceHotplug(hDevInst, IncludeSafeToRemove))
 	{
-		Info.emplace_back(DeviceInfo{ hDevInst, get_device_paths(hDevInst) });
+		Info.emplace_back(DeviceInfo{ hDevInst, IncludeAffectedDevices? get_eject_device_paths(hDevInst) : get_device_paths(hDevInst, false) });
 	}
 
 	for (const auto& i: enum_child_devices(hDevInst))
 	{
-		GetHotplugDevicesInfo(i, Info, IncludeSafeToRemove);
+		GetHotplugDevicesInfo(i, Info, IncludeSafeToRemove, IncludeAffectedDevices);
 	}
 }
 
 [[nodiscard]]
-static auto GetHotplugDevicesInfo(bool const IncludeSafeToRemove)
+static auto GetHotplugDevicesInfo(bool const IncludeSafeToRemove, bool const IncludeAffectedDevices)
 {
 	std::vector<DeviceInfo> Info;
 
@@ -473,7 +484,7 @@ static auto GetHotplugDevicesInfo(bool const IncludeSafeToRemove)
 		return Info;
 	}
 
-	GetHotplugDevicesInfo(Root, Info, IncludeSafeToRemove);
+	GetHotplugDevicesInfo(Root, Info, IncludeSafeToRemove, IncludeAffectedDevices);
 	return Info;
 }
 
@@ -555,7 +566,7 @@ void RemoveHotplugDrive(string_view const Path, bool const Confirm)
 		return;
 
 	// Some USB drives always have CM_DEVCAP_SURPRISEREMOVALOK flag set
-	const auto Info = GetHotplugDevicesInfo(true);
+	auto Info = GetHotplugDevicesInfo(true, false);
 
 	const auto ItemIterator = [&]
 	{
@@ -577,6 +588,9 @@ void RemoveHotplugDrive(string_view const Path, bool const Confirm)
 	if (ItemIterator == Info.cend())
 		throw far_exception({ { ERROR_NOT_FOUND, STATUS_NOT_FOUND, source_location::current() }, L"GetHotplugDevicesInfo"sv });
 
+	if (Confirm)
+		ItemIterator->DevicePaths = get_eject_device_paths(ItemIterator->DevInst);
+
 	RemoveHotplugDriveDevice(*ItemIterator, Confirm);
 }
 
@@ -588,7 +602,7 @@ void ShowHotplugDevices()
 	const auto FillMenu = [&]()
 	{
 		HotPlugList->clear();
-		Info = GetHotplugDevicesInfo(false);
+		Info = GetHotplugDevicesInfo(false, true);
 
 		if (Info.empty())
 			return;
