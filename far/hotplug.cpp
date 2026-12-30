@@ -272,19 +272,11 @@ static std::optional<bool> is_safe_removal_required(DEVINST hDevInst)
 [[nodiscard]]
 static bool IsChildDeviceHotplug(DEVINST hDevInst)
 {
-	DEVINST hDevChild;
-	if (const auto Result = CM_Get_Child(&hDevChild, hDevInst, 0); Result != CR_SUCCESS)
-	{
-		if (Result != CR_NO_SUCH_DEVINST)
-			LOGWARNING(L"CM_Get_Child: {}"sv, cr_error(Result));
-		return false;
-	}
-
-	if (const auto Result = is_safe_removal_required(hDevChild); Result)
+	if (const auto Result = is_safe_removal_required(hDevInst); Result)
 		return *Result;
 
 	DWORD Capabilities = 0;
-	return GetDeviceProperty(hDevChild, CM_DRP_CAPABILITIES, Capabilities) &&
+	return GetDeviceProperty(hDevInst, CM_DRP_CAPABILITIES, Capabilities) &&
 		!(Capabilities&CM_DEVCAP_SURPRISEREMOVALOK) &&
 		(Capabilities&CM_DEVCAP_UNIQUEID);
 }
@@ -316,7 +308,7 @@ static bool IsDeviceHotplug(DEVINST hDevInst)
 	if (is_safe_removal_required(hDevInst).value_or(!(Capabilities & CM_DEVCAP_SURPRISEREMOVALOK)))
 		return true;
 
-	return IsChildDeviceHotplug(hDevInst);
+	return std::ranges::any_of(enum_child_devices(hDevInst), IsChildDeviceHotplug);
 }
 
 [[nodiscard]]
