@@ -371,6 +371,15 @@ static device_paths get_device_paths_impl(DEVINST hDevInst)
 }
 
 [[nodiscard]]
+static device_paths get_device_subtree_paths(DEVINST hDevInst)
+{
+	auto DevicePaths = get_device_paths_impl(hDevInst);
+	for (const auto i: enum_child_devices(hDevInst))
+		DevicePaths.append(get_device_subtree_paths(i));
+	return DevicePaths;
+}
+
+[[nodiscard]]
 static std::vector<DEVINST> get_relation_devices(DEVINST hDevInst, ULONG const Relation)
 {
 	wchar_t DeviceId[MAX_DEVICE_ID_LEN];
@@ -428,7 +437,7 @@ static device_paths get_device_paths(DEVINST hDevInst, bool const IncludeHotplug
 
 	DevicePaths.append(get_device_paths_impl(hDevInst));
 	for (const auto i: get_relation_devices(hDevInst, CM_GETIDLIST_FILTER_REMOVALRELATIONS))
-		DevicePaths.append(get_device_paths_impl(i));
+		DevicePaths.append(IncludeHotplugChildren? get_device_subtree_paths(i) : get_device_paths_impl(i));
 
 	for (const auto& i: enum_child_devices(hDevInst))
 	{
