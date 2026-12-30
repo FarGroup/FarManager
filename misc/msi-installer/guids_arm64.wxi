@@ -615,9 +615,10 @@
 <?define Guid.plugin.hpp = "FCD81F8A-330F-4242-89C0-4ABD803A4357" ?>
 <?define Guid.FarColorW.pas = "DF3F204B-675B-491B-8884-40DCBE95B9C1" ?>
 <?define Guid.PluginW.pas = "9DF78442-299B-4CBF-BF8A-D87D0D081C46" ?>
-<?define Guid.luafar_manual.chm = "15D0441A-2F20-4813-8AAD-E9474FCE0050" ?>
+<?define Guid.luafar_manual.en.chm = "D00AABDD-D58E-4246-9B61-CF624F231E50" ?>
+<?define Guid.luafar_manual.pl.chm = "A3A837B5-FEBD-4999-9F0F-EC69F0518E39" ?>
 <?define Guid.macroapi_manual.ru.chm = "1E6D07C5-3666-4C39-AB11-5E854C023ECA" ?>
 <?define Guid.macroapi_manual.en.chm = "9004A326-7282-45F8-A8E1-92144A899D3D" ?>
-<?define Guid.macroapi_manual.pl.chm = "8004A326-8282-85F8-88E1-82144A899D3D" ?>
+<?define Guid.macroapi_manual.pl.chm = "3631408F-BDDD-47C9-BB88-58FF02253401" ?>
 <?define Guid.FarEncyclopedia.ru.chm = "2A8605F8-7906-48D8-8E70-B02F2DD630BD" ?>
 </Include>

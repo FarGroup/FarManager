@@ -7,7 +7,8 @@ cd ..\build\lua || exit 1
 
 if not '%1'=='' goto :make
 
-call :make luafar_manual      1252 "0x809 English (British)"
+call :make luafar_manual.en   1252 "0x809 English (British)"
+call :make luafar_manual.pl   1250 "0x415 Polish"
 call :make macroapi_manual.ru 1251 "0x419 Russian"
 call :make macroapi_manual.en 1252 "0x809 English (British)"
 call :make macroapi_manual.pl 1250 "0x415 Polish"

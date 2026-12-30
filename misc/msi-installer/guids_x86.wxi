@@ -616,7 +616,8 @@
 <?define Guid.plugin.hpp = "4C2F0C58-B243-4CF5-8F69-7BECCD41630D" ?>
 <?define Guid.FarColorW.pas = "BD78C082-3848-4C2F-B85D-2F0CF2EF18E5" ?>
 <?define Guid.PluginW.pas = "670E7A5E-B238-4781-924E-97F744088DC0" ?>
-<?define Guid.luafar_manual.chm = "B967FB08-E65C-4609-9246-672D4C4CD23B" ?>
+<?define Guid.luafar_manual.en.chm = "F30D04CD-ABF1-434C-A1AB-9EB237A2D320" ?>
+<?define Guid.luafar_manual.pl.chm = "80870473-A22C-4388-AC91-97AAF62D012F" ?>
 <?define Guid.macroapi_manual.ru.chm = "87920E80-E03F-4F6D-A687-7F50CE93BE9C" ?>
 <?define Guid.macroapi_manual.en.chm = "72D9C2F2-0110-4415-AA2F-0C4E6A0FC0E4" ?>
 <?define Guid.macroapi_manual.pl.chm = "8204A326-8282-82F8-82E1-82144A899D3D" ?>

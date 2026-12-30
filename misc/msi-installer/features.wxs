@@ -148,7 +148,7 @@
         <ComponentRef Id="Plugins.Install.txt" />
         <ComponentRef Id="Plugins.Review.txt" />
         <ComponentRef Id="TechInfo.txt" />
-        <ComponentRef Id="luafar_manual.chm" />
+        <ComponentRef Id="luafar_manual.en.chm" />
         <ComponentRef Id="macroapi_manual.en.chm" />
       </Feature>
       <Feature Id="Docs.Russian" Level="1" Display="hidden" AllowAdvertise="no">
@@ -166,6 +166,7 @@
         <ComponentRef Id="Plugins.Install.txt_2" />
         <ComponentRef Id="Plugins.Review.txt_2" />
         <ComponentRef Id="TechInfo.txt_2" />
+        <ComponentRef Id="luafar_manual.pl.chm" />
         <ComponentRef Id="macroapi_manual.pl.chm" />
       </Feature>
       <Feature Id="MapFiles" Level="1" Title="!(loc.Feature.Title.MapFiles)" AllowAdvertise="no" Description="!(loc.Feature.Description.MapFiles)">

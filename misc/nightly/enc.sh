@@ -63,7 +63,8 @@ pushd enc/build/lua || exit 1
 	blua macroapi_manual.ru 1251 "0x419 Russian" && \
 	blua macroapi_manual.en 1252 "0x809 English (British)" && \
 	blua macroapi_manual.pl 1250 "0x415 Polish" && \
-	blua luafar_manual      1252 "0x809 English (British)" \
+	blua luafar_manual.en   1252 "0x809 English (British)" && \
+	blua luafar_manual.pl   1250 "0x415 Polish" \
 ) || exit 1
 
 popd

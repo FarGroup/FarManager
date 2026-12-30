@@ -527,8 +527,11 @@
         <Component Id="FarEncyclopedia.ru.chm" Guid="$(var.Guid.FarEncyclopedia.ru.chm)" Win64="$(var.Win64)">
           <File Id="FarEncyclopedia.ru.chm" KeyPath="yes" Source="$(var.SourceDir)\Encyclopedia\FarEncyclopedia.ru.chm" />
         </Component>
-        <Component Id="luafar_manual.chm" Guid="$(var.Guid.luafar_manual.chm)" Win64="$(var.Win64)">
-          <File Id="luafar_manual.chm" KeyPath="yes" Source="$(var.SourceDir)\Encyclopedia\luafar_manual.chm" />
+        <Component Id="luafar_manual.en.chm" Guid="$(var.Guid.luafar_manual.en.chm)" Win64="$(var.Win64)">
+          <File Id="luafar_manual.en.chm" KeyPath="yes" Source="$(var.SourceDir)\Encyclopedia\luafar_manual.en.chm" />
+        </Component>
+        <Component Id="luafar_manual.pl.chm" Guid="$(var.Guid.luafar_manual.pl.chm)" Win64="$(var.Win64)">
+          <File Id="luafar_manual.pl.chm" KeyPath="yes" Source="$(var.SourceDir)\Encyclopedia\luafar_manual.pl.chm" />
         </Component>
         <Component Id="macroapi_manual.ru.chm" Guid="$(var.Guid.macroapi_manual.ru.chm)" Win64="$(var.Win64)">
           <File Id="macroapi_manual.ru.chm" KeyPath="yes" Source="$(var.SourceDir)\Encyclopedia\macroapi_manual.ru.chm" />
