@@ -609,6 +609,7 @@
 <?define Guid.test_fsf.lua = "446340A2-ACEF-4FD6-AE0D-E08914BD3825" ?>
 <?define Guid.test_luafar.lua = "5F07FECF-3C10-475C-ACA9-D6F712A79D57" ?>
 <?define Guid.test_panel.lua = "714EC164-8057-407C-B6B2-C47E2D980F82" ?>
+<?define Guid.test_plugins.lua = "7FBBF0E3-28F5-48B6-BB9E-E06182B5E16A" ?>
 <?define Guid.test_regex_flags.lua = "DBAF44AA-B933-4914-8F90-EC65373D48E9" ?>
 
 <?define Guid.DlgBuilder.hpp = "9C10E352-F1FF-4B24-9F54-F2EA68737F22" ?>

@@ -608,6 +608,7 @@
 <?define Guid.test_fsf.lua = "E2D412C7-E25D-46FC-850B-4A121DBEE053" ?>
 <?define Guid.test_luafar.lua = "0FE08245-F3EE-4836-9788-1842E9B49CC9" ?>
 <?define Guid.test_panel.lua = "14E43E20-F5C1-418F-AECA-2CA5637DBF1D" ?>
+<?define Guid.test_plugins.lua = "01E6675B-4302-4BE6-AF58-8494C10C6D72" ?>
 <?define Guid.test_regex_flags.lua = "3A0C7F21-B2A2-4F20-9756-0EF8E5309973" ?>
 
 <?define Guid.DlgBuilder.hpp = "97E9F467-D07C-4953-B6A5-4C953FA3F1DC" ?>

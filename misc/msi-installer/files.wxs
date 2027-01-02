@@ -1528,6 +1528,9 @@
             <Component Id="test_panel.lua" Guid="$(var.Guid.test_panel.lua)" Win64="$(var.Win64)">
               <File Id="test_panel.lua" KeyPath="yes" Source="$(var.SourceDir)\Plugins\LuaMacro\test\test_panel.lua" />
             </Component>
+            <Component Id="test_plugins.lua" Guid="$(var.Guid.test_plugins.lua)" Win64="$(var.Win64)">
+              <File Id="test_plugins.lua" KeyPath="yes" Source="$(var.SourceDir)\Plugins\LuaMacro\test\test_plugins.lua" />
+            </Component>
             <Component Id="test_regex_flags.lua" Guid="$(var.Guid.test_regex_flags.lua)" Win64="$(var.Win64)">
               <File Id="test_regex_flags.lua" KeyPath="yes" Source="$(var.SourceDir)\Plugins\LuaMacro\test\test_regex_flags.lua" />
             </Component>

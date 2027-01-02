@@ -31,6 +31,7 @@ MT.Mod_Editor = LoadMod "test_editor"
 MT.Mod_FSF    = LoadMod "test_fsf"
 MT.Mod_Luafar = LoadMod "test_luafar"
 MT.Mod_Panel  = LoadMod "test_panel"
+MT.Mod_Plugs  = LoadMod "test_plugins"
 
 local MacroKeys -- keys that invoke the whole macrotest from a macro
 local F = far.Flags
@@ -1374,6 +1375,7 @@ function MT.test_all()
   MT.Mod_FSF.test_all()
   MT.Mod_Luafar.test_all()
   MT.Mod_Panel.test_all()
+  MT.Mod_Plugs.test_all()
 end
 
 return MT

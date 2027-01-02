@@ -954,6 +954,7 @@
           <ComponentRef Id="test_fsf.lua" />
           <ComponentRef Id="test_luafar.lua" />
           <ComponentRef Id="test_panel.lua" />
+          <ComponentRef Id="test_plugins.lua" />
           <ComponentRef Id="test_regex_flags.lua" />
         </Feature>
         <Feature Id="Network" Level="1" Title="!(loc.Feature.Title.Network)" AllowAdvertise="no" Description="!(loc.Feature.Description.Network)">
